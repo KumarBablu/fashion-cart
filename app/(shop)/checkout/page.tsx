@@ -52,6 +52,17 @@ type PaymentSettings = {
   codFee?: number;
 };
 
+type ActiveCouponOffer = {
+  id: string;
+  code: string;
+  description?: string | null;
+  discountType: string;
+  discountValue: number;
+  minOrderAmount: number;
+};
+
+type PaymentTileOption = "UPI_INSTANT" | "CARDS" | "NETBANKING_WALLET" | "MANUAL_UPI" | "COD";
+
 const emptyForm = {
   fullName: "",
   mobileNumber: "",
@@ -93,6 +104,7 @@ export default function CheckoutPage() {
 
   // Coupon state
   const [couponInput, setCouponInput] = useState("");
+  const [activeCoupons, setActiveCoupons] = useState<ActiveCouponOffer[]>([]);
   const [appliedCoupon, setAppliedCoupon] = useState<{
     id: string;
     code: string;
@@ -101,9 +113,21 @@ export default function CheckoutPage() {
   } | null>(null);
   const [validatingCoupon, setValidatingCoupon] = useState(false);
 
-  // Payment method state — default to ONLINE_GATEWAY (Razorpay) for instant automated checkout
+  // Payment method state — Flipkart/Meesho style options mapped to existing backend methods
+  const [paymentTile, setPaymentTile] = useState<PaymentTileOption>("UPI_INSTANT");
   const [paymentMethod, setPaymentMethod] = useState<"ONLINE_GATEWAY" | "MANUAL_UPI" | "COD">("ONLINE_GATEWAY");
   const [customerNotes, setCustomerNotes] = useState("");
+
+  function selectPaymentTile(tile: PaymentTileOption) {
+    setPaymentTile(tile);
+    if (tile === "MANUAL_UPI") {
+      setPaymentMethod("MANUAL_UPI");
+    } else if (tile === "COD") {
+      setPaymentMethod("COD");
+    } else {
+      setPaymentMethod("ONLINE_GATEWAY");
+    }
+  }
 
   function getActiveStore(): "garments" | "jewellery" {
     if (typeof window === "undefined") return "garments";
@@ -142,10 +166,11 @@ export default function CheckoutPage() {
         ? `/api/cart?direct=true&variantId=${varId}&quantity=${qty}&store=${activeStore}`
         : `/api/cart?store=${activeStore}`;
 
-      const [addrRes, cartRes, payRes] = await Promise.all([
+      const [addrRes, cartRes, payRes, couponsRes] = await Promise.all([
         fetch("/api/addresses"),
         fetch(cartUrl),
         fetch("/api/admin/settings/payment").catch(() => null),
+        fetch("/api/coupons/active").catch(() => null),
       ]);
       if (addrRes.status === 401) {
         const nextUrl = window.location.pathname + window.location.search;
@@ -164,10 +189,19 @@ export default function CheckoutPage() {
           setPaymentSettings(payData.settings);
           if (payData.settings.manualUpiEnabled === false) {
             setPaymentMethod((prev) => (prev === "MANUAL_UPI" ? "ONLINE_GATEWAY" : prev));
+            setPaymentTile((prev) => (prev === "MANUAL_UPI" ? "UPI_INSTANT" : prev));
           }
           if (payData.settings.codEnabled === false) {
             setPaymentMethod((prev) => (prev === "COD" ? "ONLINE_GATEWAY" : prev));
+            setPaymentTile((prev) => (prev === "COD" ? "UPI_INSTANT" : prev));
           }
+        }
+      }
+
+      if (couponsRes && couponsRes.ok) {
+        const cData = await couponsRes.json().catch(() => null);
+        if (Array.isArray(cData?.coupons)) {
+          setActiveCoupons(cData.coupons.slice(0, 3));
         }
       }
 
@@ -292,25 +326,25 @@ export default function CheckoutPage() {
   const discount = appliedCoupon ? appliedCoupon.discountAmount : 0;
   const total = Math.max(0, subtotal - discount + deliveryCharge);
   const totalSavings = productDiscount + discount;
+  const totalUnits = items.reduce((acc, i) => acc + i.quantity, 0);
 
   const activeAddressObj = addresses?.find((a) => a.id === selectedAddress) || null;
 
-  async function handleApplyCoupon(e: React.FormEvent) {
-    e.preventDefault();
-    if (!couponInput.trim()) return;
-
+  async function applyCouponCode(codeToApply: string) {
+    if (!codeToApply.trim()) return;
     setValidatingCoupon(true);
     setError(null);
     try {
       const res = await fetch("/api/coupons/validate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: couponInput.trim(), subtotal, store }),
+        body: JSON.stringify({ code: codeToApply.trim(), subtotal, store }),
       });
 
       const data = await res.json();
       if (res.ok && data.valid) {
         setAppliedCoupon(data.coupon);
+        setCouponInput(data.coupon.code);
         success("Coupon Applied! 🎉", `Saved ${formatINR(data.coupon.discountAmount)} with code ${data.coupon.code}`);
       } else {
         toastError("Invalid Coupon", data.error || "Coupon could not be applied.");
@@ -320,6 +354,11 @@ export default function CheckoutPage() {
     } finally {
       setValidatingCoupon(false);
     }
+  }
+
+  async function handleApplyCoupon(e: React.FormEvent) {
+    e.preventDefault();
+    await applyCouponCode(couponInput);
   }
 
   function handleRemoveCoupon() {
@@ -437,6 +476,7 @@ export default function CheckoutPage() {
           orderId: data.orderId,
           orderNumber: data.orderNumber,
           store,
+          preferredChannel: paymentTile,
         },
         theme: {
           color: store === "jewellery" ? "#C59B27" : "#0C3B2E",
@@ -566,10 +606,19 @@ export default function CheckoutPage() {
     }
   }
 
+  function getPrimaryPayCtaLabel() {
+    if (paymentTile === "UPI_INSTANT") return `⚡ Pay ${formatINR(total)} via UPI Apps →`;
+    if (paymentTile === "CARDS") return `💳 Pay ${formatINR(total)} via Card →`;
+    if (paymentTile === "NETBANKING_WALLET") return `🏛️ Pay ${formatINR(total)} via NetBanking →`;
+    if (paymentTile === "MANUAL_UPI") return `📲 Continue to UPI QR (${formatINR(total)}) →`;
+    return `🚚 Confirm Order · Pay ${formatINR(total)} on Delivery →`;
+  }
+
   if (!addresses) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-24 text-center text-sm text-dim">
-        Preparing secure checkout…
+      <div className="mx-auto max-w-4xl px-4 py-24 text-center space-y-3">
+        <div className="w-8 h-8 border-2 border-[#C59B27] border-t-transparent rounded-full animate-spin mx-auto" />
+        <p className="text-xs font-bold uppercase tracking-widest text-dim">Preparing Secure Checkout…</p>
       </div>
     );
   }
@@ -591,7 +640,7 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+    <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-6 sm:py-10 pb-28 lg:pb-12">
       {/* Header + 2-Step Guided Stepper */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#E8E3D8]">
         <div className="flex items-center gap-3">
@@ -667,9 +716,9 @@ export default function CheckoutPage() {
         </nav>
       </div>
 
-      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_380px]">
+      <div className="mt-7 grid grid-cols-1 gap-7 lg:grid-cols-[1fr_380px]">
         {/* LEFT COLUMN */}
-        <div className="space-y-6 animate-luxury-up">
+        <div className="space-y-5 animate-luxury-up">
           {checkoutStep === "review" ? (
             <>
               {/* STEP 1A: Product Details Card (with Size/Qty EDIT for Direct Buy) */}
@@ -814,7 +863,7 @@ export default function CheckoutPage() {
 
                 {/* List of Saved Addresses */}
                 {addresses.length > 0 && (
-                  <div className="space-y-3">
+                  <div className="space-y-3" style={{ accentColor: "#141416" }}>
                     {addresses.map((a) => {
                       const isSel = selectedAddress === a.id;
                       return (
@@ -834,7 +883,7 @@ export default function CheckoutPage() {
                               setSelectedAddress(a.id);
                               setError(null);
                             }}
-                            className="mt-1 accent-[#141416]"
+                            className="mt-1"
                           />
                           <div className="flex-1 text-xs space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
@@ -921,253 +970,443 @@ export default function CheckoutPage() {
               </section>
             </>
           ) : (
-            /* STEP 2: Payment Page */
+            /* STEP 2: FLIPKART / MEESHO-STYLE PREMIUM PAYMENT INTERFACE */
             <>
-              {/* Selected Address & Item Quick Review Banner */}
-              <section
-                className="p-4 sm:p-5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs"
-                style={{
-                  backgroundColor: "var(--fc-surface)",
-                  borderColor: "var(--fc-border)",
-                }}
-              >
-                <div className="text-xs space-y-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-emerald-700 font-bold">✓ Delivering to:</span>
-                    <strong className="text-[#141416]">
-                      {activeAddressObj?.fullName} ({activeAddressObj?.mobileNumber})
-                    </strong>
+              {/* Compact Address & Item Summary Bar */}
+              <div className="rounded-2xl border border-[#E7DFD5] bg-white p-4 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-3 min-w-0">
+                  <div className="h-9 w-9 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center text-sm shrink-0">
+                    📍
                   </div>
-                  <p className="text-dim truncate">
-                    {activeAddressObj?.addressLine1}
-                    {activeAddressObj?.addressLine2 ? `, ${activeAddressObj.addressLine2}` : ""},{" "}
-                    {activeAddressObj?.city}, {activeAddressObj?.state} - {activeAddressObj?.pinCode}
-                  </p>
+                  <div className="text-xs space-y-0.5 min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-bold text-[#141416]">{activeAddressObj?.fullName}</span>
+                      <span className="text-[#787C87]">· {activeAddressObj?.mobileNumber}</span>
+                    </div>
+                    <p className="text-[#5A5E69] truncate">
+                      {activeAddressObj?.addressLine1}
+                      {activeAddressObj?.addressLine2 ? `, ${activeAddressObj.addressLine2}` : ""},{" "}
+                      {activeAddressObj?.city}, {activeAddressObj?.state} - {activeAddressObj?.pinCode}
+                    </p>
+                  </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setCheckoutStep("review")}
-                  className="shrink-0 px-3.5 py-1.5 rounded-full border border-[#E7DFD5] text-xs font-bold text-[#C59B27] hover:border-[#C59B27] cursor-pointer"
+                  className="shrink-0 px-3.5 py-1.5 rounded-full border border-[#E7DFD5] text-[11px] font-extrabold uppercase tracking-wider text-[#8E6C0C] bg-[#FAF8F5] hover:border-[#C59B27] transition-colors cursor-pointer"
                 >
                   Change Address / Size
                 </button>
-              </section>
+              </div>
 
-              {/* Payment Method Selector */}
+              {/* Trust & Instant Savings Offer Strip */}
+              <div className="rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50 via-[#F4FBF7] to-[#FBF4E2] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2 font-bold text-emerald-900">
+                  <span className="text-base">🛡️</span>
+                  <span>100% Safe Payments · Instant Order Confirmation</span>
+                </div>
+                <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white text-emerald-800 border border-emerald-200">
+                  0% Extra Fee on UPI
+                </span>
+              </div>
+
+              {/* Unified Payment Options List (Flipkart / Meesho Style) */}
               <section
-                className="p-6 rounded-2xl border space-y-4 shadow-sm"
-                style={{
-                  backgroundColor: "var(--fc-surface)",
-                  borderColor: "var(--fc-border)",
-                }}
+                aria-label="Payment Methods"
+                className="rounded-2xl border border-[#E7DFD5] bg-white shadow-sm overflow-hidden"
+                style={{ accentColor: "#0C3B2E" }}
               >
-                <div className="flex items-center justify-between">
-                  <h2 className="font-display text-lg font-bold">Select Payment Method</h2>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-0.5 rounded-full border border-emerald-200">
-                    🔒 256-Bit SSL Encrypted
+                <div className="px-5 py-4 border-b border-[#E7DFD5] bg-[#FAF8F5]/70 flex items-center justify-between">
+                  <div>
+                    <h2 className="font-display text-lg font-bold text-[#141416]">Choose Payment Mode</h2>
+                    <p className="text-[11px] text-[#787C87]">Select how you&apos;d like to pay for your {totalUnits} {totalUnits === 1 ? "item" : "items"}</p>
+                  </div>
+                  <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+                    🔒 SSL Secured
                   </span>
                 </div>
 
-                <div className="space-y-3">
-                  {/* Option 1: Instant Online Payment (Razorpay) */}
-                  <label
-                    className={`flex flex-col gap-3 p-4 sm:p-5 rounded-2xl border cursor-pointer transition-all ${
-                      paymentMethod === "ONLINE_GATEWAY"
-                        ? "border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/20 shadow-md ring-2 ring-emerald-600/30"
-                        : "opacity-80 hover:opacity-100 hover:border-[#D9D0C5]"
+                <div className="divide-y divide-[#E7DFD5]">
+                  {/* 1. UPI Apps (Fastest / Recommended — Razorpay) */}
+                  <div
+                    className={`transition-colors ${
+                      paymentTile === "UPI_INSTANT" ? "bg-[#F4FBF7]/60" : "hover:bg-[#FAF8F5]/50"
                     }`}
-                    style={{
-                      backgroundColor: paymentMethod === "ONLINE_GATEWAY" ? undefined : "var(--fc-bg)",
-                      borderColor: paymentMethod === "ONLINE_GATEWAY" ? undefined : "var(--fc-border)",
-                    }}
                   >
-                    <div className="flex items-start gap-3.5">
+                    <label className="flex items-start gap-3.5 p-4 sm:p-5 cursor-pointer">
                       <input
                         type="radio"
-                        name="paymentMethod"
-                        checked={paymentMethod === "ONLINE_GATEWAY"}
-                        onChange={() => setPaymentMethod("ONLINE_GATEWAY")}
-                        className="mt-1"
+                        name="paymentTile"
+                        checked={paymentTile === "UPI_INSTANT"}
+                        onChange={() => selectPaymentTile("UPI_INSTANT")}
+                        className="mt-1 h-4 w-4"
                       />
-                      <div className="flex-1 text-xs space-y-1">
-                        <div className="flex items-center justify-between">
-                          <p className="font-bold text-sm text-[#0C3B2E] dark:text-emerald-300 flex items-center gap-1.5">
-                            <span>⚡ Instant Online Payment</span>
-                            <span className="text-[10px] font-black uppercase tracking-wider bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 px-2 py-0.5 rounded-md">
-                              Auto-Confirmed
+                      <div className="flex-1 min-w-0">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="h-8 w-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-base font-bold">
+                              ⚡
                             </span>
-                          </p>
+                            <div>
+                              <span className="font-bold text-sm text-[#141416] flex items-center gap-2">
+                                UPI (Google Pay, PhonePe, Paytm)
+                              </span>
+                              <span className="text-[11px] text-[#787C87] block">
+                                Pay directly from any UPI app · Instant verification
+                              </span>
+                            </div>
+                          </div>
+                          <span className="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-emerald-600 text-white">
+                            Fastest
+                          </span>
                         </div>
-                        <p className="text-dim leading-relaxed">
-                          Pay securely via UPI (GPay, PhonePe, Paytm), Cards, NetBanking &amp; Wallets with instant auto-verification.
-                        </p>
-                      </div>
-                    </div>
 
-                    {paymentMethod === "ONLINE_GATEWAY" && (
-                      <div className="pt-3 border-t border-emerald-200/80 dark:border-emerald-800/60 space-y-2.5 animate-in fade-in duration-200">
-                        <p className="text-[11px] font-bold text-[#0C3B2E] dark:text-emerald-300">
-                          Available Payment Channels:
-                        </p>
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
-                          <div className="p-2 rounded-xl bg-white dark:bg-neutral-800 border border-emerald-200 dark:border-emerald-800/80 text-center">
-                            <span className="text-base block mb-0.5">⚡</span>
-                            <span className="font-bold text-[#141416] dark:text-white block">UPI Apps</span>
-                            <span className="text-[10px] text-dim">GPay, PhonePe, Paytm</span>
-                          </div>
-                          <div className="p-2 rounded-xl bg-white dark:bg-neutral-800 border border-emerald-200 dark:border-emerald-800/80 text-center">
-                            <span className="text-base block mb-0.5">💳</span>
-                            <span className="font-bold text-[#141416] dark:text-white block">Cards</span>
-                            <span className="text-[10px] text-dim">Debit &amp; Credit</span>
-                          </div>
-                          <div className="p-2 rounded-xl bg-white dark:bg-neutral-800 border border-emerald-200 dark:border-emerald-800/80 text-center">
-                            <span className="text-base block mb-0.5">🏛️</span>
-                            <span className="font-bold text-[#141416] dark:text-white block">NetBanking</span>
-                            <span className="text-[10px] text-dim">50+ Top Banks</span>
-                          </div>
-                          <div className="p-2 rounded-xl bg-white dark:bg-neutral-800 border border-emerald-200 dark:border-emerald-800/80 text-center">
-                            <span className="text-base block mb-0.5">👛</span>
-                            <span className="font-bold text-[#141416] dark:text-white block">Wallets</span>
-                            <span className="text-[10px] text-dim">Paytm, Mobikwik</span>
-                          </div>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2 pt-1 text-[10px] font-semibold text-emerald-800 dark:text-emerald-300">
-                          <span>✓ Zero Wait Verification</span>
-                          <span>•</span>
-                          <span>✓ Instant Downloadable Tax Invoice</span>
-                          <span>•</span>
-                          <span>✓ 256-Bit SSL Handshake</span>
-                        </div>
-                      </div>
-                    )}
-                  </label>
+                        {paymentTile === "UPI_INSTANT" && (
+                          <div className="mt-4 pt-3.5 border-t border-emerald-200/70 space-y-3 animate-in fade-in duration-200">
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                              {[
+                                { label: "Google Pay", badge: "GPay", color: "text-blue-700 bg-blue-50 border-blue-200" },
+                                { label: "PhonePe", badge: "Pe", color: "text-purple-700 bg-purple-50 border-purple-200" },
+                                { label: "Paytm UPI", badge: "Paytm", color: "text-sky-700 bg-sky-50 border-sky-200" },
+                                { label: "BHIM / Any UPI", badge: "UPI", color: "text-emerald-700 bg-emerald-50 border-emerald-200" },
+                              ].map((app) => (
+                                <div
+                                  key={app.label}
+                                  className="flex items-center gap-2 p-2 rounded-xl bg-white border border-[#E7DFD5] shadow-2xs"
+                                >
+                                  <span
+                                    className={`px-1.5 py-0.5 rounded-md text-[10px] font-black border ${app.color}`}
+                                  >
+                                    {app.badge}
+                                  </span>
+                                  <span className="text-[11px] font-bold text-[#141416] truncate">
+                                    {app.label}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
 
-                  {/* Option 2: Manual UPI QR & Screenshot */}
+                            <button
+                              type="button"
+                              disabled={submitting}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                handleRazorpayPayment();
+                              }}
+                              className="w-full sm:w-auto px-6 py-3 rounded-full text-xs font-extrabold uppercase tracking-wider text-white bg-[#0C3B2E] hover:bg-[#145241] shadow-md transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+                            >
+                              {submitting ? "Connecting UPI…" : `Pay ${formatINR(total)} via UPI Now →`}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </label>
+                  </div>
+
+                  {/* 2. Credit / Debit / ATM Cards (Razorpay) */}
+                  <div
+                    className={`transition-colors ${
+                      paymentTile === "CARDS" ? "bg-[#FAF8F5]" : "hover:bg-[#FAF8F5]/50"
+                    }`}
+                  >
+                    <label className="flex items-start gap-3.5 p-4 sm:p-5 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="paymentTile"
+                        checked={paymentTile === "CARDS"}
+                        onChange={() => selectPaymentTile("CARDS")}
+                        className="mt-1 h-4 w-4"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="h-8 w-8 rounded-xl bg-[#FBF4E2] text-[#8E6C0C] flex items-center justify-center text-base">
+                              💳
+                            </span>
+                            <div>
+                              <span className="font-bold text-sm text-[#141416]">
+                                Credit / Debit / ATM Card
+                              </span>
+                              <span className="text-[11px] text-[#787C87] block">
+                                Visa, Mastercard, RuPay &amp; Amex supported
+                              </span>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1 text-[9px] font-black uppercase text-[#5A5E69]">
+                            <span className="px-1.5 py-0.5 rounded border border-[#E7DFD5] bg-white">VISA</span>
+                            <span className="px-1.5 py-0.5 rounded border border-[#E7DFD5] bg-white">MC</span>
+                            <span className="px-1.5 py-0.5 rounded border border-[#E7DFD5] bg-white">RuPay</span>
+                          </div>
+                        </div>
+
+                        {paymentTile === "CARDS" && (
+                          <div className="mt-4 pt-3.5 border-t border-[#E7DFD5] space-y-3 animate-in fade-in duration-200">
+                            <p className="text-xs text-[#4B4E56]">
+                              Enter card details securely in the encrypted Razorpay checkout window with instant OTP verification.
+                            </p>
+                            <button
+                              type="button"
+                              disabled={submitting}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                handleRazorpayPayment();
+                              }}
+                              className="w-full sm:w-auto px-6 py-3 rounded-full text-xs font-extrabold uppercase tracking-wider text-white bg-[#141416] hover:bg-[#C59B27] shadow-md transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+                            >
+                              {submitting ? "Opening Card Gateway…" : `Pay ${formatINR(total)} with Card →`}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </label>
+                  </div>
+
+                  {/* 3. Net Banking & Digital Wallets (Razorpay) */}
+                  <div
+                    className={`transition-colors ${
+                      paymentTile === "NETBANKING_WALLET" ? "bg-[#FAF8F5]" : "hover:bg-[#FAF8F5]/50"
+                    }`}
+                  >
+                    <label className="flex items-start gap-3.5 p-4 sm:p-5 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="paymentTile"
+                        checked={paymentTile === "NETBANKING_WALLET"}
+                        onChange={() => selectPaymentTile("NETBANKING_WALLET")}
+                        className="mt-1 h-4 w-4"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="h-8 w-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center text-base">
+                            🏛️
+                          </span>
+                          <div>
+                            <span className="font-bold text-sm text-[#141416]">
+                              Net Banking &amp; Wallets
+                            </span>
+                            <span className="text-[11px] text-[#787C87] block">
+                              50+ Major Indian Banks (SBI, HDFC, ICICI, Axis) &amp; Wallets
+                            </span>
+                          </div>
+                        </div>
+
+                        {paymentTile === "NETBANKING_WALLET" && (
+                          <div className="mt-4 pt-3.5 border-t border-[#E7DFD5] space-y-3 animate-in fade-in duration-200">
+                            <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
+                              {["SBI", "HDFC Bank", "ICICI", "Axis Bank", "Kotak", "Mobikwik / Wallets"].map((bank) => (
+                                <span
+                                  key={bank}
+                                  className="px-2.5 py-1 rounded-lg bg-white border border-[#E7DFD5] text-[#141416]"
+                                >
+                                  {bank}
+                                </span>
+                              ))}
+                            </div>
+                            <button
+                              type="button"
+                              disabled={submitting}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                handleRazorpayPayment();
+                              }}
+                              className="w-full sm:w-auto px-6 py-3 rounded-full text-xs font-extrabold uppercase tracking-wider text-white bg-[#141416] hover:bg-[#C59B27] shadow-md transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+                            >
+                              {submitting ? "Connecting Bank…" : `Continue to NetBanking (${formatINR(total)}) →`}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </label>
+                  </div>
+
+                  {/* 4. Manual UPI QR Scan & Pay */}
                   {paymentSettings?.manualUpiEnabled !== false && (
-                    <label
-                      className={`flex flex-col gap-3 p-4 sm:p-5 rounded-2xl border cursor-pointer transition-all ${
-                        paymentMethod === "MANUAL_UPI"
-                          ? "border-primary bg-[#F2EFE8] dark:bg-neutral-800 shadow-md ring-2 ring-primary/30"
-                          : "opacity-80 hover:opacity-100 hover:border-[#D9D0C5]"
+                    <div
+                      className={`transition-colors ${
+                        paymentTile === "MANUAL_UPI" ? "bg-[#FBF4E2]/40" : "hover:bg-[#FAF8F5]/50"
                       }`}
-                      style={{
-                        backgroundColor: paymentMethod === "MANUAL_UPI" ? undefined : "var(--fc-bg)",
-                        borderColor: paymentMethod === "MANUAL_UPI" ? undefined : "var(--fc-border)",
-                      }}
                     >
-                      <div className="flex items-start gap-3.5">
+                      <label className="flex items-start gap-3.5 p-4 sm:p-5 cursor-pointer">
                         <input
                           type="radio"
-                          name="paymentMethod"
-                          checked={paymentMethod === "MANUAL_UPI"}
-                          onChange={() => setPaymentMethod("MANUAL_UPI")}
-                          className="mt-1"
+                          name="paymentTile"
+                          checked={paymentTile === "MANUAL_UPI"}
+                          onChange={() => selectPaymentTile("MANUAL_UPI")}
+                          className="mt-1 h-4 w-4"
                         />
-                        <div className="flex-1 text-xs space-y-1">
-                          <p className="font-bold text-sm text-[#0C3B2E] dark:text-white flex items-center gap-1.5">
-                            <span>📲 Manual UPI QR Scan &amp; Pay</span>
-                            <span className="text-[10px] font-bold bg-[#FFBA00]/30 text-[#0C3B2E] px-2 py-0.5 rounded-md">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              <span className="h-8 w-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center text-base">
+                                📲
+                              </span>
+                              <div>
+                                <span className="font-bold text-sm text-[#141416]">
+                                  Scan Store UPI QR &amp; Upload Receipt
+                                </span>
+                                <span className="text-[11px] text-[#787C87] block">
+                                  Direct transfer to Fashion Cart UPI · Zero convenience fee
+                                </span>
+                              </div>
+                            </div>
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FBF4E2] text-[#8E6C0C] border border-[#C59B27]/30">
                               0% Fee
                             </span>
-                          </p>
-                          <p className="text-dim leading-relaxed">
-                            Scan our boutique QR on the next screen, pay with any UPI app, and attach your screenshot or UTR number.
-                          </p>
-                        </div>
-                      </div>
-
-                      {paymentMethod === "MANUAL_UPI" && (
-                        <div className="pt-3 border-t border-[#D9D0C5] dark:border-neutral-700 space-y-2 animate-in fade-in duration-200">
-                          <p className="text-[11px] font-bold text-[#141416] dark:text-white">
-                            How Manual Verification Works:
-                          </p>
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
-                            <div className="p-2.5 rounded-xl bg-white dark:bg-neutral-900 border border-[#E7DFD5] dark:border-neutral-700">
-                              <span className="font-bold text-primary block">1. Scan &amp; Pay</span>
-                              <span className="text-[10px] text-dim">Scan dynamic QR code with any UPI app</span>
-                            </div>
-                            <div className="p-2.5 rounded-xl bg-white dark:bg-neutral-900 border border-[#E7DFD5] dark:border-neutral-700">
-                              <span className="font-bold text-primary block">2. Attach Proof</span>
-                              <span className="text-[10px] text-dim">Upload payment screenshot or 12-digit UTR</span>
-                            </div>
-                            <div className="p-2.5 rounded-xl bg-white dark:bg-neutral-900 border border-[#E7DFD5] dark:border-neutral-700">
-                              <span className="font-bold text-primary block">3. Staff Approval</span>
-                              <span className="text-[10px] text-dim">Verified by boutique staff for dispatch</span>
-                            </div>
                           </div>
+
+                          {paymentTile === "MANUAL_UPI" && (
+                            <div className="mt-4 pt-3.5 border-t border-[#E7DFD5] space-y-3 animate-in fade-in duration-200">
+                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
+                                <div className="p-2.5 rounded-xl bg-white border border-[#E7DFD5]">
+                                  <strong className="text-[#8E6C0C] block">1. Scan &amp; Pay</strong>
+                                  <span className="text-[#787C87]">Pay exact amount on next screen</span>
+                                </div>
+                                <div className="p-2.5 rounded-xl bg-white border border-[#E7DFD5]">
+                                  <strong className="text-[#8E6C0C] block">2. Upload Screenshot</strong>
+                                  <span className="text-[#787C87]">Attach receipt or UTR ref</span>
+                                </div>
+                                <div className="p-2.5 rounded-xl bg-white border border-[#E7DFD5]">
+                                  <strong className="text-[#8E6C0C] block">3. Priority Dispatch</strong>
+                                  <span className="text-[#787C87]">Confirmed by boutique staff</span>
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                disabled={submitting}
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  placeStandardOrder();
+                                }}
+                                className="w-full sm:w-auto px-6 py-3 rounded-full text-xs font-extrabold uppercase tracking-wider text-white bg-[#141416] hover:bg-[#C59B27] shadow-md transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+                              >
+                                {submitting ? "Generating QR…" : `Proceed to Store QR (${formatINR(total)}) →`}
+                              </button>
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </label>
+                      </label>
+                    </div>
                   )}
 
-                  {/* Option 3: Cash on Delivery (COD) */}
+                  {/* 5. Cash on Delivery (COD) */}
                   {paymentSettings?.codEnabled !== false && (
-                    <label
-                      className={`flex flex-col gap-3 p-4 sm:p-5 rounded-2xl border cursor-pointer transition-all ${
-                        paymentMethod === "COD"
-                          ? "border-primary bg-[#F2EFE8] dark:bg-neutral-800 shadow-md ring-2 ring-primary/30"
-                          : "opacity-80 hover:opacity-100 hover:border-[#D9D0C5]"
+                    <div
+                      className={`transition-colors ${
+                        paymentTile === "COD" ? "bg-[#FAF8F5]" : "hover:bg-[#FAF8F5]/50"
                       }`}
-                      style={{
-                        backgroundColor: paymentMethod === "COD" ? undefined : "var(--fc-bg)",
-                        borderColor: paymentMethod === "COD" ? undefined : "var(--fc-border)",
-                      }}
                     >
-                      <div className="flex items-start gap-3.5">
+                      <label className="flex items-start gap-3.5 p-4 sm:p-5 cursor-pointer">
                         <input
                           type="radio"
-                          name="paymentMethod"
-                          checked={paymentMethod === "COD"}
-                          onChange={() => setPaymentMethod("COD")}
-                          className="mt-1"
+                          name="paymentTile"
+                          checked={paymentTile === "COD"}
+                          onChange={() => selectPaymentTile("COD")}
+                          className="mt-1 h-4 w-4"
                         />
-                        <div className="flex-1 text-xs space-y-1">
-                          <p className="font-bold text-sm text-[#0C3B2E] dark:text-white">
-                            🚚 Cash on Delivery (COD)
-                          </p>
-                          <p className="text-dim leading-relaxed">
-                            Pay in cash or UPI directly to the delivery partner when your parcel arrives at your doorstep.
-                          </p>
-                        </div>
-                      </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              <span className="h-8 w-8 rounded-xl bg-[#FAF8F5] border border-[#E7DFD5] text-[#141416] flex items-center justify-center text-base">
+                                🚚
+                              </span>
+                              <div>
+                                <span className="font-bold text-sm text-[#141416]">
+                                  Cash on Delivery (Cash / UPI)
+                                </span>
+                                <span className="text-[11px] text-[#787C87] block">
+                                  Pay when your parcel arrives at your doorstep
+                                </span>
+                              </div>
+                            </div>
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                              {paymentSettings?.codFee && Number(paymentSettings.codFee) > 0
+                                ? `+${formatINR(paymentSettings.codFee)} Fee`
+                                : "No Extra Fee"}
+                            </span>
+                          </div>
 
-                      {paymentMethod === "COD" && (
-                        <div className="pt-3 border-t border-[#D9D0C5] dark:border-neutral-700 space-y-1.5 text-[11px] animate-in fade-in duration-200">
-                          <p className="font-bold text-[#141416] dark:text-white flex items-center gap-1.5">
-                            <span>🛡️ Doorstep Verification:</span>
-                            <span className="font-normal text-dim">Open parcel check enabled before accepting.</span>
-                          </p>
+                          {paymentTile === "COD" && (
+                            <div className="mt-4 pt-3.5 border-t border-[#E7DFD5] space-y-3 animate-in fade-in duration-200">
+                              <p className="text-xs text-[#4B4E56]">
+                                🛡️ <strong>Doorstep Convenience:</strong> Pay in cash or scan the delivery executive&apos;s UPI QR on arrival.
+                              </p>
+                              <button
+                                type="button"
+                                disabled={submitting}
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  placeStandardOrder();
+                                }}
+                                className="w-full sm:w-auto px-6 py-3 rounded-full text-xs font-extrabold uppercase tracking-wider text-white bg-[#141416] hover:bg-[#C59B27] shadow-md transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+                              >
+                                {submitting ? "Placing Order…" : `Place COD Order (${formatINR(total)}) →`}
+                              </button>
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </label>
+                      </label>
+                    </div>
                   )}
                 </div>
 
-                {/* Customer Notes */}
-                <div className="pt-2">
-                  <label className="block text-xs font-bold text-dim uppercase mb-1">
-                    Order Notes / Delivery Instructions (Optional)
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={customerNotes}
-                    onChange={(e) => setCustomerNotes(e.target.value)}
-                    placeholder="e.g. Please call before delivery or leave with building security."
-                    className="w-full px-3.5 py-2 rounded-xl border text-xs outline-none focus:border-primary"
-                    style={{
-                      backgroundColor: "var(--fc-bg)",
-                      borderColor: "var(--fc-border)",
-                    }}
-                  />
-                </div>
+                {/* Collapsible Delivery Instructions */}
+                <details className="border-t border-[#E7DFD5] bg-[#FAF8F5]/40">
+                  <summary className="px-5 py-3.5 text-xs font-bold text-[#5A5E69] hover:text-[#141416] cursor-pointer list-none flex items-center justify-between">
+                    <span>📝 Add Delivery Instructions / Gift Note (Optional)</span>
+                    <span className="text-[11px] text-[#C59B27]">+ Expand</span>
+                  </summary>
+                  <div className="px-5 pb-4">
+                    <textarea
+                      rows={2}
+                      value={customerNotes}
+                      onChange={(e) => setCustomerNotes(e.target.value)}
+                      placeholder="e.g. Please call before delivery, leave with security, or include gift wrap note."
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#E7DFD5] bg-white text-xs outline-none focus:border-[#141416]"
+                    />
+                  </div>
+                </details>
               </section>
             </>
           )}
         </div>
 
         {/* RIGHT COLUMN: Coupon & Price Details */}
-        <div className="space-y-6 animate-luxury-up" style={{ animationDelay: "120ms" }}>
-          {/* Coupon Box */}
+        <div className="space-y-5 animate-luxury-up" style={{ animationDelay: "120ms" }}>
+          {/* Compact Item Peek on Step 2 so shopper sees what they're paying for */}
+          {checkoutStep === "payment" && items.length > 0 && (
+            <div className="p-4 rounded-2xl border border-[#E7DFD5] bg-white shadow-2xs flex items-center gap-3">
+              <div className="relative h-14 w-12 rounded-xl overflow-hidden bg-[#F4EFEA] border border-[#E7DFD5] shrink-0">
+                <Image
+                  src={
+                    items[0].product.images?.[0]?.imageUrl
+                      ? normalizeImageUrl(items[0].product.images[0].imageUrl)
+                      : "/fashion-cart-logo-transparent.svg"
+                  }
+                  alt={items[0].product.name}
+                  fill
+                  sizes="48px"
+                  className="object-cover"
+                />
+              </div>
+              <div className="flex-1 min-w-0 text-xs">
+                <p className="font-bold text-[#141416] truncate">{items[0].product.name}</p>
+                <p className="text-[11px] text-[#787C87]">
+                  {items.length > 1
+                    ? `+ ${items.length - 1} more item(s)`
+                    : `Size: ${items[0].variant.size} · Qty: ${items[0].quantity}`}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCheckoutStep("review")}
+                className="text-[11px] font-extrabold text-[#C59B27] hover:underline shrink-0 cursor-pointer"
+              >
+                Review
+              </button>
+            </div>
+          )}
+
+          {/* Coupon Box with 1-Click Available Offers */}
           <div
             className="p-5 rounded-2xl border space-y-3 shadow-xs"
             style={{
@@ -1175,15 +1414,17 @@ export default function CheckoutPage() {
               borderColor: "var(--fc-border)",
             }}
           >
-            <p className="text-xs font-bold uppercase tracking-wider text-dim">🏷️ Apply Promo Coupon</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-dim">🏷️ Coupons &amp; Offers</p>
 
             {appliedCoupon ? (
               <div className="flex items-center justify-between p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs animate-fade-in">
                 <div>
-                  <p className="font-bold text-emerald-600 dark:text-emerald-400 font-mono">
-                    ✓ {appliedCoupon.code}
+                  <p className="font-bold text-emerald-700 font-mono">
+                    ✓ {appliedCoupon.code} Applied
                   </p>
-                  <p className="text-[11px] text-dim">{appliedCoupon.description || "Promo code active"}</p>
+                  <p className="text-[11px] text-dim">
+                    Saved {formatINR(appliedCoupon.discountAmount)}! {appliedCoupon.description || ""}
+                  </p>
                 </div>
                 <button
                   type="button"
@@ -1194,31 +1435,69 @@ export default function CheckoutPage() {
                 </button>
               </div>
             ) : (
-              <form onSubmit={handleApplyCoupon} className="flex gap-2">
-                <input
-                  type="text"
-                  value={couponInput}
-                  onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                  placeholder="Code e.g. FIRST10"
-                  className="flex-1 px-3 py-2 rounded-xl border text-xs font-mono font-bold uppercase outline-none focus:border-primary"
-                  style={{
-                    backgroundColor: "var(--fc-bg)",
-                    borderColor: "var(--fc-border)",
-                  }}
-                />
-                <button
-                  type="submit"
-                  disabled={validatingCoupon}
-                  className="px-4 py-2 rounded-xl text-xs font-bold uppercase border hover:bg-black/5 dark:hover:bg-white/5 transition-all disabled:opacity-50 active:scale-95 cursor-pointer"
-                  style={{ borderColor: "var(--fc-border)" }}
-                >
-                  {validatingCoupon ? "…" : "Apply"}
-                </button>
-              </form>
+              <>
+                <form onSubmit={handleApplyCoupon} className="flex gap-2">
+                  <input
+                    type="text"
+                    value={couponInput}
+                    onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                    placeholder="Enter coupon code"
+                    className="flex-1 px-3 py-2 rounded-xl border text-xs font-mono font-bold uppercase outline-none focus:border-primary"
+                    style={{
+                      backgroundColor: "var(--fc-bg)",
+                      borderColor: "var(--fc-border)",
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    disabled={validatingCoupon || !couponInput.trim()}
+                    className="px-4 py-2 rounded-xl text-xs font-bold uppercase border hover:bg-black/5 transition-all disabled:opacity-50 active:scale-95 cursor-pointer"
+                    style={{ borderColor: "var(--fc-border)" }}
+                  >
+                    {validatingCoupon ? "…" : "Apply"}
+                  </button>
+                </form>
+
+                {activeCoupons.length > 0 && (
+                  <div className="pt-1 space-y-1.5">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-dim">
+                      Tap an available offer:
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {activeCoupons.map((c) => {
+                        const eligible = subtotal >= c.minOrderAmount;
+                        return (
+                          <button
+                            key={c.id}
+                            type="button"
+                            disabled={!eligible || validatingCoupon}
+                            onClick={() => applyCouponCode(c.code)}
+                            title={
+                              eligible
+                                ? c.description || `Apply ${c.code}`
+                                : `Min order ₹${c.minOrderAmount} required`
+                            }
+                            className={`px-2.5 py-1 rounded-lg border border-dashed text-[11px] font-mono font-bold transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                              eligible
+                                ? "border-[#C59B27] bg-[#FBF4E2] text-[#8E6C0C] hover:bg-[#C59B27] hover:text-white"
+                                : "border-[#E7DFD5] bg-[#FAF8F5] text-dim"
+                            }`}
+                          >
+                            {c.code} ·{" "}
+                            {c.discountType === "PERCENTAGE"
+                              ? `${c.discountValue}% OFF`
+                              : `₹${c.discountValue} OFF`}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </div>
 
-          {/* Price Details & Action Card */}
+          {/* Price Details & Primary CTA Card */}
           <div
             className="p-6 rounded-2xl border space-y-4 shadow-sm lg:sticky lg:top-24"
             style={{
@@ -1228,8 +1507,7 @@ export default function CheckoutPage() {
           >
             <div className="flex items-center justify-between pb-2 border-b" style={{ borderColor: "var(--fc-border)" }}>
               <h3 className="font-display text-base font-bold text-[#141416] dark:text-white">
-                Price Details ({items.reduce((acc, i) => acc + i.quantity, 0)}{" "}
-                {items.reduce((acc, i) => acc + i.quantity, 0) === 1 ? "Item" : "Items"})
+                Price Details ({totalUnits} {totalUnits === 1 ? "Item" : "Items"})
               </h3>
             </div>
 
@@ -1252,7 +1530,9 @@ export default function CheckoutPage() {
               )}
               <div className="flex justify-between text-dim">
                 <span>Shipping &amp; Delivery</span>
-                <span>{baseDeliveryCharge === 0 ? "FREE" : formatINR(baseDeliveryCharge)}</span>
+                <span className={baseDeliveryCharge === 0 ? "text-emerald-700 font-bold" : ""}>
+                  {baseDeliveryCharge === 0 ? "FREE" : formatINR(baseDeliveryCharge)}
+                </span>
               </div>
               {codFee > 0 && (
                 <div className="flex justify-between text-dim">
@@ -1268,7 +1548,7 @@ export default function CheckoutPage() {
 
             {totalSavings > 0 && (
               <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-center text-xs font-bold text-emerald-800">
-                🎉 Yay! Your total discount is {formatINR(totalSavings)}
+                🎉 Yay! Your total savings on this order: {formatINR(totalSavings)}
               </div>
             )}
 
@@ -1319,12 +1599,8 @@ export default function CheckoutPage() {
                       <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
                       Connecting Payment Gateway…
                     </span>
-                  ) : paymentMethod === "ONLINE_GATEWAY" ? (
-                    `⚡ Pay ${formatINR(total)} Securely Online →`
-                  ) : paymentMethod === "MANUAL_UPI" ? (
-                    "Proceed to UPI QR Scan →"
                   ) : (
-                    "Place Order (Cash on Delivery) →"
+                    getPrimaryPayCtaLabel()
                   )}
                 </button>
 
@@ -1346,6 +1622,39 @@ export default function CheckoutPage() {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Mobile Sticky Bottom Action Bar (Flipkart / Meesho Style) */}
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E7DFD5] px-4 py-3 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] flex items-center justify-between gap-3">
+        <div>
+          <p className="font-mono text-lg font-black text-[#141416] leading-none">{formatINR(total)}</p>
+          {totalSavings > 0 ? (
+            <p className="text-[10px] font-bold text-emerald-700 mt-0.5">
+              Saved {formatINR(totalSavings)}
+            </p>
+          ) : (
+            <p className="text-[10px] text-dim mt-0.5">Inclusive of all taxes</p>
+          )}
+        </div>
+        {checkoutStep === "review" ? (
+          <button
+            type="button"
+            disabled={!selectedAddress || items.length === 0}
+            onClick={handleContinueToPayment}
+            className="px-6 py-3 rounded-full text-xs font-extrabold uppercase tracking-wider text-white bg-[#141416] shadow-md disabled:opacity-50 cursor-pointer"
+          >
+            Continue →
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={!selectedAddress || items.length === 0 || submitting}
+            onClick={handleOrderSubmit}
+            className="px-6 py-3 rounded-full text-xs font-extrabold uppercase tracking-wider text-white bg-[#0C3B2E] shadow-md disabled:opacity-50 cursor-pointer"
+          >
+            {submitting ? "Processing…" : `Pay ${formatINR(total)} →`}
+          </button>
+        )}
       </div>
 
       {/* Edit Size & Quantity Modal for Direct Buy Now */}
