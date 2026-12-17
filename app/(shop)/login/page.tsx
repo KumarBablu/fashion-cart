@@ -16,6 +16,13 @@ function LoginForm() {
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  // Admin 2FA OTP challenge state (if an admin signs in via /login)
+  const [otpStep, setOtpStep] = useState(false);
+  const [challengeToken, setChallengeToken] = useState("");
+  const [maskedEmail, setMaskedEmail] = useState("");
+  const [otp, setOtp] = useState("");
+  const [resending, setResending] = useState(false);
+
   const { success } = useToast();
   const next = searchParams.get("next") || "/";
 
@@ -37,6 +44,15 @@ function LoginForm() {
       if (!res.ok) {
         setError(data.error ?? "Invalid email/mobile number or password.");
         setErrorCode(data.code ?? null);
+        return;
+      }
+
+      if (data.requiresOtp && data.challengeToken) {
+        setChallengeToken(data.challengeToken);
+        setMaskedEmail(data.maskedEmail || "your admin email");
+        setOtp("");
+        setOtpStep(true);
+        success("Admin 2FA Required 🔐", `Enter the 6-digit OTP sent to ${data.maskedEmail || "your email"}.`);
         return;
       }
 
@@ -64,6 +80,137 @@ function LoginForm() {
       setError("Network error while attempting to login.");
       setLoading(false);
     }
+  }
+
+  async function onSubmitOtp(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+
+    try {
+      const res = await fetch("/api/auth/admin-otp/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ challengeToken, otp: otp.trim() }),
+      });
+      const data = await res.json();
+      setLoading(false);
+
+      if (!res.ok) {
+        setError(data.error ?? "Invalid verification code.");
+        return;
+      }
+
+      if (typeof window !== "undefined") {
+        sessionStorage.setItem("fc_user_session", "active");
+        sessionStorage.setItem("fc_window_session", "active");
+        sessionStorage.setItem("fc_admin_session", "active");
+      }
+
+      success("Administrator Portal 👑", "OTP verified. Redirecting to Admin Console...");
+      window.location.href = "/admin/dashboard";
+    } catch {
+      setError("Network error while verifying OTP.");
+      setLoading(false);
+    }
+  }
+
+  async function handleResendOtp() {
+    if (resending) return;
+    setResending(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/auth/admin-otp/resend", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ challengeToken }),
+      });
+      const data = await res.json();
+      setResending(false);
+      if (!res.ok) {
+        setError(data.error ?? "Could not resend OTP.");
+        return;
+      }
+      if (data.challengeToken) setChallengeToken(data.challengeToken);
+      setOtp("");
+      success("New OTP Sent ✉️", `Fresh code sent to ${data.maskedEmail || maskedEmail}`);
+    } catch {
+      setResending(false);
+      setError("Network error while resending OTP.");
+    }
+  }
+
+  if (otpStep) {
+    return (
+      <form onSubmit={onSubmitOtp} className="space-y-4">
+        <div className="p-3.5 rounded-2xl border text-xs space-y-1" style={{ backgroundColor: "var(--fc-bg)", borderColor: "var(--fc-border)" }}>
+          <p className="font-bold text-primary uppercase tracking-wider text-[11px]">🔐 Admin 2-Factor Verification</p>
+          <p className="text-dim">
+            Enter the 6-digit verification code sent to <strong>{maskedEmail}</strong>.
+          </p>
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold uppercase tracking-wider text-dim mb-1">
+            6-Digit OTP Code
+          </label>
+          <input
+            type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            required
+            autoFocus
+            value={otp}
+            onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+            placeholder="• • • • • •"
+            className="w-full px-4 py-3 rounded-xl border text-center font-mono text-lg font-bold tracking-[0.4em] outline-none focus:border-primary transition-all"
+            style={{
+              backgroundColor: "var(--fc-bg)",
+              borderColor: "var(--fc-border)",
+            }}
+          />
+        </div>
+
+        {error && (
+          <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-500 font-semibold">
+            {error}
+          </div>
+        )}
+
+        <button
+          type="submit"
+          disabled={loading || otp.length !== 6}
+          className="w-full py-3.5 rounded-full font-bold text-xs uppercase tracking-wider text-white shadow-lg transition-all hover:brightness-105 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+          style={{ backgroundColor: "var(--fc-primary)" }}
+        >
+          {loading ? "Verifying OTP…" : "Verify OTP & Continue →"}
+        </button>
+
+        <div className="flex items-center justify-between text-xs pt-1">
+          <button
+            type="button"
+            onClick={() => {
+              setOtpStep(false);
+              setChallengeToken("");
+              setOtp("");
+              setError(null);
+            }}
+            className="text-dim hover:text-primary cursor-pointer"
+          >
+            ← Back
+          </button>
+          <button
+            type="button"
+            disabled={resending}
+            onClick={handleResendOtp}
+            className="font-bold text-primary hover:underline disabled:opacity-50 cursor-pointer"
+          >
+            {resending ? "Sending…" : "Resend OTP"}
+          </button>
+        </div>
+      </form>
+    );
   }
 
   return (

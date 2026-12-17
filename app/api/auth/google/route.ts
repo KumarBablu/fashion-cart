@@ -77,6 +77,12 @@ export async function POST(req: NextRequest) {
       if (!user.isActive) {
         return NextResponse.json({ error: "This account has been deactivated. Please contact concierge support." }, { status: 403 });
       }
+      if (user.role === "ADMIN") {
+        return NextResponse.json(
+          { error: "Administrator accounts must sign in through the Admin Portal with password and OTP verification." },
+          { status: 403 }
+        );
+      }
     }
 
     // Create session & set secure cookie

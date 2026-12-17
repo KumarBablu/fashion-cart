@@ -2,9 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { verifyPassword } from "@/lib/auth/password";
 import { createSession, setSessionCookie } from "@/lib/auth/session";
+import { createAdminOtpChallenge, maskEmail } from "@/lib/auth/admin-otp";
 import { loginSchema } from "@/lib/validation/schemas";
 import { rateLimit, clientKeyFromRequest } from "@/lib/rate-limit";
-import { sendLoginAlertEmail, sendFailedLoginAlertEmail } from "@/lib/email/service";
+import { sendLoginAlertEmail, sendFailedLoginAlertEmail, sendAdminLoginOtpEmail } from "@/lib/email/service";
+import { sendMobileSms } from "@/lib/notifications/sms";
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
@@ -104,8 +106,51 @@ export async function POST(req: NextRequest) {
   }
 
   const effectiveRole = user.role;
-
   const userAgent = req.headers.get("user-agent");
+
+  // Enforce Two-Factor OTP authentication for ALL Administrator logins
+  if (effectiveRole === "ADMIN") {
+    const challenge = await createAdminOtpChallenge(user.id);
+    const emailRes = await sendAdminLoginOtpEmail({
+      name: user.name,
+      email: user.email,
+      otpCode: challenge.otpCode,
+      expiryMinutes: 10,
+      userAgent,
+    });
+
+    const hasLiveSmsGateway = Boolean(
+      process.env.FAST2SMS_API_KEY ||
+        (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_PHONE_NUMBER)
+    );
+    if (hasLiveSmsGateway && user.phone) {
+      sendMobileSms({
+        to: user.phone,
+        message: `Fashion Cart Admin OTP: ${challenge.otpCode}. Valid for 10 minutes. Do not share this code with anyone.`,
+        templateType: "OTP",
+      }).catch((err) => console.error("Admin OTP SMS dispatch error:", err));
+    }
+
+    if (!emailRes.success) {
+      return NextResponse.json(
+        {
+          error: "Unable to deliver OTP verification code to your admin email. Please verify SMTP settings.",
+          code: "OTP_DELIVERY_FAILED",
+        },
+        { status: 503 }
+      );
+    }
+
+    return NextResponse.json({
+      requiresOtp: true,
+      challengeToken: challenge.challengeToken,
+      maskedEmail: maskEmail(emailRes.deliveredTo || user.email),
+      expiresInSeconds: challenge.expiresInSeconds,
+      simulated: emailRes.simulated,
+      message: "Verification code sent to your registered admin email.",
+    });
+  }
+
   const { rawToken, expiresAt } = await createSession(user.id, userAgent);
   await setSessionCookie(rawToken, expiresAt);
 

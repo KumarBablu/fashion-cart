@@ -1,6 +1,13 @@
 import { describe, it, expect } from "vitest";
 import crypto from "crypto";
 import { generatePasswordResetToken, verifyPasswordResetToken } from "@/lib/auth/password-reset";
+import {
+  generateOtpCode,
+  hashOtpCode,
+  signOtpChallengeToken,
+  verifyOtpChallengeToken,
+  maskEmail,
+} from "@/lib/auth/admin-otp";
 import { rateLimit } from "@/lib/rate-limit";
 
 describe("Security Regressions: Cryptography & Auth Verification", () => {
@@ -204,6 +211,49 @@ describe("Security Regressions: Canonical Phone Normalization (Finding 4)", () =
   it("rejects partial numbers under 10 digits to prevent substring collisions", () => {
     expect(normalizeAndLookupPhone("9771039").isExact10).toBe(false);
     expect(normalizeAndLookupPhone("12345").isExact10).toBe(false);
+  });
+});
+
+describe("Security Regressions: Admin 2FA OTP Challenge Cryptography", () => {
+  it("generates 6-digit numeric OTP codes and deterministic challenge-bound hashes", () => {
+    const code = generateOtpCode();
+    expect(code).toMatch(/^\d{6}$/);
+
+    const h1 = hashOtpCode("chg_1", code);
+    const h2 = hashOtpCode("chg_1", code);
+    const hOther = hashOtpCode("chg_2", code);
+
+    expect(h1).toBe(h2);
+    expect(h1).not.toBe(hOther);
+  });
+
+  it("signs and verifies admin OTP challenge tokens and rejects tampering or expiry", () => {
+    const expiresAt = Date.now() + 60_000;
+    const token = signOtpChallengeToken("chg_123", "FC-ADM-000001", expiresAt);
+
+    const validResult = verifyOtpChallengeToken(token);
+    expect(validResult.valid).toBe(true);
+    if (validResult.valid) {
+      expect(validResult.challengeId).toBe("chg_123");
+      expect(validResult.userId).toBe("FC-ADM-000001");
+    }
+
+    // Tamper userId inside token
+    const decoded = Buffer.from(token, "base64url").toString("utf-8");
+    const parts = decoded.split(":");
+    parts[1] = "FC-ADM-999999";
+    const tampered = Buffer.from(parts.join(":")).toString("base64url");
+    expect(verifyOtpChallengeToken(tampered).valid).toBe(false);
+
+    // Expired token rejected normally, allowed within resend grace window
+    const expiredToken = signOtpChallengeToken("chg_exp", "FC-ADM-000001", Date.now() - 10_000);
+    expect(verifyOtpChallengeToken(expiredToken).valid).toBe(false);
+    expect(verifyOtpChallengeToken(expiredToken, { allowExpiredForResend: true }).valid).toBe(true);
+  });
+
+  it("masks admin email addresses without exposing the full local part", () => {
+    expect(maskEmail("bablusoni2825@gmail.com")).toBe("ba***25@gmail.com");
+    expect(maskEmail("a@b.com")).toBe("a***@b.com");
   });
 });
 

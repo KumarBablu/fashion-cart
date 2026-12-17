@@ -16,6 +16,7 @@ import {
   adminAccessAttemptAlertEmailTemplate,
   accountDeletedEmailTemplate,
   orderReachoutEmailTemplate,
+  adminLoginOtpEmailTemplate,
 } from "./templates";
 
 type SendEmailOptions = {
@@ -452,5 +453,43 @@ export async function sendOrderReachoutEmail(params: {
       customerEmail: params.recipientEmail,
     },
   });
+}
+
+export async function sendAdminLoginOtpEmail({
+  name,
+  email,
+  otpCode,
+  expiryMinutes = 10,
+  userAgent,
+}: {
+  name: string;
+  email: string;
+  otpCode: string;
+  expiryMinutes?: number;
+  userAgent?: string | null;
+}) {
+  const timestamp = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
+  const html = adminLoginOtpEmailTemplate(name, otpCode, expiryMinutes, timestamp, userAgent);
+
+  // If the admin account uses an internal placeholder domain (@fashioncart.shop),
+  // deliver the OTP to the configured admin notification mailbox as well so it isn't lost.
+  let targetEmail = email;
+  if (email.toLowerCase().endsWith("@fashioncart.shop")) {
+    const settings = await prisma.emailSettings.findFirst().catch(() => null);
+    const fallbackAdmin = settings?.notifyAdminEmail || process.env.ADMIN_NOTIFY_EMAIL || "bablusoni2825@gmail.com";
+    if (fallbackAdmin) {
+      targetEmail = fallbackAdmin;
+    }
+  }
+
+  const result = await sendEmail({
+    to: targetEmail,
+    subject: "🔐 Fashion Cart Admin Login OTP Verification Code",
+    html,
+    templateName: "ADMIN_LOGIN_OTP",
+    metadata: { adminEmail: email, deliveredTo: targetEmail, expiryMinutes, timestamp },
+  });
+
+  return { ...result, deliveredTo: targetEmail };
 }
 

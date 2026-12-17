@@ -123,6 +123,19 @@ model PasswordResetToken {
   @@index([email])
 }
 
+model AdminOtpChallenge {
+  id          String    @id @default(cuid())
+  userId      String
+  codeHash    String
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(5)
+  expiresAt   DateTime
+  consumedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([userId])
+}
+
 // ============================================================
 // CATEGORY
 // ============================================================

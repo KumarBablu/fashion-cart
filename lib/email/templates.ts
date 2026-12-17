@@ -609,4 +609,38 @@ export function orderReachoutEmailTemplate(params: {
   return layout(`${subject} | Fashion Cart`, content);
 }
 
+// 16. Admin Login Two-Factor OTP Verification Email
+export function adminLoginOtpEmailTemplate(
+  name: string,
+  otpCode: string,
+  expiryMinutes: number,
+  timestamp: string,
+  userAgent?: string | null
+) {
+  const safeUa = userAgent ? userAgent.replace(/</g, "&lt;").replace(/>/g, "&gt;").slice(0, 120) : "Unknown Browser";
+  const content = `
+    <div style="text-align: center; margin-bottom: 16px;">
+      <span class="badge">🔐 Admin Two-Factor Verification</span>
+      <h2 style="color: #141416; margin: 12px 0 4px 0;">Verify Your Admin Login</h2>
+      <p style="color: #787C87; font-size: 13px; margin: 0;">Hello ${name}, enter this one-time passcode to unlock the Admin Console.</p>
+    </div>
+
+    <div class="code-box">
+      ${otpCode}
+    </div>
+
+    <div class="card">
+      <p style="margin: 4px 0; font-size: 13px;"><strong>Expires in:</strong> ${expiryMinutes} minutes</p>
+      <p style="margin: 4px 0; font-size: 13px;"><strong>Time (IST):</strong> ${timestamp}</p>
+      <p style="margin: 4px 0; font-size: 12px; color: #787C87;"><strong>Device / Browser:</strong> ${safeUa}</p>
+    </div>
+
+    <p style="font-size: 12px; color: #B91C1C; background: #FEF2F2; border: 1px solid #FECACA; padding: 12px; border-radius: 10px;">
+      <strong>Security Notice:</strong> Never share this verification code with anyone. If you did not attempt to sign in to Fashion Cart Admin, change your password immediately.
+    </p>
+  `;
+  return layout("Admin Login OTP Verification (Fashion Cart)", content);
+}
+
+
 
