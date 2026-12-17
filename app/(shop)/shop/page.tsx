@@ -5,7 +5,7 @@ import ProductCard from "@/components/products/ProductCard";
 import ShopFilters from "@/components/products/ShopFilters";
 import Link from "next/link";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
-import ScrollReveal, { ScrollRevealGroup } from "@/components/ui/ScrollReveal";
+import { ScrollRevealGroup } from "@/components/ui/ScrollReveal";
 
 export const revalidate = 60;
 
@@ -121,7 +121,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
       />
 
       {/* Header Row */}
-      <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-4 pb-6 border-b" style={{ borderColor: "var(--fc-border)" }}>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style={{ borderColor: "var(--fc-border)" }}>
         <div>
           <h1 className="font-display text-3xl sm:text-4xl font-bold">
             {categorySlug
@@ -139,93 +139,79 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
           </p>
         </div>
 
-        {/* Sorting Dropdown */}
-        <div className="flex items-center gap-2 text-xs">
-          <span className="text-dim font-medium">Sort By:</span>
-          <form method="GET" className="inline-block">
-            {Object.entries(sp).map(([k, v]) => k !== "sort" && v && (
-              <input key={k} type="hidden" name={k} value={v} />
-            ))}
-            <select
-              name="sort"
-              defaultValue={sort}
-              className="px-3 py-1.5 rounded-xl border text-xs font-semibold outline-none cursor-pointer"
-              style={{ backgroundColor: "var(--fc-surface)", borderColor: "var(--fc-border)" }}
-            >
-              <option value="newest">Newest Drops</option>
-              <option value="price_asc">Price: Low to High</option>
-              <option value="price_desc">Price: High to Low</option>
-              <option value="discount">Biggest Discounts</option>
-            </select>
-          </form>
-        </div>
+        <p className="text-xs font-semibold text-dim shrink-0">
+          Showing <strong style={{ color: "var(--fc-text)" }}>{products.length}</strong> of{" "}
+          <strong style={{ color: "var(--fc-text)" }}>{total}</strong> curated pieces
+        </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[240px_1fr]">
-        <ShopFilters
-          categories={categories.map((c) => ({ id: c.id, name: c.name, slug: c.slug, parentId: c.parentId }))}
-          sizes={allSizes.map((s) => s.size)}
-          colours={allColours.map((c) => c.colour)}
-        />
+      {/* Horizontal Flipkart / Meesho-Style Filter & Sort Bar */}
+      <ShopFilters
+        categories={categories.map((c) => ({ id: c.id, name: c.name, slug: c.slug, parentId: c.parentId }))}
+        sizes={allSizes.map((s) => s.size)}
+        colours={allColours.map((c) => c.colour)}
+        totalProducts={total}
+        currentSort={sort}
+      />
 
-        <div>
-          {products.length === 0 ? (
-            <div
-              className="rounded-3xl border p-16 text-center space-y-3"
-              style={{ backgroundColor: "var(--fc-surface)", borderColor: "var(--fc-border)" }}
+      {/* Full-Width 4-Column Product Grid */}
+      <div>
+        {products.length === 0 ? (
+          <div
+            className="rounded-3xl border p-16 text-center space-y-3"
+            style={{ backgroundColor: "var(--fc-surface)", borderColor: "var(--fc-border)" }}
+          >
+            <div className="text-4xl">{isJewellery ? "💎" : "🔍"}</div>
+            <h3 className="font-display text-lg font-bold">No Products Found</h3>
+            <p className="text-xs text-dim max-w-xs mx-auto">
+              We couldn&apos;t find any items matching your selected criteria. Try clearing some filters.
+            </p>
+            <Link
+              href={isJewellery ? "/shop?store=jewellery" : "/shop"}
+              className="inline-block px-5 py-2.5 rounded-full text-xs font-bold text-white transition-opacity hover:opacity-90 mt-2"
+              style={{ backgroundColor: "var(--fc-primary)" }}
             >
-              <div className="text-4xl">{isJewellery ? "💎" : "🔍"}</div>
-              <h3 className="font-display text-lg font-bold">No Products Found</h3>
-              <p className="text-xs text-dim max-w-xs mx-auto">
-                We couldn&apos;t find any items matching your selected criteria. Try clearing some filters.
-              </p>
-              <Link
-                href={isJewellery ? "/shop?store=jewellery" : "/shop"}
-                className="inline-block px-5 py-2.5 rounded-full text-xs font-bold text-white transition-opacity hover:opacity-90 mt-2"
-                style={{ backgroundColor: "var(--fc-primary)" }}
-              >
-                Clear All Filters
-              </Link>
-            </div>
-          ) : (
-            <ScrollRevealGroup className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6" staggerMs={60} distance={36}>
-              {products.map((product) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
-            </ScrollRevealGroup>
-          )}
+              Clear All Filters
+            </Link>
+          </div>
+        ) : (
+          <ScrollRevealGroup className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 sm:gap-6" staggerMs={50} distance={32}>
+            {products.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </ScrollRevealGroup>
+        )}
 
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="flex items-center justify-center gap-2 pt-10">
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => {
-                const queryObj = { ...sp, page: String(p) };
-                const qs = new URLSearchParams(queryObj as any).toString();
-                const isActive = p === page;
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-center gap-2 pt-10">
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => {
+              const queryObj = { ...sp, page: String(p) };
+              const qs = new URLSearchParams(queryObj as any).toString();
+              const isActive = p === page;
 
-                return (
-                  <Link
-                    key={p}
-                    href={`/shop?${qs}`}
-                    prefetch={true}
-                    className={`w-9 h-9 flex items-center justify-center rounded-xl text-xs font-bold transition-all active:scale-95 cursor-pointer ${
-                      isActive
-                        ? "text-white shadow-sm"
-                        : "border text-dim hover:border-black"
-                    }`}
-                    style={
-                      isActive
-                        ? { backgroundColor: "var(--fc-primary)" }
-                        : { backgroundColor: "var(--fc-surface)", borderColor: "var(--fc-border)" }
-                    }
-                  >
-                    {p}
-                  </Link>
-                );
-              })}
-            </div>
-          )}
-        </div>
+              return (
+                <Link
+                  key={p}
+                  href={`/shop?${qs}`}
+                  prefetch={true}
+                  className={`w-9 h-9 flex items-center justify-center rounded-xl text-xs font-bold transition-all active:scale-95 cursor-pointer ${
+                    isActive
+                      ? "text-white shadow-sm"
+                      : "border text-dim hover:border-black"
+                  }`}
+                  style={
+                    isActive
+                      ? { backgroundColor: "var(--fc-primary)" }
+                      : { backgroundColor: "var(--fc-surface)", borderColor: "var(--fc-border)" }
+                  }
+                >
+                  {p}
+                </Link>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

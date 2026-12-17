@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { formatINR } from "@/lib/format";
 
 type Category = { id: string; name: string; slug: string; parentId: string | null };
@@ -57,6 +57,13 @@ const JEWELLERY_PRICE_TIERS = [
   { label: "₹3,500 & Above", min: 3500, max: null },
 ];
 
+const SORT_OPTIONS = [
+  { value: "newest", label: "Newest Drops" },
+  { value: "price_asc", label: "Price: Low to High" },
+  { value: "price_desc", label: "Price: High to Low" },
+  { value: "discount", label: "Biggest Discounts" },
+];
+
 const DEPARTMENT_ICONS: Record<string, string> = {
   women: "🥻",
   men: "👔",
@@ -70,19 +77,32 @@ const DEPARTMENT_ICONS: Record<string, string> = {
   "mens-jewellery": "🤴",
 };
 
+type DropdownKey = "category" | "price" | "colour" | "size" | "sort" | null;
+type ModalTab = "category" | "price" | "colour" | "size" | "offers";
+
 export default function ShopFilters({
   categories,
-  sizes,
-  colours,
+  sizes: _sizes,
+  colours: _colours,
+  totalProducts,
+  currentSort = "newest",
 }: {
   categories: Category[];
   sizes: string[];
   colours: string[];
+  totalProducts?: number;
+  currentSort?: string;
 }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const barRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  const [openDropdown, setOpenDropdown] = useState<DropdownKey>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalTab, setModalTab] = useState<ModalTab>("category");
 
   const isJewellery = pathname.startsWith("/jewellery") || searchParams?.get("store") === "jewellery";
 
@@ -93,33 +113,78 @@ export default function ShopFilters({
   const [customMin, setCustomMin] = useState(searchParams.get("minPrice") || "");
   const [customMax, setCustomMax] = useState(searchParams.get("maxPrice") || "");
 
-  // Accordion toggle states
-  const [openSections, setOpenSections] = useState({
-    categories: true,
-    colours: true,
-    sizes: true,
-    price: true,
-    offers: true,
-  });
+  // Sync custom price inputs when URL params change
+  useEffect(() => {
+    setCustomMin(searchParams.get("minPrice") || "");
+    setCustomMax(searchParams.get("maxPrice") || "");
+  }, [searchParams]);
 
-  const toggleSection = (section: keyof typeof openSections) => {
-    setOpenSections((prev) => ({ ...prev, [section]: !prev[section] }));
-  };
+  // Close desktop dropdown on outside click or Esc
+  useEffect(() => {
+    if (!openDropdown) return;
 
-  const [expandedCats, setExpandedCats] = useState<Record<string, boolean>>({
-    women: true,
-    men: true,
-    western: true,
-    kids: true,
-    "necklaces-sets": true,
-    "earrings-jhumkas": true,
-    "bangles-kadas": true,
-  });
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpenDropdown(null);
+    }
+    function handlePointerDown(e: PointerEvent) {
+      if (barRef.current && !barRef.current.contains(e.target as Node)) {
+        setOpenDropdown(null);
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("pointerdown", handlePointerDown);
+    };
+  }, [openDropdown]);
+
+  // Sync native <dialog> for All Filters modal
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    if (modalOpen) {
+      if (!dialog.open) dialog.showModal();
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [modalOpen]);
+
+  // Light-dismiss fallback for browsers without closedby="any"
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog || "closedBy" in HTMLDialogElement.prototype) return;
+
+    const isOutside = (e: PointerEvent) => {
+      const r = dialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+
+    let pressedOutside = false;
+    const onPointerDown = (e: PointerEvent) => {
+      pressedOutside = isOutside(e);
+    };
+    const onPointerUp = (e: PointerEvent) => {
+      if (pressedOutside && isOutside(e)) dialog.close();
+    };
+
+    dialog.addEventListener("pointerdown", onPointerDown);
+    dialog.addEventListener("pointerup", onPointerUp);
+    return () => {
+      dialog.removeEventListener("pointerdown", onPointerDown);
+      dialog.removeEventListener("pointerup", onPointerUp);
+    };
+  }, []);
 
   function updateParam(key: string, value: string | null) {
     const params = new URLSearchParams(searchParams.toString());
     if (value === null || value === "") params.delete(key);
     else params.set(key, value);
+    if (key === "category") {
+      params.delete("subcategory");
+    }
     params.delete("page");
     router.push(`${pathname}?${params.toString()}`);
   }
@@ -138,27 +203,32 @@ export default function ShopFilters({
 
   function applyCustomPrice(e: React.FormEvent) {
     e.preventDefault();
-    const params = new URLSearchParams(searchParams.toString());
-    if (customMin) params.set("minPrice", customMin);
-    else params.delete("minPrice");
-
-    if (customMax) params.set("maxPrice", customMax);
-    else params.delete("maxPrice");
-
-    params.delete("page");
-    router.push(`${pathname}?${params.toString()}`);
+    updatePriceTier(customMin ? Number(customMin) : null, customMax ? Number(customMax) : null);
+    setOpenDropdown(null);
   }
 
   function clearAllFilters() {
-    if (isJewellery) {
-      router.push(`${pathname}?store=jewellery`);
-    } else {
-      router.push(pathname);
+    setOpenDropdown(null);
+    const params = new URLSearchParams();
+    if (isJewellery) params.set("store", "jewellery");
+    const q = searchParams.get("q");
+    if (q) params.set("q", q);
+    const qs = params.toString();
+    router.push(qs ? `${pathname}?${qs}` : pathname);
+  }
+
+  function handleFilterTrigger(key: Exclude<DropdownKey, null>) {
+    if (typeof window !== "undefined" && window.innerWidth < 768 && key !== "sort") {
+      setModalTab(key);
+      setModalOpen(true);
+      setOpenDropdown(null);
+      return;
     }
+    setOpenDropdown((prev) => (prev === key ? null : key));
   }
 
   const topLevel = categories.filter((c) => !c.parentId);
-  const activeCategory = searchParams.get("category");
+  const activeCategory = searchParams.get("subcategory") ?? searchParams.get("category");
   const activeSize = searchParams.get("size");
   const activeColour = searchParams.get("colour");
   const activeMinPrice = searchParams.get("minPrice");
@@ -166,627 +236,1037 @@ export default function ShopFilters({
   const inStock = searchParams.get("inStock") === "true";
   const onSale = searchParams.get("onSale") === "true";
 
-  const hasActiveFilters = Boolean(
-    activeCategory || activeSize || activeColour || activeMinPrice || activeMaxPrice || inStock || onSale
-  );
+  const activeFilterCount = [
+    activeCategory,
+    activeSize,
+    activeColour,
+    activeMinPrice || activeMaxPrice,
+    inStock,
+    onSale,
+  ].filter(Boolean).length;
 
+  const hasActiveFilters = activeFilterCount > 0;
   const activeCategoryObj = categories.find((c) => c.slug === activeCategory);
+  const activeParentCategory = activeCategoryObj?.parentId
+    ? categories.find((c) => c.id === activeCategoryObj.parentId)
+    : activeCategoryObj;
+  const subCategoriesForActive = activeParentCategory
+    ? categories.filter((c) => c.parentId === activeParentCategory.id)
+    : [];
+
   const colorSwatches = isJewellery ? JEWELLERY_COLOR_SWATCHES : GARMENT_COLOR_SWATCHES;
   const priceTiers = isJewellery ? JEWELLERY_PRICE_TIERS : GARMENT_PRICE_TIERS;
+  const currentSortObj = SORT_OPTIONS.find((s) => s.value === currentSort) || SORT_OPTIONS[0];
+
+  const priceSummaryLabel =
+    activeMinPrice || activeMaxPrice
+      ? `${activeMinPrice ? formatINR(Number(activeMinPrice)) : "₹0"} – ${activeMaxPrice ? formatINR(Number(activeMaxPrice)) : "Up"}`
+      : "Price";
 
   return (
-    <aside className="w-full">
-      {/* Mobile Filter Trigger Button */}
-      <div className="lg:hidden mb-4">
+    <section ref={barRef} aria-label="Product Filters and Sorting" className="w-full space-y-3">
+      {/* 1. HORIZONTAL CATEGORY QUICK-PILLS RAIL */}
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
         <button
-          onClick={() => setMobileOpen(true)}
-          className="w-full py-3.5 px-5 rounded-2xl bg-white border border-[#E7DFD5] shadow-xs flex items-center justify-between text-xs font-bold text-[#141416] transition-all active:scale-[0.98]"
-        >
-          <div className="flex items-center gap-2.5">
-            <span className="text-base">🎛️</span>
-            <span>Refine &amp; Filter Products</span>
-            {hasActiveFilters && (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#C59B27] text-white">
-                Active
-              </span>
-            )}
-          </div>
-          <span className="text-[#C59B27] font-semibold text-xs flex items-center gap-1">
-            <span>Configure</span>
-            <span>→</span>
-          </span>
-        </button>
-      </div>
-
-      {/* Main Filter Panel Wrapper */}
-      <div
-        className={`${
-          mobileOpen
-            ? "fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex justify-end animate-in fade-in duration-200"
-            : "hidden lg:block"
-        }`}
-      >
-        <div
-          className={`${
-            mobileOpen
-              ? "w-full max-w-md h-full bg-[#FAF8F5] p-6 overflow-y-auto shadow-2xl flex flex-col justify-between"
-              : "space-y-4"
+          type="button"
+          onClick={() => updateParam("category", null)}
+          className={`shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition-all border cursor-pointer ${
+            !activeCategory
+              ? "bg-[#141416] text-white border-[#141416] shadow-xs"
+              : "bg-white text-[#4B4E56] border-[#E7DFD5] hover:border-[#C59B27] hover:text-[#141416]"
           }`}
         >
-          {/* Mobile Header */}
-          {mobileOpen && (
-            <div className="flex items-center justify-between pb-4 border-b border-[#E7DFD5] shrink-0">
-              <div className="flex items-center gap-2.5">
-                <span className="text-xl">{isJewellery ? "💍" : "👗"}</span>
-                <div>
-                  <h3 className="font-display text-base font-bold text-[#141416]">
-                    {isJewellery ? "Imperial Jewellery Filters" : "Atelier Garments Filters"}
-                  </h3>
-                  <p className="text-[11px] text-[#787C87]">Refine catalog by craft, tone &amp; sizes</p>
-                </div>
-              </div>
-              <button
-                onClick={() => setMobileOpen(false)}
-                className="w-8 h-8 rounded-full border border-[#E7DFD5] hover:bg-[#F4EFEA] flex items-center justify-center font-bold text-xs cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-          )}
+          <span>✦</span>
+          <span>{isJewellery ? "All Jewellery" : "All Apparel"}</span>
+        </button>
 
-          <div className="space-y-4 flex-1">
-            {/* Active Filters Pill Strip */}
-            {hasActiveFilters && (
-              <div className="p-4 rounded-2xl bg-white border border-[#C59B27]/40 shadow-xs space-y-2.5">
-                <div className="flex items-center justify-between text-[11px] font-bold text-[#141416]">
-                  <span className="flex items-center gap-1.5 text-[#8E6C0C]">
-                    <span>✦</span>
-                    <span className="uppercase tracking-wider">Active Refinements</span>
+        {topLevel.map((cat) => {
+          const isCatOrChildActive =
+            activeCategory === cat.slug || activeParentCategory?.id === cat.id;
+          const icon = DEPARTMENT_ICONS[cat.slug] || (isJewellery ? "💍" : "👗");
+
+          return (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => updateParam("category", activeCategory === cat.slug ? null : cat.slug)}
+              className={`shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition-all border cursor-pointer ${
+                isCatOrChildActive
+                  ? "bg-[#C59B27] text-white border-[#C59B27] shadow-xs"
+                  : "bg-white text-[#141416] border-[#E7DFD5] hover:border-[#C59B27] hover:bg-[#FAF8F5]"
+              }`}
+            >
+              <span>{icon}</span>
+              <span>{cat.name}</span>
+            </button>
+          );
+        })}
+
+        {/* Subcategory drill-down pills when a department is active */}
+        {subCategoriesForActive.length > 0 && (
+          <>
+            <span className="h-5 w-px bg-[#E7DFD5] shrink-0 mx-0.5" aria-hidden="true" />
+            {subCategoriesForActive.map((sub) => {
+              const isSubActive = activeCategory === sub.slug;
+              return (
+                <button
+                  key={sub.id}
+                  type="button"
+                  onClick={() => updateParam("category", isSubActive ? activeParentCategory?.slug || null : sub.slug)}
+                  className={`shrink-0 px-3.5 py-1.5 rounded-full text-[11px] font-bold transition-all border cursor-pointer ${
+                    isSubActive
+                      ? "bg-[#141416] text-white border-[#141416] shadow-2xs"
+                      : "bg-[#FAF8F5] text-[#5A5E69] border-[#E7DFD5] hover:border-[#141416] hover:text-[#141416]"
+                  }`}
+                >
+                  {sub.name}
+                </button>
+              );
+            })}
+          </>
+        )}
+      </div>
+
+      {/* 2. HORIZONTAL INTERACTIVE FILTER & SORT TOOLBAR (Meesho / Flipkart Style) */}
+      <div className="relative rounded-2xl border border-[#E7DFD5] bg-white px-3 sm:px-4 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
+        {/* Left: Horizontal Filter Chips */}
+        <div className="flex items-center gap-2 overflow-x-auto md:overflow-visible no-scrollbar flex-1 min-w-0 py-0.5">
+          {/* All Filters Button */}
+          <button
+            type="button"
+            onClick={() => {
+              setOpenDropdown(null);
+              setModalOpen(true);
+            }}
+            className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold border transition-all cursor-pointer ${
+              hasActiveFilters
+                ? "bg-[#141416] text-white border-[#141416]"
+                : "bg-[#FAF8F5] text-[#141416] border-[#E7DFD5] hover:border-[#C59B27]"
+            }`}
+          >
+            <span>🎛️</span>
+            <span>All Filters</span>
+            {activeFilterCount > 0 && (
+              <span className="h-4 min-w-4 px-1 rounded-full bg-[#C59B27] text-white text-[10px] font-black flex items-center justify-center">
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
+
+          <span className="hidden sm:inline-block h-5 w-px bg-[#E7DFD5] shrink-0" aria-hidden="true" />
+
+          {/* Category Dropdown Trigger */}
+          <div className="relative shrink-0">
+            <button
+              type="button"
+              aria-expanded={openDropdown === "category"}
+              onClick={() => handleFilterTrigger("category")}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                activeCategory || openDropdown === "category"
+                  ? "bg-[#FBF4E2] text-[#8E6C0C] border-[#C59B27]"
+                  : "bg-white text-[#141416] border-[#E7DFD5] hover:border-[#C59B27]"
+              }`}
+            >
+              <span>{activeCategoryObj ? activeCategoryObj.name : "Category"}</span>
+              <span className="text-[10px] opacity-70">{openDropdown === "category" ? "▴" : "▾"}</span>
+            </button>
+
+            {openDropdown === "category" && (
+              <div className="hidden md:block absolute left-0 top-[calc(100%+8px)] z-50 w-72 rounded-2xl border border-[#E7DFD5] bg-white p-4 shadow-2xl space-y-2.5 animate-in fade-in zoom-in-95 duration-150">
+                <div className="flex items-center justify-between pb-2 border-b border-[#E7DFD5]">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#141416]">
+                    {isJewellery ? "Jewellery Categories" : "Apparel Categories"}
                   </span>
-                  <button
-                    onClick={clearAllFilters}
-                    className="text-[#C59B27] hover:text-[#141416] text-[11px] font-bold hover:underline cursor-pointer"
-                  >
-                    Reset All
-                  </button>
+                  {activeCategory && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updateParam("category", null);
+                        setOpenDropdown(null);
+                      }}
+                      className="text-[11px] font-bold text-[#C59B27] hover:underline cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                  )}
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {activeCategoryObj && (
-                    <button
-                      onClick={() => updateParam("category", null)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#FAF8F5] text-[#141416] border border-[#E7DFD5] shadow-2xs hover:border-[#C59B27] transition-all cursor-pointer"
-                    >
-                      <span>{activeCategoryObj.name}</span>
-                      <span className="text-rose-500 font-bold">×</span>
-                    </button>
-                  )}
-                  {activeColour && (
-                    <button
-                      onClick={() => updateParam("colour", null)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#FAF8F5] text-[#141416] border border-[#E7DFD5] shadow-2xs hover:border-[#C59B27] transition-all cursor-pointer"
-                    >
-                      <span>Tone: {activeColour}</span>
-                      <span className="text-rose-500 font-bold">×</span>
-                    </button>
-                  )}
-                  {activeSize && (
-                    <button
-                      onClick={() => updateParam("size", null)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#FAF8F5] text-[#141416] border border-[#E7DFD5] shadow-2xs hover:border-[#C59B27] transition-all cursor-pointer"
-                    >
-                      <span>Size: {activeSize}</span>
-                      <span className="text-rose-500 font-bold">×</span>
-                    </button>
-                  )}
-                  {(activeMinPrice || activeMaxPrice) && (
-                    <button
-                      onClick={() => updatePriceTier(null, null)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#FAF8F5] text-[#141416] border border-[#E7DFD5] shadow-2xs hover:border-[#C59B27] transition-all cursor-pointer"
-                    >
-                      <span>
-                        {activeMinPrice ? formatINR(Number(activeMinPrice)) : "₹0"} –{" "}
-                        {activeMaxPrice ? formatINR(Number(activeMaxPrice)) : "Above"}
-                      </span>
-                      <span className="text-rose-500 font-bold">×</span>
-                    </button>
-                  )}
-                  {onSale && (
-                    <button
-                      onClick={() => updateParam("onSale", null)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-[#FBF4E2] text-[#8E6C0C] border border-[#C59B27]/50 shadow-2xs cursor-pointer"
-                    >
-                      <span>✨ On Sale</span>
-                      <span className="text-rose-500 font-bold">×</span>
-                    </button>
-                  )}
-                  {inStock && (
-                    <button
-                      onClick={() => updateParam("inStock", null)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-2xs cursor-pointer"
-                    >
-                      <span>In Stock</span>
-                      <span className="text-rose-500 font-bold">×</span>
-                    </button>
-                  )}
+                <div className="max-h-72 overflow-y-auto space-y-1.5 pr-1">
+                  {topLevel.map((cat) => {
+                    const children = categories.filter((s) => s.parentId === cat.id);
+                    const isActive = activeCategory === cat.slug;
+                    return (
+                      <div key={cat.id} className="space-y-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            updateParam("category", isActive ? null : cat.slug);
+                            setOpenDropdown(null);
+                          }}
+                          className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between cursor-pointer ${
+                            isActive
+                              ? "bg-[#141416] text-white"
+                              : "hover:bg-[#FAF8F5] text-[#141416]"
+                          }`}
+                        >
+                          <span>
+                            {DEPARTMENT_ICONS[cat.slug] || (isJewellery ? "💍" : "👗")} {cat.name}
+                          </span>
+                          {isActive && <span>✓</span>}
+                        </button>
+                        {children.length > 0 && (
+                          <div className="pl-3 flex flex-wrap gap-1.5 py-0.5">
+                            {children.map((sub) => {
+                              const isSub = activeCategory === sub.slug;
+                              return (
+                                <button
+                                  key={sub.id}
+                                  type="button"
+                                  onClick={() => {
+                                    updateParam("category", isSub ? null : sub.slug);
+                                    setOpenDropdown(null);
+                                  }}
+                                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer ${
+                                    isSub
+                                      ? "bg-[#C59B27] text-white border-[#C59B27]"
+                                      : "bg-[#FAF8F5] text-[#5A5E69] border-[#E7DFD5] hover:border-[#C59B27]"
+                                  }`}
+                                >
+                                  {sub.name}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
+          </div>
 
-            {/* UNIFIED LUXURY FILTER CARD */}
-            <div className="rounded-3xl border border-[#E7DFD5] bg-white/95 backdrop-blur-md shadow-xs overflow-hidden divide-y divide-[#E7DFD5]/60">
-              
-              {/* 🏷️ SECTION 1: DEPARTMENT & CATEGORIES */}
-              <div className="p-4 sm:p-5 space-y-3">
-                <div
-                  onClick={() => toggleSection("categories")}
-                  className="flex items-center justify-between cursor-pointer select-none group"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm">{isJewellery ? "👑" : "🥻"}</span>
-                    <h4 className="font-display text-xs font-bold uppercase tracking-wider text-[#141416] group-hover:text-[#C59B27] transition-colors">
-                      {isJewellery ? "Collections & Categories" : "Departments & Silhouettes"}
-                    </h4>
-                  </div>
-                  <span className="text-xs text-[#787C87] group-hover:text-[#141416] transition-transform">
-                    {openSections.categories ? "▴" : "▾"}
+          {/* Price Dropdown Trigger */}
+          <div className="relative shrink-0">
+            <button
+              type="button"
+              aria-expanded={openDropdown === "price"}
+              onClick={() => handleFilterTrigger("price")}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                activeMinPrice || activeMaxPrice || openDropdown === "price"
+                  ? "bg-[#FBF4E2] text-[#8E6C0C] border-[#C59B27]"
+                  : "bg-white text-[#141416] border-[#E7DFD5] hover:border-[#C59B27]"
+              }`}
+            >
+              <span>{priceSummaryLabel}</span>
+              <span className="text-[10px] opacity-70">{openDropdown === "price" ? "▴" : "▾"}</span>
+            </button>
+
+            {openDropdown === "price" && (
+              <div className="hidden md:block absolute left-0 top-[calc(100%+8px)] z-50 w-72 rounded-2xl border border-[#E7DFD5] bg-white p-4 shadow-2xl space-y-3 animate-in fade-in zoom-in-95 duration-150">
+                <div className="flex items-center justify-between pb-2 border-b border-[#E7DFD5]">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#141416]">
+                    Price Range
                   </span>
-                </div>
-
-                {openSections.categories && (
-                  <div className="pt-2 space-y-1.5 animate-in fade-in duration-200">
+                  {(activeMinPrice || activeMaxPrice) && (
                     <button
-                      onClick={() => updateParam("category", null)}
-                      className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-between cursor-pointer ${
-                        !activeCategory
-                          ? "bg-[#141416] text-white shadow-xs"
-                          : "text-[#4B4E56] hover:text-[#141416] hover:bg-[#FAF8F5]"
-                      }`}
+                      type="button"
+                      onClick={() => {
+                        updatePriceTier(null, null);
+                        setOpenDropdown(null);
+                      }}
+                      className="text-[11px] font-bold text-[#C59B27] hover:underline cursor-pointer"
                     >
-                      <span>{isJewellery ? "✦ All Jewellery Pieces" : "✦ All Apparel & Kurtis"}</span>
-                      {!activeCategory && <span className="text-xs">✓</span>}
+                      Clear
                     </button>
-
-                    {topLevel.map((cat) => {
-                      const isCatActive = activeCategory === cat.slug;
-                      const icon = DEPARTMENT_ICONS[cat.slug] || (isJewellery ? "💍" : "👗");
-                      const children = categories.filter((sub) => sub.parentId === cat.id);
-                      const isExpanded = expandedCats[cat.slug] ?? true;
-
-                      return (
-                        <div key={cat.id} className="space-y-1">
-                          <div className="flex items-center justify-between gap-1">
-                            <button
-                              onClick={() => updateParam("category", isCatActive ? null : cat.slug)}
-                              className={`flex-1 text-left px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-                                isCatActive
-                                  ? "bg-[#C59B27] text-white shadow-xs font-extrabold"
-                                  : "text-[#141416] hover:bg-[#FAF8F5]"
-                              }`}
-                            >
-                              <span>{icon}</span>
-                              <span className="truncate">{cat.name}</span>
-                            </button>
-                            {children.length > 0 && (
-                              <button
-                                onClick={() =>
-                                  setExpandedCats((prev) => ({
-                                    ...prev,
-                                    [cat.slug]: !prev[cat.slug],
-                                  }))
-                                }
-                                className="p-2 text-xs text-[#787C87] hover:text-[#141416] transition-colors cursor-pointer"
-                                aria-label="Toggle subcategories"
-                              >
-                                {isExpanded ? "▾" : "▸"}
-                              </button>
-                            )}
-                          </div>
-
-                          {/* Subcategories */}
-                          {children.length > 0 && isExpanded && (
-                            <div className="pl-4 space-y-1 border-l border-[#E7DFD5] ml-4 py-1">
-                              {children.map((sub) => {
-                                const isSubActive = activeCategory === sub.slug;
-                                return (
-                                  <button
-                                    key={sub.id}
-                                    onClick={() => updateParam("category", isSubActive ? null : sub.slug)}
-                                    className={`w-full text-left px-3 py-1.5 rounded-lg text-[11px] transition-all flex items-center justify-between cursor-pointer ${
-                                      isSubActive
-                                        ? "bg-[#141416] text-white font-bold"
-                                        : "text-[#787C87] hover:text-[#141416] hover:bg-[#FAF8F5]"
-                                    }`}
-                                  >
-                                    <span className="truncate">{sub.name}</span>
-                                    {isSubActive && <span className="text-[10px]">✓</span>}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {/* 🎨 SECTION 2: COLOUR PALETTE & POLISH */}
-              <div className="p-4 sm:p-5 space-y-3">
-                <div
-                  onClick={() => toggleSection("colours")}
-                  className="flex items-center justify-between cursor-pointer select-none group"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm">{isJewellery ? "✨" : "🎨"}</span>
-                    <h4 className="font-display text-xs font-bold uppercase tracking-wider text-[#141416] group-hover:text-[#C59B27] transition-colors">
-                      {isJewellery ? "Plating & Gem Tone" : "Atelier Colour Palette"}
-                    </h4>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {activeColour && (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          updateParam("colour", null);
-                        }}
-                        className="text-[10px] text-[#C59B27] hover:underline font-semibold"
-                      >
-                        Reset
-                      </button>
-                    )}
-                    <span className="text-xs text-[#787C87] group-hover:text-[#141416] transition-transform">
-                      {openSections.colours ? "▴" : "▾"}
-                    </span>
-                  </div>
+                  )}
                 </div>
 
-                {openSections.colours && (
-                  <div className="pt-2 grid grid-cols-2 gap-2 animate-in fade-in duration-200">
-                    {colorSwatches.map((swatch) => {
-                      const isSelected = activeColour === swatch.query;
-                      return (
+                <div className="space-y-1.5">
+                  {priceTiers.map((tier) => {
+                    const isSelected =
+                      (tier.min === null ? !activeMinPrice : activeMinPrice === tier.min.toString()) &&
+                      (tier.max === null ? !activeMaxPrice : activeMaxPrice === tier.max.toString());
+                    return (
+                      <button
+                        key={tier.label}
+                        type="button"
+                        onClick={() => {
+                          updatePriceTier(isSelected ? null : tier.min, isSelected ? null : tier.max);
+                          setOpenDropdown(null);
+                        }}
+                        className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between border cursor-pointer ${
+                          isSelected
+                            ? "bg-[#141416] text-white border-[#141416] font-bold"
+                            : "bg-[#FAF8F5]/70 text-[#4B4E56] border-[#E7DFD5] hover:border-[#C59B27]"
+                        }`}
+                      >
+                        <span>{tier.label}</span>
+                        {isSelected && <span>✓</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <form onSubmit={applyCustomPrice} className="pt-2 border-t border-[#E7DFD5] space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="number"
+                      placeholder="Min ₹"
+                      aria-label="Minimum price"
+                      value={customMin}
+                      onChange={(e) => setCustomMin(e.target.value)}
+                      className="px-2.5 py-1.5 rounded-xl border border-[#E7DFD5] text-xs bg-[#FAF8F5] focus:bg-white outline-none focus:border-[#C59B27]"
+                    />
+                    <input
+                      type="number"
+                      placeholder="Max ₹"
+                      aria-label="Maximum price"
+                      value={customMax}
+                      onChange={(e) => setCustomMax(e.target.value)}
+                      className="px-2.5 py-1.5 rounded-xl border border-[#E7DFD5] text-xs bg-[#FAF8F5] focus:bg-white outline-none focus:border-[#C59B27]"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="w-full py-2 rounded-xl bg-[#141416] hover:bg-[#C59B27] text-white text-[11px] font-bold uppercase tracking-wider cursor-pointer transition-colors"
+                  >
+                    Apply Price
+                  </button>
+                </form>
+              </div>
+            )}
+          </div>
+
+          {/* Colour Dropdown Trigger */}
+          <div className="relative shrink-0">
+            <button
+              type="button"
+              aria-expanded={openDropdown === "colour"}
+              onClick={() => handleFilterTrigger("colour")}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                activeColour || openDropdown === "colour"
+                  ? "bg-[#FBF4E2] text-[#8E6C0C] border-[#C59B27]"
+                  : "bg-white text-[#141416] border-[#E7DFD5] hover:border-[#C59B27]"
+              }`}
+            >
+              {activeColour && (
+                <span
+                  className="w-2.5 h-2.5 rounded-full border border-black/20"
+                  style={{
+                    background:
+                      colorSwatches.find((c) => c.query === activeColour)?.bg || "#C59B27",
+                  }}
+                />
+              )}
+              <span>{activeColour ? `Tone: ${activeColour}` : "Colour"}</span>
+              <span className="text-[10px] opacity-70">{openDropdown === "colour" ? "▴" : "▾"}</span>
+            </button>
+
+            {openDropdown === "colour" && (
+              <div className="hidden md:block absolute left-0 top-[calc(100%+8px)] z-50 w-80 rounded-2xl border border-[#E7DFD5] bg-white p-4 shadow-2xl space-y-3 animate-in fade-in zoom-in-95 duration-150">
+                <div className="flex items-center justify-between pb-2 border-b border-[#E7DFD5]">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#141416]">
+                    {isJewellery ? "Plating & Gem Tone" : "Colour Palette"}
+                  </span>
+                  {activeColour && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updateParam("colour", null);
+                        setOpenDropdown(null);
+                      }}
+                      className="text-[11px] font-bold text-[#C59B27] hover:underline cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  {colorSwatches.map((swatch) => {
+                    const isSelected = activeColour === swatch.query;
+                    return (
+                      <button
+                        key={swatch.label}
+                        type="button"
+                        onClick={() => {
+                          updateParam("colour", isSelected ? null : swatch.query);
+                          setOpenDropdown(null);
+                        }}
+                        className={`flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold border cursor-pointer text-left ${
+                          isSelected
+                            ? "bg-[#141416] text-white border-[#141416] font-bold"
+                            : "bg-[#FAF8F5]/70 text-[#141416] border-[#E7DFD5] hover:border-[#C59B27]"
+                        }`}
+                      >
+                        <span
+                          className="w-3.5 h-3.5 rounded-full shrink-0"
+                          style={{
+                            background: swatch.bg,
+                            border: swatch.border
+                              ? `1px solid ${swatch.border}`
+                              : "1px solid rgba(0,0,0,0.15)",
+                          }}
+                        />
+                        <span className="truncate text-[11px]">{swatch.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Size Dropdown Trigger */}
+          <div className="relative shrink-0">
+            <button
+              type="button"
+              aria-expanded={openDropdown === "size"}
+              onClick={() => handleFilterTrigger("size")}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                activeSize || openDropdown === "size"
+                  ? "bg-[#FBF4E2] text-[#8E6C0C] border-[#C59B27]"
+                  : "bg-white text-[#141416] border-[#E7DFD5] hover:border-[#C59B27]"
+              }`}
+            >
+              <span>{activeSize ? `Size: ${activeSize}` : "Size"}</span>
+              <span className="text-[10px] opacity-70">{openDropdown === "size" ? "▴" : "▾"}</span>
+            </button>
+
+            {openDropdown === "size" && (
+              <div className="hidden md:block absolute left-0 top-[calc(100%+8px)] z-50 w-72 rounded-2xl border border-[#E7DFD5] bg-white p-4 shadow-2xl space-y-3 animate-in fade-in zoom-in-95 duration-150">
+                <div className="flex items-center justify-between pb-2 border-b border-[#E7DFD5]">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#141416]">
+                    {isJewellery ? "Jewellery Size" : "Garment Size"}
+                  </span>
+                  {activeSize && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updateParam("size", null);
+                        setOpenDropdown(null);
+                      }}
+                      className="text-[11px] font-bold text-[#C59B27] hover:underline cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+
+                {isJewellery ? (
+                  <>
+                    <div className="flex p-1 rounded-xl bg-[#FAF8F5] border border-[#E7DFD5] text-[10px] font-bold">
+                      {(["bangles", "rings", "all"] as const).map((t) => (
                         <button
-                          key={swatch.label}
-                          onClick={() => updateParam("colour", isSelected ? null : swatch.query)}
-                          className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-all text-left border cursor-pointer ${
-                            isSelected
-                              ? "bg-[#141416] text-white border-[#141416] font-bold shadow-xs"
-                              : "bg-[#FAF8F5]/60 text-[#141416] border-[#E7DFD5] hover:bg-white hover:border-[#C59B27]"
+                          key={t}
+                          type="button"
+                          onClick={() => setJewellerySizeTab(t)}
+                          className={`flex-1 py-1.5 rounded-lg capitalize cursor-pointer ${
+                            jewellerySizeTab === t ? "bg-[#141416] text-white" : "text-[#787C87]"
                           }`}
                         >
-                          <span
-                            className="w-3.5 h-3.5 rounded-full shrink-0 shadow-2xs"
-                            style={{
-                              background: swatch.bg,
-                              border: swatch.border ? `1px solid ${swatch.border}` : "1px solid rgba(0,0,0,0.15)",
-                            }}
-                          />
-                          <span className="truncate text-[11px]">{swatch.label}</span>
+                          {t === "all" ? "Necklaces" : t}
                         </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {/* 📏 SECTION 3: SIZES & FITS */}
-              <div className="p-4 sm:p-5 space-y-3">
-                <div
-                  onClick={() => toggleSection("sizes")}
-                  className="flex items-center justify-between cursor-pointer select-none group"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm">{isJewellery ? "💍" : "📏"}</span>
-                    <h4 className="font-display text-xs font-bold uppercase tracking-wider text-[#141416] group-hover:text-[#C59B27] transition-colors">
-                      {isJewellery ? "Jewellery Size & Fit" : "Garment Proportions & Size"}
-                    </h4>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {activeSize && (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          updateParam("size", null);
-                        }}
-                        className="text-[10px] text-[#C59B27] hover:underline font-semibold"
-                      >
-                        Reset
-                      </button>
-                    )}
-                    <span className="text-xs text-[#787C87] group-hover:text-[#141416] transition-transform">
-                      {openSections.sizes ? "▴" : "▾"}
-                    </span>
-                  </div>
-                </div>
-
-                {openSections.sizes && (
-                  <div className="pt-2 space-y-2.5 animate-in fade-in duration-200">
-                    {isJewellery ? (
-                      <>
-                        <div className="flex items-center p-1 rounded-xl bg-[#FAF8F5] border border-[#E7DFD5] text-[10px] font-bold">
-                          <button
-                            onClick={() => setJewellerySizeTab("bangles")}
-                            className={`flex-1 py-1.5 text-center rounded-lg transition-all cursor-pointer ${
-                              jewellerySizeTab === "bangles"
-                                ? "bg-[#141416] text-white shadow-xs font-bold"
-                                : "text-[#787C87] hover:text-[#141416]"
-                            }`}
-                          >
-                            Bangles
-                          </button>
-                          <button
-                            onClick={() => setJewellerySizeTab("rings")}
-                            className={`flex-1 py-1.5 text-center rounded-lg transition-all cursor-pointer ${
-                              jewellerySizeTab === "rings"
-                                ? "bg-[#141416] text-white shadow-xs font-bold"
-                                : "text-[#787C87] hover:text-[#141416]"
-                            }`}
-                          >
-                            Rings
-                          </button>
-                          <button
-                            onClick={() => setJewellerySizeTab("all")}
-                            className={`flex-1 py-1.5 text-center rounded-lg transition-all cursor-pointer ${
-                              jewellerySizeTab === "all"
-                                ? "bg-[#141416] text-white shadow-xs font-bold"
-                                : "text-[#787C87] hover:text-[#141416]"
-                            }`}
-                          >
-                            Necklaces
-                          </button>
-                        </div>
-
-                        <div className="flex flex-wrap gap-2 pt-1">
-                          {(jewellerySizeTab === "bangles"
-                            ? BANGLE_SIZES
-                            : jewellerySizeTab === "rings"
-                            ? RING_SIZES
-                            : NECKLACE_SIZES
-                          ).map((sz) => {
-                            const queryVal = sz.split(" ")[0];
-                            const isSelected = activeSize === queryVal || activeSize === sz;
-                            return (
-                              <button
-                                key={sz}
-                                onClick={() => updateParam("size", isSelected ? null : queryVal)}
-                                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border cursor-pointer ${
-                                  isSelected
-                                    ? "bg-[#C59B27] text-white border-[#C59B27] shadow-xs"
-                                    : "bg-[#FAF8F5]/60 text-[#141416] border-[#E7DFD5] hover:bg-white hover:border-[#C59B27]"
-                                }`}
-                              >
-                                {sz}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <div className="flex items-center p-1 rounded-xl bg-[#FAF8F5] border border-[#E7DFD5] text-[10px] font-bold">
-                          <button
-                            onClick={() => setGarmentSizeTab("standard")}
-                            className={`flex-1 py-1.5 text-center rounded-lg transition-all cursor-pointer ${
-                              garmentSizeTab === "standard"
-                                ? "bg-[#141416] text-white shadow-xs font-bold"
-                                : "text-[#787C87] hover:text-[#141416]"
-                            }`}
-                          >
-                            Standard
-                          </button>
-                          <button
-                            onClick={() => setGarmentSizeTab("waist")}
-                            className={`flex-1 py-1.5 text-center rounded-lg transition-all cursor-pointer ${
-                              garmentSizeTab === "waist"
-                                ? "bg-[#141416] text-white shadow-xs font-bold"
-                                : "text-[#787C87] hover:text-[#141416]"
-                            }`}
-                          >
-                            Waist
-                          </button>
-                          <button
-                            onClick={() => setGarmentSizeTab("kids")}
-                            className={`flex-1 py-1.5 text-center rounded-lg transition-all cursor-pointer ${
-                              garmentSizeTab === "kids"
-                                ? "bg-[#141416] text-white shadow-xs font-bold"
-                                : "text-[#787C87] hover:text-[#141416]"
-                            }`}
-                          >
-                            Kids
-                          </button>
-                        </div>
-
-                        <div className="flex flex-wrap gap-2 pt-1">
-                          {(garmentSizeTab === "standard"
-                            ? STANDARD_GARMENT_SIZES
-                            : garmentSizeTab === "waist"
-                            ? WAIST_SIZES
-                            : KIDS_SIZES
-                          ).map((sz) => {
-                            const isSelected = activeSize === sz;
-                            return (
-                              <button
-                                key={sz}
-                                onClick={() => updateParam("size", isSelected ? null : sz)}
-                                className={`min-w-9 h-8 px-3 rounded-xl text-xs font-bold transition-all border flex items-center justify-center cursor-pointer ${
-                                  isSelected
-                                    ? "bg-[#141416] text-white border-[#141416] shadow-xs"
-                                    : "bg-[#FAF8F5]/60 text-[#141416] border-[#E7DFD5] hover:bg-white hover:border-[#C59B27]"
-                                }`}
-                              >
-                                {sz}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* 💰 SECTION 4: PRICE RANGE */}
-              <div className="p-4 sm:p-5 space-y-3">
-                <div
-                  onClick={() => toggleSection("price")}
-                  className="flex items-center justify-between cursor-pointer select-none group"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm">💎</span>
-                    <h4 className="font-display text-xs font-bold uppercase tracking-wider text-[#141416] group-hover:text-[#C59B27] transition-colors">
-                      Price Range
-                    </h4>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {(activeMinPrice || activeMaxPrice) && (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          updatePriceTier(null, null);
-                        }}
-                        className="text-[10px] text-[#C59B27] hover:underline font-semibold"
-                      >
-                        Reset
-                      </button>
-                    )}
-                    <span className="text-xs text-[#787C87] group-hover:text-[#141416] transition-transform">
-                      {openSections.price ? "▴" : "▾"}
-                    </span>
-                  </div>
-                </div>
-
-                {openSections.price && (
-                  <div className="pt-2 space-y-3 animate-in fade-in duration-200">
-                    <div className="space-y-1.5">
-                      {priceTiers.map((tier) => {
-                        const isSelected =
-                          (tier.min === null
-                            ? !activeMinPrice
-                            : activeMinPrice === tier.min.toString()) &&
-                          (tier.max === null
-                            ? !activeMaxPrice
-                            : activeMaxPrice === tier.max.toString());
-
+                      ))}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(jewellerySizeTab === "bangles"
+                        ? BANGLE_SIZES
+                        : jewellerySizeTab === "rings"
+                        ? RING_SIZES
+                        : NECKLACE_SIZES
+                      ).map((sz) => {
+                        const queryVal = sz.split(" ")[0];
+                        const isSelected = activeSize === queryVal || activeSize === sz;
                         return (
                           <button
-                            key={tier.label}
-                            onClick={() =>
-                              updatePriceTier(isSelected ? null : tier.min, isSelected ? null : tier.max)
-                            }
-                            className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold transition-all flex items-center justify-between border cursor-pointer ${
+                            key={sz}
+                            type="button"
+                            onClick={() => {
+                              updateParam("size", isSelected ? null : queryVal);
+                              setOpenDropdown(null);
+                            }}
+                            className={`px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer ${
                               isSelected
-                                ? "bg-[#141416] text-white border-[#141416] font-bold shadow-xs"
-                                : "bg-[#FAF8F5]/60 text-[#4B4E56] border-[#E7DFD5] hover:bg-white hover:border-[#C59B27]"
+                                ? "bg-[#C59B27] text-white border-[#C59B27]"
+                                : "bg-[#FAF8F5] text-[#141416] border-[#E7DFD5] hover:border-[#C59B27]"
                             }`}
                           >
-                            <span>{tier.label}</span>
-                            {isSelected && <span className="text-xs">✓</span>}
+                            {sz}
                           </button>
                         );
                       })}
                     </div>
-
-                    {/* Min/Max Inputs */}
-                    <form onSubmit={applyCustomPrice} className="pt-2 border-t border-[#E7DFD5]/60 space-y-2.5">
-                      <div className="grid grid-cols-2 gap-2">
-                        <div>
-                          <label className="text-[10px] font-bold text-[#787C87] block mb-1">MIN (₹)</label>
-                          <input
-                            type="number"
-                            placeholder="0"
-                            value={customMin}
-                            onChange={(e) => setCustomMin(e.target.value)}
-                            className="w-full px-3 py-2 rounded-xl border border-[#E7DFD5] text-xs text-[#141416] bg-[#FAF8F5]/60 focus:bg-white focus:outline-none focus:border-[#C59B27]"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-[10px] font-bold text-[#787C87] block mb-1">MAX (₹)</label>
-                          <input
-                            type="number"
-                            placeholder="10000"
-                            value={customMax}
-                            onChange={(e) => setCustomMax(e.target.value)}
-                            className="w-full px-3 py-2 rounded-xl border border-[#E7DFD5] text-xs text-[#141416] bg-[#FAF8F5]/60 focus:bg-white focus:outline-none focus:border-[#C59B27]"
-                          />
-                        </div>
-                      </div>
-                      <button
-                        type="submit"
-                        className="w-full py-2.5 rounded-xl bg-[#141416] hover:bg-[#25262B] text-white text-[11px] font-bold uppercase tracking-wider transition-all shadow-xs cursor-pointer"
-                      >
-                        Apply Price
-                      </button>
-                    </form>
-                  </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex p-1 rounded-xl bg-[#FAF8F5] border border-[#E7DFD5] text-[10px] font-bold">
+                      {(["standard", "waist", "kids"] as const).map((t) => (
+                        <button
+                          key={t}
+                          type="button"
+                          onClick={() => setGarmentSizeTab(t)}
+                          className={`flex-1 py-1.5 rounded-lg capitalize cursor-pointer ${
+                            garmentSizeTab === t ? "bg-[#141416] text-white" : "text-[#787C87]"
+                          }`}
+                        >
+                          {t}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(garmentSizeTab === "standard"
+                        ? STANDARD_GARMENT_SIZES
+                        : garmentSizeTab === "waist"
+                        ? WAIST_SIZES
+                        : KIDS_SIZES
+                      ).map((sz) => {
+                        const isSelected = activeSize === sz;
+                        return (
+                          <button
+                            key={sz}
+                            type="button"
+                            onClick={() => {
+                              updateParam("size", isSelected ? null : sz);
+                              setOpenDropdown(null);
+                            }}
+                            className={`min-w-10 px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer ${
+                              isSelected
+                                ? "bg-[#141416] text-white border-[#141416]"
+                                : "bg-[#FAF8F5] text-[#141416] border-[#E7DFD5] hover:border-[#C59B27]"
+                            }`}
+                          >
+                            {sz}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
                 )}
               </div>
+            )}
+          </div>
 
-              {/* ✨ SECTION 5: AVAILABILITY & PRIVILEGE OFFERS */}
-              <div className="p-4 sm:p-5 space-y-3">
-                <div
-                  onClick={() => toggleSection("offers")}
-                  className="flex items-center justify-between cursor-pointer select-none group"
+          {/* 1-Click Quick Toggle Pills: On Sale & In Stock */}
+          <button
+            type="button"
+            aria-pressed={onSale}
+            onClick={() => updateParam("onSale", onSale ? null : "true")}
+            className={`shrink-0 inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+              onSale
+                ? "bg-[#C59B27] text-white border-[#C59B27] shadow-2xs"
+                : "bg-[#FBF4E2]/60 text-[#8E6C0C] border-[#C59B27]/40 hover:bg-[#FBF4E2]"
+            }`}
+          >
+            <span>✨ On Sale</span>
+          </button>
+
+          <button
+            type="button"
+            aria-pressed={inStock}
+            onClick={() => updateParam("inStock", inStock ? null : "true")}
+            className={`shrink-0 inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+              inStock
+                ? "bg-emerald-700 text-white border-emerald-700 shadow-2xs"
+                : "bg-white text-[#141416] border-[#E7DFD5] hover:border-emerald-600"
+            }`}
+          >
+            <span>✓ In Stock</span>
+          </button>
+        </div>
+
+        {/* Right: Live Result Count + Interactive Sort Dropdown */}
+        <div className="flex items-center gap-3 shrink-0 ml-auto">
+          {typeof totalProducts === "number" && (
+            <span className="hidden xl:inline-block text-xs font-semibold text-[#787C87]">
+              <strong className="text-[#141416]">{totalProducts}</strong> {totalProducts === 1 ? "Product" : "Products"}
+            </span>
+          )}
+
+          <div className="relative">
+            <button
+              type="button"
+              aria-expanded={openDropdown === "sort"}
+              onClick={() => setOpenDropdown((prev) => (prev === "sort" ? null : "sort"))}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-[#E7DFD5] bg-[#FAF8F5] hover:border-[#C59B27] text-xs font-bold text-[#141416] cursor-pointer transition-colors"
+            >
+              <span className="text-[#787C87] font-semibold">Sort:</span>
+              <span>{currentSortObj.label}</span>
+              <span className="text-[10px] opacity-70">{openDropdown === "sort" ? "▴" : "▾"}</span>
+            </button>
+
+            {openDropdown === "sort" && (
+              <div className="absolute right-0 top-[calc(100%+8px)] z-50 w-52 rounded-2xl border border-[#E7DFD5] bg-white p-2 shadow-2xl space-y-1 animate-in fade-in zoom-in-95 duration-150">
+                {SORT_OPTIONS.map((opt) => {
+                  const isSel = currentSort === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => {
+                        updateParam("sort", opt.value === "newest" ? null : opt.value);
+                        setOpenDropdown(null);
+                      }}
+                      className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between cursor-pointer ${
+                        isSel
+                          ? "bg-[#141416] text-white"
+                          : "text-[#141416] hover:bg-[#FAF8F5]"
+                      }`}
+                    >
+                      <span>{opt.label}</span>
+                      {isSel && <span>✓</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* 3. ACTIVE REFINEMENTS CHIP STRIP */}
+      {hasActiveFilters && (
+        <div className="flex flex-wrap items-center gap-2 px-1">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#787C87]">
+            Applied:
+          </span>
+
+          {activeCategoryObj && (
+            <button
+              type="button"
+              onClick={() => updateParam("category", null)}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-white text-[#141416] border border-[#E7DFD5] hover:border-[#C59B27] cursor-pointer"
+            >
+              <span>{activeCategoryObj.name}</span>
+              <span className="text-rose-500">×</span>
+            </button>
+          )}
+
+          {activeColour && (
+            <button
+              type="button"
+              onClick={() => updateParam("colour", null)}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-white text-[#141416] border border-[#E7DFD5] hover:border-[#C59B27] cursor-pointer"
+            >
+              <span>Colour: {activeColour}</span>
+              <span className="text-rose-500">×</span>
+            </button>
+          )}
+
+          {activeSize && (
+            <button
+              type="button"
+              onClick={() => updateParam("size", null)}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-white text-[#141416] border border-[#E7DFD5] hover:border-[#C59B27] cursor-pointer"
+            >
+              <span>Size: {activeSize}</span>
+              <span className="text-rose-500">×</span>
+            </button>
+          )}
+
+          {(activeMinPrice || activeMaxPrice) && (
+            <button
+              type="button"
+              onClick={() => updatePriceTier(null, null)}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-white text-[#141416] border border-[#E7DFD5] hover:border-[#C59B27] cursor-pointer"
+            >
+              <span>{priceSummaryLabel}</span>
+              <span className="text-rose-500">×</span>
+            </button>
+          )}
+
+          {onSale && (
+            <button
+              type="button"
+              onClick={() => updateParam("onSale", null)}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-[#FBF4E2] text-[#8E6C0C] border border-[#C59B27]/50 cursor-pointer"
+            >
+              <span>✨ On Sale</span>
+              <span className="text-rose-500">×</span>
+            </button>
+          )}
+
+          {inStock && (
+            <button
+              type="button"
+              onClick={() => updateParam("inStock", null)}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 cursor-pointer"
+            >
+              <span>In Stock</span>
+              <span className="text-rose-500">×</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={clearAllFilters}
+            className="text-xs font-extrabold text-[#C59B27] hover:text-[#141416] hover:underline ml-1 cursor-pointer"
+          >
+            Clear All
+          </button>
+        </div>
+      )}
+
+      {/* 4. FLIPKART / MEESHO STYLE SPLIT-PANE "ALL FILTERS" NATIVE DIALOG */}
+      <dialog
+        ref={dialogRef}
+        aria-labelledby="all-filters-title"
+        closedby="any"
+        onClose={() => {
+          if (dialogRef.current) dialogRef.current.returnValue = "";
+          setModalOpen(false);
+        }}
+        className="fc-modal-dialog w-full max-w-2xl rounded-3xl border border-[#E7DFD5] bg-white p-0 text-[#141416] shadow-2xl overflow-hidden"
+      >
+        <div className="flex flex-col h-[min(82dvh,600px)]">
+          {/* Modal Header */}
+          <div className="px-5 py-4 border-b border-[#E7DFD5] flex items-center justify-between bg-[#FAF8F5] shrink-0">
+            <div>
+              <h1 id="all-filters-title" className="font-display text-lg font-bold text-[#141416]">
+                Filters &amp; Refinements
+              </h1>
+              <p className="text-[11px] text-[#787C87]">
+                {typeof totalProducts === "number"
+                  ? `${totalProducts} curated products matching`
+                  : "Refine your Fashion CART selection"}
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={clearAllFilters}
+                  className="text-xs font-bold text-[#C59B27] hover:underline cursor-pointer"
                 >
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm">✨</span>
-                    <h4 className="font-display text-xs font-bold uppercase tracking-wider text-[#141416] group-hover:text-[#C59B27] transition-colors">
-                      Privilege Offers &amp; Stock
-                    </h4>
-                  </div>
-                  <span className="text-xs text-[#787C87] group-hover:text-[#141416] transition-transform">
-                    {openSections.offers ? "▴" : "▾"}
-                  </span>
-                </div>
-
-                {openSections.offers && (
-                  <div className="pt-2 space-y-2.5 animate-in fade-in duration-200">
-                    <label className="flex items-center gap-3 p-2.5 rounded-xl border border-[#E7DFD5] bg-[#FAF8F5]/60 hover:bg-white cursor-pointer transition-all">
-                      <input
-                        type="checkbox"
-                        checked={inStock}
-                        onChange={(e) => updateParam("inStock", e.target.checked ? "true" : null)}
-                        className="w-4 h-4 rounded text-[#C59B27] focus:ring-[#C59B27] border-[#E7DFD5] cursor-pointer"
-                      />
-                      <div className="text-xs font-semibold text-[#141416]">
-                        <span>In Stock Ready to Dispatch</span>
-                        <p className="text-[10px] text-[#787C87]">Immediate 24hr doorstep fulfillment</p>
-                      </div>
-                    </label>
-
-                    <label className="flex items-center gap-3 p-2.5 rounded-xl border border-[#C59B27]/40 bg-[#FBF4E2]/60 hover:bg-[#FBF4E2] cursor-pointer transition-all">
-                      <input
-                        type="checkbox"
-                        checked={onSale}
-                        onChange={(e) => updateParam("onSale", e.target.checked ? "true" : null)}
-                        className="w-4 h-4 rounded text-[#8E6C0C] focus:ring-[#8E6C0C] border-[#C59B27] cursor-pointer"
-                      />
-                      <div className="text-xs font-bold text-[#8E6C0C]">
-                        <span>✨ Special Festive Offers (% Off)</span>
-                        <p className="text-[10px] text-[#8E6C0C]/80">Curated promotional discounts</p>
-                      </div>
-                    </label>
-                  </div>
-                )}
-              </div>
-
+                  Clear All
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => dialogRef.current?.close()}
+                aria-label="Close filters"
+                className="h-8 w-8 rounded-full border border-[#E7DFD5] bg-white hover:bg-[#141416] hover:text-white flex items-center justify-center text-xs font-bold cursor-pointer"
+              >
+                ✕
+              </button>
             </div>
           </div>
 
-          {/* Mobile Apply Button */}
-          {mobileOpen && (
-            <div className="pt-4 border-t border-[#E7DFD5] shrink-0 mt-4">
-              <button
-                onClick={() => setMobileOpen(false)}
-                className="w-full py-3.5 rounded-2xl bg-[#141416] text-white text-xs font-bold uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <span>View Filtered Results</span>
-                <span>→</span>
-              </button>
+          {/* Split Body: Left Category Tabs | Right Options */}
+          <div className="flex-1 min-h-0 grid grid-cols-[135px_1fr] sm:grid-cols-[190px_1fr]">
+            {/* Left Vertical Tabs */}
+            <div className="border-r border-[#E7DFD5] bg-[#FAF8F5]/70 overflow-y-auto py-2">
+              {(
+                [
+                  { id: "category", label: "Category", active: Boolean(activeCategory) },
+                  { id: "price", label: "Price", active: Boolean(activeMinPrice || activeMaxPrice) },
+                  { id: "colour", label: "Colour / Tone", active: Boolean(activeColour) },
+                  { id: "size", label: "Size & Fit", active: Boolean(activeSize) },
+                  { id: "offers", label: "Offers & Stock", active: inStock || onSale },
+                ] as { id: ModalTab; label: string; active: boolean }[]
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setModalTab(tab.id)}
+                  className={`w-full text-left px-4 py-3.5 text-xs font-bold flex items-center justify-between border-l-3 transition-colors cursor-pointer ${
+                    modalTab === tab.id
+                      ? "bg-white text-[#141416] border-[#C59B27]"
+                      : "text-[#5A5E69] border-transparent hover:bg-white/60"
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  {tab.active && <span className="h-2 w-2 rounded-full bg-[#C59B27]" />}
+                </button>
+              ))}
             </div>
-          )}
+
+            {/* Right Tab Content */}
+            <div className="p-4 sm:p-5 overflow-y-auto space-y-4">
+              {modalTab === "category" && (
+                <div className="space-y-2.5">
+                  <button
+                    type="button"
+                    onClick={() => updateParam("category", null)}
+                    className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold border flex items-center justify-between cursor-pointer ${
+                      !activeCategory
+                        ? "bg-[#141416] text-white border-[#141416]"
+                        : "bg-[#FAF8F5] text-[#141416] border-[#E7DFD5]"
+                    }`}
+                  >
+                    <span>{isJewellery ? "All Jewellery" : "All Apparel"}</span>
+                    {!activeCategory && <span>✓</span>}
+                  </button>
+                  {topLevel.map((cat) => {
+                    const children = categories.filter((s) => s.parentId === cat.id);
+                    const isActive = activeCategory === cat.slug;
+                    return (
+                      <div key={cat.id} className="space-y-1.5">
+                        <button
+                          type="button"
+                          onClick={() => updateParam("category", isActive ? null : cat.slug)}
+                          className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold border flex items-center justify-between cursor-pointer ${
+                            isActive
+                              ? "bg-[#C59B27] text-white border-[#C59B27]"
+                              : "bg-white text-[#141416] border-[#E7DFD5] hover:border-[#C59B27]"
+                          }`}
+                        >
+                          <span>
+                            {DEPARTMENT_ICONS[cat.slug] || (isJewellery ? "💍" : "👗")} {cat.name}
+                          </span>
+                          {isActive && <span>✓</span>}
+                        </button>
+                        {children.length > 0 && (
+                          <div className="pl-3 flex flex-wrap gap-1.5">
+                            {children.map((sub) => {
+                              const isSub = activeCategory === sub.slug;
+                              return (
+                                <button
+                                  key={sub.id}
+                                  type="button"
+                                  onClick={() => updateParam("category", isSub ? null : sub.slug)}
+                                  className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer ${
+                                    isSub
+                                      ? "bg-[#141416] text-white border-[#141416]"
+                                      : "bg-[#FAF8F5] text-[#5A5E69] border-[#E7DFD5]"
+                                  }`}
+                                >
+                                  {sub.name}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {modalTab === "price" && (
+                <div className="space-y-3">
+                  <div className="space-y-2">
+                    {priceTiers.map((tier) => {
+                      const isSelected =
+                        (tier.min === null ? !activeMinPrice : activeMinPrice === tier.min.toString()) &&
+                        (tier.max === null ? !activeMaxPrice : activeMaxPrice === tier.max.toString());
+                      return (
+                        <button
+                          key={tier.label}
+                          type="button"
+                          onClick={() =>
+                            updatePriceTier(isSelected ? null : tier.min, isSelected ? null : tier.max)
+                          }
+                          className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold border flex items-center justify-between cursor-pointer ${
+                            isSelected
+                              ? "bg-[#141416] text-white border-[#141416]"
+                              : "bg-white text-[#141416] border-[#E7DFD5]"
+                          }`}
+                        >
+                          <span>{tier.label}</span>
+                          {isSelected && <span>✓</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <form onSubmit={applyCustomPrice} className="pt-3 border-t border-[#E7DFD5] space-y-2.5">
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="number"
+                        placeholder="Min ₹"
+                        value={customMin}
+                        onChange={(e) => setCustomMin(e.target.value)}
+                        className="px-3 py-2 rounded-xl border border-[#E7DFD5] text-xs bg-[#FAF8F5]"
+                      />
+                      <input
+                        type="number"
+                        placeholder="Max ₹"
+                        value={customMax}
+                        onChange={(e) => setCustomMax(e.target.value)}
+                        className="px-3 py-2 rounded-xl border border-[#E7DFD5] text-xs bg-[#FAF8F5]"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      className="w-full py-2.5 rounded-xl bg-[#141416] text-white text-xs font-bold uppercase cursor-pointer"
+                    >
+                      Apply Price Range
+                    </button>
+                  </form>
+                </div>
+              )}
+
+              {modalTab === "colour" && (
+                <div className="grid grid-cols-2 gap-2">
+                  {colorSwatches.map((swatch) => {
+                    const isSelected = activeColour === swatch.query;
+                    return (
+                      <button
+                        key={swatch.label}
+                        type="button"
+                        onClick={() => updateParam("colour", isSelected ? null : swatch.query)}
+                        className={`flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold border cursor-pointer text-left ${
+                          isSelected
+                            ? "bg-[#141416] text-white border-[#141416] font-bold"
+                            : "bg-[#FAF8F5] text-[#141416] border-[#E7DFD5]"
+                        }`}
+                      >
+                        <span
+                          className="w-3.5 h-3.5 rounded-full shrink-0"
+                          style={{
+                            background: swatch.bg,
+                            border: swatch.border
+                              ? `1px solid ${swatch.border}`
+                              : "1px solid rgba(0,0,0,0.15)",
+                          }}
+                        />
+                        <span className="truncate text-[11px]">{swatch.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {modalTab === "size" && (
+                <div className="space-y-3">
+                  {isJewellery ? (
+                    <>
+                      <div className="flex p-1 rounded-xl bg-[#FAF8F5] border border-[#E7DFD5] text-[11px] font-bold">
+                        {(["bangles", "rings", "all"] as const).map((t) => (
+                          <button
+                            key={t}
+                            type="button"
+                            onClick={() => setJewellerySizeTab(t)}
+                            className={`flex-1 py-1.5 rounded-lg capitalize cursor-pointer ${
+                              jewellerySizeTab === t ? "bg-[#141416] text-white" : "text-[#787C87]"
+                            }`}
+                          >
+                            {t === "all" ? "Necklaces" : t}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {(jewellerySizeTab === "bangles"
+                          ? BANGLE_SIZES
+                          : jewellerySizeTab === "rings"
+                          ? RING_SIZES
+                          : NECKLACE_SIZES
+                        ).map((sz) => {
+                          const queryVal = sz.split(" ")[0];
+                          const isSelected = activeSize === queryVal || activeSize === sz;
+                          return (
+                            <button
+                              key={sz}
+                              type="button"
+                              onClick={() => updateParam("size", isSelected ? null : queryVal)}
+                              className={`px-3.5 py-2 rounded-xl text-xs font-bold border cursor-pointer ${
+                                isSelected
+                                  ? "bg-[#C59B27] text-white border-[#C59B27]"
+                                  : "bg-[#FAF8F5] text-[#141416] border-[#E7DFD5]"
+                              }`}
+                            >
+                              {sz}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex p-1 rounded-xl bg-[#FAF8F5] border border-[#E7DFD5] text-[11px] font-bold">
+                        {(["standard", "waist", "kids"] as const).map((t) => (
+                          <button
+                            key={t}
+                            type="button"
+                            onClick={() => setGarmentSizeTab(t)}
+                            className={`flex-1 py-1.5 rounded-lg capitalize cursor-pointer ${
+                              garmentSizeTab === t ? "bg-[#141416] text-white" : "text-[#787C87]"
+                            }`}
+                          >
+                            {t}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {(garmentSizeTab === "standard"
+                          ? STANDARD_GARMENT_SIZES
+                          : garmentSizeTab === "waist"
+                          ? WAIST_SIZES
+                          : KIDS_SIZES
+                        ).map((sz) => {
+                          const isSelected = activeSize === sz;
+                          return (
+                            <button
+                              key={sz}
+                              type="button"
+                              onClick={() => updateParam("size", isSelected ? null : sz)}
+                              className={`min-w-11 px-3.5 py-2 rounded-xl text-xs font-bold border cursor-pointer ${
+                                isSelected
+                                  ? "bg-[#141416] text-white border-[#141416]"
+                                  : "bg-[#FAF8F5] text-[#141416] border-[#E7DFD5]"
+                              }`}
+                            >
+                              {sz}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+
+              {modalTab === "offers" && (
+                <div className="space-y-3" style={{ accentColor: "#141416" }}>
+                  <label className="flex items-center gap-3 p-3.5 rounded-2xl border border-[#E7DFD5] bg-[#FAF8F5] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={inStock}
+                      onChange={(e) => updateParam("inStock", e.target.checked ? "true" : null)}
+                      className="w-4 h-4 cursor-pointer"
+                    />
+                    <div className="text-xs font-bold text-[#141416]">
+                      <span>In Stock Ready to Dispatch</span>
+                      <p className="text-[11px] font-normal text-[#787C87]">
+                        Immediate 24hr doorstep fulfillment
+                      </p>
+                    </div>
+                  </label>
+
+                  <label className="flex items-center gap-3 p-3.5 rounded-2xl border border-[#C59B27]/40 bg-[#FBF4E2]/70 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={onSale}
+                      onChange={(e) => updateParam("onSale", e.target.checked ? "true" : null)}
+                      className="w-4 h-4 cursor-pointer"
+                    />
+                    <div className="text-xs font-bold text-[#8E6C0C]">
+                      <span>✨ Special Festive Offers (% Off)</span>
+                      <p className="text-[11px] font-normal text-[#8E6C0C]/80">
+                        Curated promotional discounts
+                      </p>
+                    </div>
+                  </label>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Modal Footer */}
+          <div className="px-5 py-3.5 border-t border-[#E7DFD5] bg-white flex items-center justify-between shrink-0">
+            <span className="text-xs text-[#787C87] font-semibold">
+              {typeof totalProducts === "number" ? `${totalProducts} items found` : ""}
+            </span>
+            <button
+              type="button"
+              onClick={() => dialogRef.current?.close()}
+              className="px-6 py-2.5 rounded-full bg-[#141416] hover:bg-[#C59B27] text-white text-xs font-bold uppercase tracking-wider cursor-pointer transition-colors"
+            >
+              Done · Show Products →
+            </button>
+          </div>
         </div>
-      </div>
-    </aside>
+      </dialog>
+    </section>
   );
 }
