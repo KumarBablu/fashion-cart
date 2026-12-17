@@ -20,7 +20,7 @@ export default function AdminLogoutButton({ className }: { className?: string })
     } catch {
       // ignore
     } finally {
-      window.location.href = "/admin/login";
+      window.location.href = "/atelier-studio-7k9x/login";
     }
   }
 

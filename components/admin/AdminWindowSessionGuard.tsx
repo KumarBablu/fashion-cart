@@ -15,10 +15,10 @@ export default function AdminWindowSessionGuard() {
           .then(() => {
             sessionStorage.removeItem("fc_admin_session");
             sessionStorage.removeItem("fc_window_session");
-            router.replace("/admin/login");
+            router.replace("/atelier-studio-7k9x/login");
           })
           .catch(() => {
-            router.replace("/admin/login");
+            router.replace("/atelier-studio-7k9x/login");
           });
       }
     }

@@ -9,7 +9,7 @@ import AdminStoreSwitcher from "@/components/admin/AdminStoreSwitcher";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const admin = await getCurrentAdmin();
-  if (!admin) redirect("/admin/login");
+  if (!admin) redirect("/atelier-studio-7k9x/login");
 
   const cookieStore = await cookies();
   const activeStore = cookieStore.get("fc_admin_store")?.value === "jewellery" ? "jewellery" : "garments";
