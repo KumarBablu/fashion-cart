@@ -121,36 +121,28 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
       />
 
       {/* Header Row */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style={{ borderColor: "var(--fc-border)" }}>
-        <div>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold">
-            {categorySlug
-              ? categories.find((c) => c.slug === categorySlug)?.name ?? "Catalog"
-              : q
-              ? `Results for "${q}"`
-              : isJewellery
-              ? "All Fine & Artificial Jewellery"
-              : "All Apparel & Fashion"}
-          </h1>
-          <p className="text-xs text-dim mt-1">
-            {isJewellery
-              ? "Handcrafted 24K micron gold plated Kundan, Temple jhumkas, Bridal chokers & CZ Solitaires"
-              : "Curated luxury apparel, certified pure fabrics & new season drops"}
-          </p>
-        </div>
-
-        <p className="text-xs font-semibold text-dim shrink-0">
-          Showing <strong style={{ color: "var(--fc-text)" }}>{products.length}</strong> of{" "}
-          <strong style={{ color: "var(--fc-text)" }}>{total}</strong> curated pieces
+      <div className="pb-2">
+        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight">
+          {categorySlug
+            ? categories.find((c) => c.slug === categorySlug)?.name ?? "Catalog"
+            : q
+            ? `Results for "${q}"`
+            : isJewellery
+            ? "All Fine & Artificial Jewellery"
+            : "All Apparel & Fashion"}
+        </h1>
+        <p className="text-xs text-dim mt-1">
+          {isJewellery
+            ? "Handcrafted 24K micron gold plated Kundan, Temple jhumkas, Bridal chokers & CZ Solitaires"
+            : "Curated luxury apparel, certified pure fabrics & new season drops"}
         </p>
       </div>
 
-      {/* Horizontal Flipkart / Meesho-Style Filter & Sort Bar */}
+      {/* Horizontal Luxury Filter & Sort Bar */}
       <ShopFilters
         categories={categories.map((c) => ({ id: c.id, name: c.name, slug: c.slug, parentId: c.parentId }))}
         sizes={allSizes.map((s) => s.size)}
         colours={allColours.map((c) => c.colour)}
-        totalProducts={total}
         currentSort={sort}
       />
 
