@@ -56,8 +56,8 @@ export default function BrandIntroSplash() {
           : "opacity-100 backdrop-blur-md"
       }`}
       style={{
-        backgroundColor: "#FAF8F5",
-        backgroundImage: "radial-gradient(circle at 50% 45%, rgba(197, 155, 39, 0.12) 0%, rgba(250, 248, 245, 0.98) 75%)",
+        backgroundColor: "var(--fc-bg)",
+        backgroundImage: "radial-gradient(circle at 50% 45%, color-mix(in oklab, var(--fc-accent) 14%, transparent) 0%, var(--fc-bg) 75%)",
       }}
       aria-label="Fashion Cart Luxury Entrance"
     >
@@ -74,15 +74,15 @@ export default function BrandIntroSplash() {
       </div>
 
       {/* Decorative Luxury Architectural Frame */}
-      <div className="absolute inset-4 sm:inset-8 border border-[#E7DFD5]/90 pointer-events-none rounded-2xl sm:rounded-3xl shadow-xs" />
-      <div className="absolute inset-5 sm:inset-9 border border-[#C59B27]/30 pointer-events-none rounded-xl sm:rounded-2xl" />
+      <div className="absolute inset-4 sm:inset-8 border border-fc-border/90 pointer-events-none rounded-2xl sm:rounded-3xl shadow-xs" />
+      <div className="absolute inset-5 sm:inset-9 border border-fc-accent/30 pointer-events-none rounded-xl sm:rounded-2xl" />
 
       {/* Central Brand Emblem */}
       <div className="relative flex flex-col items-center text-center px-6 max-w-md space-y-5 animate-in fade-in zoom-in-95 duration-500">
         
-        {/* Monogram Emblem with Soft Golden Aura */}
+        {/* Monogram Emblem with Soft Aura */}
         <div className="relative">
-          <div className="absolute -inset-6 bg-[#C59B27]/25 rounded-full blur-2xl animate-pulse" />
+          <div className="absolute -inset-6 bg-fc-accent/25 rounded-full blur-2xl animate-pulse" />
           <div className="relative h-24 w-24 sm:h-32 sm:w-32 drop-shadow-xl transition-transform duration-500 hover:scale-105">
             <Image
               src="/fashion-cart-logo-transparent.svg"
@@ -97,35 +97,35 @@ export default function BrandIntroSplash() {
 
         {/* Brand Wordmark & Tagline */}
         <div className="space-y-2">
-          <h1 className="font-display text-2xl sm:text-3xl font-black tracking-tight text-[#141416] uppercase">
+          <h1 className="font-display text-2xl sm:text-3xl font-black tracking-tight text-fc-text uppercase">
             Fashion Cart
           </h1>
           
-          {/* Gold Filament Divider */}
+          {/* Accent Filament Divider */}
           <div className="flex items-center justify-center gap-3">
-            <span className="h-px w-10 bg-gradient-to-r from-transparent via-[#C59B27] to-transparent" />
-            <span className="text-[#C59B27] text-xs">✦</span>
-            <span className="h-px w-10 bg-gradient-to-r from-transparent via-[#C59B27] to-transparent" />
+            <span className="h-px w-10 bg-gradient-to-r from-transparent via-fc-accent to-transparent" />
+            <span className="text-fc-accent text-xs">✦</span>
+            <span className="h-px w-10 bg-gradient-to-r from-transparent via-fc-accent to-transparent" />
           </div>
 
-          <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.35em] font-semibold text-[#C59B27]">
+          <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.35em] font-semibold text-fc-accent">
             The Premium Outlet · Siwan, Bihar
           </p>
         </div>
 
         {/* Subtle Progress Bar */}
-        <div className="w-36 h-0.5 bg-[#E7DFD5] rounded-full overflow-hidden mt-3">
-          <div className="h-full bg-gradient-to-r from-[#C59B27] via-[#E0BF48] to-[#C59B27] rounded-full animate-[shimmer_1.2s_ease-in-out_infinite]" />
+        <div className="w-36 h-0.5 bg-fc-border rounded-full overflow-hidden mt-3">
+          <div className="h-full bg-gradient-to-r from-fc-accent via-fc-highlight to-fc-accent rounded-full animate-[shimmer_1.2s_ease-in-out_infinite]" />
         </div>
 
         {/* Quick Skip Prompt */}
-        <p className="text-[9px] text-[#787C87] uppercase tracking-widest pt-1 opacity-70">
+        <p className="text-[9px] text-fc-text-dim uppercase tracking-widest pt-1 opacity-70">
           Entering Boutique…
         </p>
       </div>
 
       {/* Direct Enter Prompt */}
-      <div className="absolute bottom-6 sm:bottom-8 right-6 sm:right-8 flex items-center gap-1 text-[11px] font-bold text-[#141416] hover:text-[#C59B27] uppercase tracking-wider transition-colors z-10">
+      <div className="absolute bottom-6 sm:bottom-8 right-6 sm:right-8 flex items-center gap-1 text-[11px] font-bold text-fc-text hover:text-fc-accent uppercase tracking-wider transition-colors z-10">
         <span>Enter</span>
         <span>→</span>
       </div>

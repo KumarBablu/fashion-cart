@@ -56,7 +56,7 @@ export default async function CategoriesPage() {
     <div className="space-y-16 pb-20">
       
       {/* 🌟 Directory Hero Banner */}
-      <section className="bg-gradient-to-b from-[#F4EFEA] via-[#FAF8F5] to-[#F4EFEA] border-b border-[#E7DFD5] py-8 sm:py-12">
+      <section className="bg-gradient-to-b from-fc-bg-subtle via-fc-bg to-fc-bg-subtle border-b border-fc-border py-8 sm:py-12">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-4 text-center sm:text-left">
           
           <Breadcrumbs
@@ -68,26 +68,26 @@ export default async function CategoriesPage() {
             className="mb-3"
           />
 
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FBF4E2] border border-[#C59B27]/40 text-xs font-bold uppercase tracking-wider text-[#8E6C0C]">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-fc-badge-bg border border-fc-accent/40 text-xs font-bold uppercase tracking-wider text-fc-badge-fg">
             <span>✦ Department Directory</span>
           </div>
 
-          <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-[#141416] leading-tight">
+          <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-fc-text leading-tight">
             Curated Fashion Departments
           </h1>
 
-          <p className="text-sm sm:text-base text-[#4B4E56] max-w-2xl leading-relaxed">
+          <p className="text-sm sm:text-base text-fc-text-muted max-w-2xl leading-relaxed">
             Browse through our complete apparel catalog organized by department. From luxury ethnic kurtis and silk sarees to tailored French linen shirts and everyday essentials.
           </p>
 
-          <div className="flex flex-wrap items-center gap-3 pt-2 text-xs font-semibold text-[#787C87]">
-            <span className="px-3 py-1 rounded-lg bg-white border border-[#E7DFD5] shadow-xs text-[#141416]">
+          <div className="flex flex-wrap items-center gap-3 pt-2 text-xs font-semibold text-fc-text-dim">
+            <span className="px-3 py-1 rounded-lg bg-white border border-fc-border shadow-xs text-fc-text">
               📂 {categories.length} Core Departments
             </span>
-            <span className="px-3 py-1 rounded-lg bg-white border border-[#E7DFD5] shadow-xs text-[#141416]">
+            <span className="px-3 py-1 rounded-lg bg-white border border-fc-border shadow-xs text-fc-text">
               🏷️ {totalCategories} Specialized Categories
             </span>
-            <span className="px-3 py-1 rounded-lg bg-white border border-[#C59B27]/50 shadow-xs text-[#141416]">
+            <span className="px-3 py-1 rounded-lg bg-white border border-fc-accent/50 shadow-xs text-fc-text">
               ✓ 100% Certified Pure Fabrics
             </span>
           </div>
@@ -104,13 +104,13 @@ export default async function CategoriesPage() {
           return (
             <div
               key={cat.id}
-              className="rounded-3xl border border-[#E7DFD5] bg-white overflow-hidden shadow-md hover:shadow-xl transition-all duration-300"
+              className="rounded-3xl border border-fc-border bg-white overflow-hidden shadow-md hover:shadow-xl transition-all duration-300"
             >
               {/* Department Header Card */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 p-6 sm:p-8 lg:p-10 items-center bg-gradient-to-r from-[#FAF8F5] via-white to-[#F4EFEA] border-b border-[#E7DFD5]">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 p-6 sm:p-8 lg:p-10 items-center bg-gradient-to-r from-fc-bg via-white to-fc-bg-subtle border-b border-fc-border">
                 
                 {/* Visual Editorial Image */}
-                <div className="lg:col-span-4 relative aspect-[4/3] rounded-2xl overflow-hidden shadow-md border border-[#E7DFD5]">
+                <div className="lg:col-span-4 relative aspect-[4/3] rounded-2xl overflow-hidden shadow-md border border-fc-border">
                   <Image
                     src={meta.heroImage}
                     alt={cat.name}
@@ -118,8 +118,8 @@ export default async function CategoriesPage() {
                     sizes="(min-width: 1024px) 33vw, 100vw"
                     className="object-cover transition-transform duration-700 hover:scale-105"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#141416]/70 via-transparent to-transparent" />
-                  <span className="absolute bottom-3 left-3 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-white text-[#141416] backdrop-blur-md shadow-xs">
+                  <div className="absolute inset-0 bg-gradient-to-t from-fc-primary/70 via-transparent to-transparent" />
+                  <span className="absolute bottom-3 left-3 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-white text-fc-text backdrop-blur-md shadow-xs">
                     {meta.badge}
                   </span>
                 </div>
@@ -127,23 +127,23 @@ export default async function CategoriesPage() {
                 {/* Department Info & Narrative */}
                 <div className="lg:col-span-8 space-y-4">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold uppercase tracking-widest text-[#C59B27]">
+                    <span className="text-xs font-bold uppercase tracking-widest text-fc-accent">
                       Department 0{idx + 1}
                     </span>
-                    <span className="px-2.5 py-0.5 rounded text-[11px] font-bold bg-[#F4EFEA] text-[#141416]">
+                    <span className="px-2.5 py-0.5 rounded text-[11px] font-bold bg-fc-bg-subtle text-fc-text">
                       Curated Atelier
                     </span>
                   </div>
 
-                  <h2 className="font-display text-2xl sm:text-4xl font-bold text-[#141416] leading-tight">
+                  <h2 className="font-display text-2xl sm:text-4xl font-bold text-fc-text leading-tight">
                     {cat.name} Collection
                   </h2>
 
-                  <p className="text-xs sm:text-sm font-semibold text-[#C59B27]">
+                  <p className="text-xs sm:text-sm font-semibold text-fc-accent">
                     {meta.tagline}
                   </p>
 
-                  <p className="text-xs sm:text-sm text-[#4B4E56] leading-relaxed max-w-2xl">
+                  <p className="text-xs sm:text-sm text-fc-text-muted leading-relaxed max-w-2xl">
                     {meta.description}
                   </p>
 
@@ -152,7 +152,7 @@ export default async function CategoriesPage() {
                     {meta.highlights.map((h) => (
                       <span
                         key={h}
-                        className="px-3 py-1 rounded-lg text-xs font-medium bg-[#F4EFEA] border border-[#E7DFD5] text-[#141416]"
+                        className="px-3 py-1 rounded-lg text-xs font-medium bg-fc-bg-subtle border border-fc-border text-fc-text"
                       >
                         ✓ {h}
                       </span>
@@ -162,7 +162,7 @@ export default async function CategoriesPage() {
                   <div className="pt-2">
                     <Link
                       href={`/shop?category=${cat.slug}`}
-                      className="inline-flex items-center gap-2 px-6 py-3 rounded-full font-bold text-xs uppercase tracking-wider bg-[#141416] text-white hover:bg-[#25262B] transition-colors shadow-xs"
+                      className="inline-flex items-center gap-2 px-6 py-3 rounded-full font-bold text-xs uppercase tracking-wider bg-fc-primary text-white hover:bg-fc-primary-hover transition-colors shadow-xs"
                     >
                       <span>Explore All {cat.name} Styles</span>
                       <span>→</span>
@@ -177,7 +177,7 @@ export default async function CategoriesPage() {
                 {/* Subcategories Chip List */}
                 {cat.children.length > 0 && (
                   <div className="space-y-3">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-[#787C87]">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-fc-text-dim">
                       Featured Subcategories in {cat.name}:
                     </h3>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -185,17 +185,17 @@ export default async function CategoriesPage() {
                         <Link
                           key={sub.id}
                           href={`/shop?category=${sub.slug}`}
-                          className="group p-3.5 rounded-2xl border border-[#E7DFD5] bg-[#FAF8F5] hover:bg-white hover:border-[#141416] hover:shadow-md transition-all flex items-center justify-between"
+                          className="group p-3.5 rounded-2xl border border-fc-border bg-fc-bg hover:bg-white hover:border-fc-primary hover:shadow-md transition-all flex items-center justify-between"
                         >
                           <div>
-                            <p className="text-xs font-bold text-[#141416] group-hover:text-[#C59B27] transition-colors">
+                            <p className="text-xs font-bold text-fc-text group-hover:text-fc-accent transition-colors">
                               {sub.name}
                             </p>
-                            <p className="text-[10px] text-[#787C87] mt-0.5">
+                            <p className="text-[10px] text-fc-text-dim mt-0.5">
                               Curated Looks
                             </p>
                           </div>
-                          <span className="text-[#787C87] group-hover:text-[#141416] group-hover:translate-x-0.5 transition-transform text-xs font-bold">
+                          <span className="text-fc-text-dim group-hover:text-fc-text group-hover:translate-x-0.5 transition-transform text-xs font-bold">
                             →
                           </span>
                         </Link>
@@ -206,14 +206,14 @@ export default async function CategoriesPage() {
 
                 {/* Sample Live Products in this Department */}
                 {sampleProducts.length > 0 && (
-                  <div className="pt-4 border-t border-[#E7DFD5] space-y-3">
+                  <div className="pt-4 border-t border-fc-border space-y-3">
                     <div className="flex items-center justify-between">
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-[#787C87]">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-fc-text-dim">
                         Top Rated in {cat.name}:
                       </h4>
                       <Link
                         href={`/shop?category=${cat.slug}`}
-                        className="text-xs font-semibold text-[#C59B27] hover:underline"
+                        className="text-xs font-semibold text-fc-accent hover:underline"
                       >
                         View More →
                       </Link>
@@ -228,9 +228,9 @@ export default async function CategoriesPage() {
                           <Link
                             key={prod.id}
                             href={`/products/${prod.slug}`}
-                            className="group flex items-center gap-3 p-2.5 rounded-2xl border border-[#E7DFD5] bg-white hover:border-[#C59B27] hover:shadow-sm transition-all"
+                            className="group flex items-center gap-3 p-2.5 rounded-2xl border border-fc-border bg-white hover:border-fc-accent hover:shadow-sm transition-all"
                           >
-                            <div className="relative w-14 h-16 shrink-0 rounded-xl overflow-hidden bg-[#F4EFEA]">
+                            <div className="relative w-14 h-16 shrink-0 rounded-xl overflow-hidden bg-fc-bg-subtle">
                               <Image
                                 src={img}
                                 alt={prod.name}
@@ -240,11 +240,11 @@ export default async function CategoriesPage() {
                               />
                             </div>
                             <div className="min-w-0 flex-1">
-                              <p className="text-xs font-semibold text-[#141416] truncate group-hover:text-[#C59B27] transition-colors">
+                              <p className="text-xs font-semibold text-fc-text truncate group-hover:text-fc-accent transition-colors">
                                 {prod.name}
                               </p>
                               {variant && (
-                                <p className="text-xs font-bold text-[#141416] mt-0.5">
+                                <p className="text-xs font-bold text-fc-text mt-0.5">
                                   {formatINR(Number(variant.price))}
                                 </p>
                               )}
@@ -264,9 +264,9 @@ export default async function CategoriesPage() {
 
       {/* 🏷️ Curated Boutique Edits with High-Fashion Models */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
-        <div className="border-b border-[#E7DFD5] pb-3">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#C59B27]">Special Curations</span>
-          <h2 className="font-display text-2xl font-bold text-[#141416] mt-0.5">
+        <div className="border-b border-fc-border pb-3">
+          <span className="text-xs font-bold uppercase tracking-wider text-fc-accent">Special Curations</span>
+          <h2 className="font-display text-2xl font-bold text-fc-text mt-0.5">
             Boutique &amp; Occasion Edits
           </h2>
         </div>
@@ -274,7 +274,7 @@ export default async function CategoriesPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           <Link
             href="/shop?maxPrice=999"
-            className="group relative rounded-3xl overflow-hidden border border-[#E7DFD5] aspect-[3/4] flex flex-col justify-end p-5 bg-[#141416] shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+            className="group relative rounded-3xl overflow-hidden border border-fc-border aspect-[3/4] flex flex-col justify-end p-5 bg-fc-primary shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
           >
             <Image
               src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=800&auto=format&fit=crop&q=80"
@@ -283,16 +283,16 @@ export default async function CategoriesPage() {
               sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
               className="object-cover transition-transform duration-700 group-hover:scale-108"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#141416] via-[#141416]/40 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-fc-primary via-fc-primary/40 to-transparent" />
             <div className="relative z-10 space-y-1">
-              <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#C59B27] text-white">
+              <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-fc-accent text-white">
                 Under ₹999 Store
               </span>
-              <h3 className="font-display text-base font-bold text-white group-hover:text-[#C59B27] transition-colors">
+              <h3 className="font-display text-base font-bold text-white group-hover:text-fc-accent transition-colors">
                 Everyday Cottons &amp; Linens
               </h3>
               <p className="text-xs text-white/80">Breathable essentials at honest prices.</p>
-              <div className="pt-1 flex items-center gap-1 text-xs font-bold text-[#C59B27]">
+              <div className="pt-1 flex items-center gap-1 text-xs font-bold text-fc-accent">
                 <span>Shop Store</span>
                 <span>→</span>
               </div>
@@ -301,7 +301,7 @@ export default async function CategoriesPage() {
 
           <Link
             href="/shop?onSale=true"
-            className="group relative rounded-3xl overflow-hidden border border-[#C59B27]/40 aspect-[3/4] flex flex-col justify-end p-5 bg-[#141416] shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+            className="group relative rounded-3xl overflow-hidden border border-fc-accent/40 aspect-[3/4] flex flex-col justify-end p-5 bg-fc-primary shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
           >
             <Image
               src="https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?w=800&auto=format&fit=crop&q=80"
@@ -310,16 +310,16 @@ export default async function CategoriesPage() {
               sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
               className="object-cover transition-transform duration-700 group-hover:scale-108"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#141416] via-[#141416]/40 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-fc-primary via-fc-primary/40 to-transparent" />
             <div className="relative z-10 space-y-1">
               <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-rose-600 text-white">
                 🔥 Flash 40% Off
               </span>
-              <h3 className="font-display text-base font-bold text-white group-hover:text-[#C59B27] transition-colors">
+              <h3 className="font-display text-base font-bold text-white group-hover:text-fc-accent transition-colors">
                 Handcrafted Silk Drops
               </h3>
               <p className="text-xs text-white/80">Limited-quantity master weaver editions.</p>
-              <div className="pt-1 flex items-center gap-1 text-xs font-bold text-[#C59B27]">
+              <div className="pt-1 flex items-center gap-1 text-xs font-bold text-fc-accent">
                 <span>Shop Deals</span>
                 <span>→</span>
               </div>
@@ -328,7 +328,7 @@ export default async function CategoriesPage() {
 
           <Link
             href="/shop?sort=newest"
-            className="group relative rounded-3xl overflow-hidden border border-[#E7DFD5] aspect-[3/4] flex flex-col justify-end p-5 bg-[#141416] shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+            className="group relative rounded-3xl overflow-hidden border border-fc-border aspect-[3/4] flex flex-col justify-end p-5 bg-fc-primary shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
           >
             <Image
               src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=800&auto=format&fit=crop&q=80"
@@ -337,16 +337,16 @@ export default async function CategoriesPage() {
               sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
               className="object-cover transition-transform duration-700 group-hover:scale-108"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#141416] via-[#141416]/40 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-fc-primary via-fc-primary/40 to-transparent" />
             <div className="relative z-10 space-y-1">
-              <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white text-[#141416]">
+              <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white text-fc-text">
                 ✨ New Season 2026
               </span>
-              <h3 className="font-display text-base font-bold text-white group-hover:text-[#C59B27] transition-colors">
+              <h3 className="font-display text-base font-bold text-white group-hover:text-fc-accent transition-colors">
                 Haute Runway Arrivals
               </h3>
               <p className="text-xs text-white/80">Fresh off the loom artisanal silhouettes.</p>
-              <div className="pt-1 flex items-center gap-1 text-xs font-bold text-[#C59B27]">
+              <div className="pt-1 flex items-center gap-1 text-xs font-bold text-fc-accent">
                 <span>Explore Drops</span>
                 <span>→</span>
               </div>
@@ -355,7 +355,7 @@ export default async function CategoriesPage() {
 
           <Link
             href="/shop?category=women-kurtis"
-            className="group relative rounded-3xl overflow-hidden border border-[#E7DFD5] aspect-[3/4] flex flex-col justify-end p-5 bg-[#141416] shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+            className="group relative rounded-3xl overflow-hidden border border-fc-border aspect-[3/4] flex flex-col justify-end p-5 bg-fc-primary shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
           >
             <Image
               src="https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?w=800&auto=format&fit=crop&q=80"
@@ -364,16 +364,16 @@ export default async function CategoriesPage() {
               sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
               className="object-cover transition-transform duration-700 group-hover:scale-108"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#141416] via-[#141416]/40 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-fc-primary via-fc-primary/40 to-transparent" />
             <div className="relative z-10 space-y-1">
-              <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#C59B27] text-white">
+              <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-fc-accent text-white">
                 👑 Royal Gala &amp; Wedding
               </span>
-              <h3 className="font-display text-base font-bold text-white group-hover:text-[#C59B27] transition-colors">
+              <h3 className="font-display text-base font-bold text-white group-hover:text-fc-accent transition-colors">
                 Zardozi &amp; Velvet Sets
               </h3>
               <p className="text-xs text-white/80">Regal grandeur for life&apos;s finest moments.</p>
-              <div className="pt-1 flex items-center gap-1 text-xs font-bold text-[#C59B27]">
+              <div className="pt-1 flex items-center gap-1 text-xs font-bold text-fc-accent">
                 <span>Explore Gala</span>
                 <span>→</span>
               </div>
@@ -384,17 +384,17 @@ export default async function CategoriesPage() {
 
       {/* 🛡️ Trust Assurance Banner */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="p-8 rounded-3xl border border-[#E7DFD5] bg-[#F4EFEA] text-center space-y-4">
-          <h3 className="font-display text-xl font-bold text-[#141416]">
+        <div className="p-8 rounded-3xl border border-fc-border bg-fc-bg-subtle text-center space-y-4">
+          <h3 className="font-display text-xl font-bold text-fc-text">
             Can&apos;t find what you&apos;re looking for?
           </h3>
-          <p className="text-xs text-[#4B4E56] max-w-md mx-auto">
+          <p className="text-xs text-fc-text-muted max-w-md mx-auto">
             Our master stylists are available on WhatsApp for custom size consultations, styling guidance, and wedding wardrobe curation.
           </p>
           <div className="pt-1 flex justify-center gap-3">
             <Link
               href="/shop"
-              className="px-6 py-3 rounded-full text-xs font-bold uppercase bg-[#141416] text-white hover:bg-[#25262B] transition-colors shadow-sm"
+              className="px-6 py-3 rounded-full text-xs font-bold uppercase bg-fc-primary text-white hover:bg-fc-primary-hover transition-colors shadow-sm"
             >
               Browse Complete Catalog
             </Link>
@@ -402,7 +402,7 @@ export default async function CategoriesPage() {
               href="https://wa.me/919771039201?text=Hi%20Fashion%20Cart%2C%20I%20am%20looking%20for%20a%20specific%20outfit"
               target="_blank"
               rel="noopener noreferrer"
-              className="px-6 py-3 rounded-full text-xs font-bold uppercase text-[#141416] bg-[#C59B27]/20 border border-[#C59B27] hover:bg-[#C59B27]/30 transition-colors"
+              className="px-6 py-3 rounded-full text-xs font-bold uppercase text-fc-text bg-fc-accent/20 border border-fc-accent hover:bg-fc-accent/30 transition-colors"
             >
               Chat on WhatsApp
             </a>

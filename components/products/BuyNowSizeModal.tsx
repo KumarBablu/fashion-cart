@@ -157,36 +157,36 @@ export default function BuyNowSizeModal({
         }
         onClose();
       }}
-      className="fc-modal-dialog w-full max-w-md rounded-3xl border border-[#E7DFD5] bg-white p-0 text-[#141416] shadow-2xl overflow-y-auto"
+      className="fc-modal-dialog w-full max-w-md rounded-3xl border border-fc-border bg-white p-0 text-fc-text shadow-2xl overflow-y-auto"
     >
       <div className="p-5 sm:p-6 space-y-5">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-[#E7DFD5] pb-4">
+        <div className="flex items-start justify-between gap-3 border-b border-fc-border pb-4">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="relative h-16 w-14 shrink-0 overflow-hidden rounded-xl border border-[#E7DFD5] bg-[#FAF8F5]">
+            <div className="relative h-16 w-14 shrink-0 overflow-hidden rounded-xl border border-fc-border bg-fc-bg">
               <Image src={thumbUrl} alt={product.name} fill sizes="56px" className="object-cover" />
             </div>
             <div className="min-w-0">
-              <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#C59B27]">
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-fc-accent">
                 Step 1 · Select Size &amp; Quantity
               </span>
               <h1
                 id="buy-now-size-title"
-                className="font-display text-base font-bold text-[#141416] truncate"
+                className="font-display text-base font-bold text-fc-text truncate"
               >
                 {product.name}
               </h1>
               <div className="mt-1 flex items-baseline gap-2">
-                <span className="font-mono text-lg font-black text-[#141416]">
+                <span className="font-mono text-lg font-black text-fc-text">
                   {formatINR(price * quantity)}
                 </span>
                 {compareAt && compareAt > price && (
-                  <span className="font-mono text-xs text-[#787C87] line-through">
+                  <span className="font-mono text-xs text-fc-text-dim line-through">
                     {formatINR(compareAt * quantity)}
                   </span>
                 )}
                 {pct && (
-                  <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#FBF4E2] text-[#8E6C0C] border border-[#C59B27]/40">
+                  <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-fc-badge-bg text-fc-badge-fg border border-fc-accent/40">
                     {pct}% OFF
                   </span>
                 )}
@@ -198,7 +198,7 @@ export default function BuyNowSizeModal({
             type="button"
             onClick={() => dialogRef.current?.close()}
             aria-label="Close size selector"
-            className="h-8 w-8 shrink-0 rounded-full bg-[#FAF8F5] border border-[#E7DFD5] hover:bg-[#141416] hover:text-white flex items-center justify-center text-xs font-bold transition-colors cursor-pointer"
+            className="h-8 w-8 shrink-0 rounded-full bg-fc-bg border border-fc-border hover:bg-fc-primary hover:text-white flex items-center justify-center text-xs font-bold transition-colors cursor-pointer"
           >
             ✕
           </button>
@@ -207,8 +207,8 @@ export default function BuyNowSizeModal({
         {/* Colour Selector (shown when product has variants) */}
         {colours.length > 0 && (
           <div className="space-y-2">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#787C87]">
-              Colour / Finish: <span className="text-[#141416]">{colour}</span>
+            <p className="text-xs font-bold uppercase tracking-wider text-fc-text-dim">
+              Colour / Finish: <span className="text-fc-text">{colour}</span>
             </p>
             <div className="flex flex-wrap gap-2">
               {colours.map((c) => (
@@ -218,13 +218,13 @@ export default function BuyNowSizeModal({
                   onClick={() => handleColourSelect(c)}
                   className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                     c === colour
-                      ? "border-[#141416] bg-[#141416] text-white shadow-xs"
-                      : "border-[#E7DFD5] bg-white text-[#141416] hover:border-[#C59B27]"
+                      ? "border-fc-primary bg-fc-primary text-white shadow-xs"
+                      : "border-fc-border bg-white text-fc-text hover:border-fc-accent"
                   }`}
                 >
                   <span
                     className={`w-2 h-2 rounded-full ${
-                      c === colour ? "bg-[#C59B27]" : "bg-[#C59B27]/60"
+                      c === colour ? "bg-fc-accent" : "bg-fc-accent/60"
                     }`}
                   />
                   <span>{c}</span>
@@ -237,8 +237,8 @@ export default function BuyNowSizeModal({
         {/* Size Selector */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#787C87]">
-              Choose Size: <span className="text-[#141416]">{size || "Select"}</span>
+            <p className="text-xs font-bold uppercase tracking-wider text-fc-text-dim">
+              Choose Size: <span className="text-fc-text">{size || "Select"}</span>
             </p>
             {onOpenSizeGuide && (
               <button
@@ -247,7 +247,7 @@ export default function BuyNowSizeModal({
                   dialogRef.current?.close();
                   onOpenSizeGuide();
                 }}
-                className="text-xs font-bold text-[#C59B27] hover:underline cursor-pointer"
+                className="text-xs font-bold text-fc-accent hover:underline cursor-pointer"
               >
                 📏 Size Chart
               </button>
@@ -270,8 +270,8 @@ export default function BuyNowSizeModal({
                   }}
                   className={`min-w-12 rounded-xl border px-4 py-2.5 text-xs font-bold transition-all disabled:opacity-35 disabled:line-through cursor-pointer ${
                     isSelected
-                      ? "border-[#141416] bg-[#141416] text-white shadow-sm ring-2 ring-[#C59B27]/40"
-                      : "border-[#E7DFD5] bg-[#FAF8F5] text-[#141416] hover:border-[#C59B27]"
+                      ? "border-fc-primary bg-fc-primary text-white shadow-sm ring-2 ring-fc-accent/40"
+                      : "border-fc-border bg-fc-bg text-fc-text hover:border-fc-accent"
                   }`}
                 >
                   {v.size}
@@ -294,15 +294,15 @@ export default function BuyNowSizeModal({
         </div>
 
         {/* Quantity Selector */}
-        <div className="flex items-center justify-between rounded-2xl border border-[#E7DFD5] bg-[#FAF8F5] px-4 py-3">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#787C87]">
+        <div className="flex items-center justify-between rounded-2xl border border-fc-border bg-fc-bg px-4 py-3">
+          <span className="text-xs font-bold uppercase tracking-wider text-fc-text-dim">
             Quantity
           </span>
-          <div className="flex items-center border border-[#E7DFD5] rounded-xl overflow-hidden bg-white">
+          <div className="flex items-center border border-fc-border rounded-xl overflow-hidden bg-white">
             <button
               type="button"
               onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-              className="px-3.5 py-1.5 text-sm font-bold hover:bg-[#FAF8F5] cursor-pointer"
+              className="px-3.5 py-1.5 text-sm font-bold hover:bg-fc-bg cursor-pointer"
             >
               −
             </button>
@@ -312,7 +312,7 @@ export default function BuyNowSizeModal({
               onClick={() =>
                 setQuantity((q) => Math.min(selectedVariant?.stockQuantity || 1, q + 1))
               }
-              className="px-3.5 py-1.5 text-sm font-bold hover:bg-[#FAF8F5] cursor-pointer"
+              className="px-3.5 py-1.5 text-sm font-bold hover:bg-fc-bg cursor-pointer"
             >
               +
             </button>
@@ -325,7 +325,7 @@ export default function BuyNowSizeModal({
             type="button"
             disabled={!selectedVariant || selectedVariant.stockQuantity <= 0 || loading}
             onClick={handleContinue}
-            className="w-full py-3.5 rounded-full font-bold text-xs uppercase tracking-wider bg-[#141416] hover:bg-[#C59B27] text-white shadow-lg transition-all disabled:opacity-40 cursor-pointer flex items-center justify-center gap-2"
+            className="w-full py-3.5 rounded-full font-bold text-xs uppercase tracking-wider bg-fc-primary hover:bg-fc-accent text-white shadow-lg transition-all disabled:opacity-40 cursor-pointer flex items-center justify-center gap-2"
           >
             {loading ? (
               <>
@@ -336,7 +336,7 @@ export default function BuyNowSizeModal({
               <span>{confirmLabel}</span>
             )}
           </button>
-          <p className="text-center text-[10px] text-[#787C87]">
+          <p className="text-center text-[10px] text-fc-text-dim">
             Next: Choose or add your delivery address before payment
           </p>
         </div>

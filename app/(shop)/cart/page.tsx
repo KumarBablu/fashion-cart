@@ -134,21 +134,21 @@ export default function CartPage() {
           style={{ backgroundColor: "var(--fc-surface)", borderColor: "var(--fc-border)" }}
         >
           {/* Luxury Icon with Gold Halo */}
-          <div className="relative w-20 h-20 rounded-3xl bg-gradient-to-tr from-[#141416] via-[#2A2B30] to-[#141416] border border-[#C59B27]/50 flex items-center justify-center mx-auto shadow-xl">
+          <div className="relative w-20 h-20 rounded-3xl bg-gradient-to-tr from-fc-primary via-[#2A2B30] to-fc-primary border border-fc-accent/50 flex items-center justify-center mx-auto shadow-xl">
             <span className="text-3xl">🔒</span>
-            <span className="absolute -top-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-[#C59B27] text-white text-xs font-bold shadow-sm">
+            <span className="absolute -top-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-fc-accent text-white text-xs font-bold shadow-sm">
               ✦
             </span>
           </div>
 
           <div className="space-y-2">
-            <span className="inline-block px-3 py-1 rounded-full bg-[#FBF4E2] border border-[#C59B27]/40 text-[10px] font-extrabold uppercase tracking-widest text-[#8E6C0C]">
+            <span className="inline-block px-3 py-1 rounded-full bg-fc-badge-bg border border-fc-accent/40 text-[10px] font-extrabold uppercase tracking-widest text-fc-badge-fg">
               Atelier Member Access
             </span>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#141416]">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-fc-text">
               Sign In to View Your Cart
             </h1>
-            <p className="text-xs text-[#787C87] max-w-sm mx-auto leading-relaxed">
+            <p className="text-xs text-fc-text-dim max-w-sm mx-auto leading-relaxed">
               Please sign in to access your saved items, bespoke apparel, fine jewellery, and VIP member checkout.
             </p>
           </div>
@@ -157,7 +157,7 @@ export default function CartPage() {
             <Link
               href={`/login?next=${encodeURIComponent(nextUrl)}`}
               className={`w-full py-3.5 rounded-full font-bold text-xs uppercase tracking-wider text-center block text-white transition-all shadow-lg active:scale-95 cursor-pointer luxury-card-hover ${
-                store === "jewellery" ? "gold-jewellery-btn" : "bg-[#141416] hover:bg-[#25262B]"
+                store === "jewellery" ? "gold-jewellery-btn" : "bg-fc-primary hover:bg-fc-primary-hover"
               }`}
               style={{
                 border: "1px solid rgba(197, 155, 39, 0.4)",
@@ -167,26 +167,26 @@ export default function CartPage() {
             </Link>
             <Link
               href="/register"
-              className="w-full py-2.5 rounded-full font-bold text-xs uppercase tracking-wider text-center block border border-[#E7DFD5] bg-white text-[#141416] hover:bg-[#FAF8F5] transition-all shadow-xs active:scale-95 cursor-pointer"
+              className="w-full py-2.5 rounded-full font-bold text-xs uppercase tracking-wider text-center block border border-fc-border bg-white text-fc-text hover:bg-fc-bg transition-all shadow-xs active:scale-95 cursor-pointer"
             >
               Create New Account
             </Link>
           </div>
 
-          <div className="pt-4 border-t border-[#E7DFD5] text-left space-y-2 text-[11px] text-[#4B4E56] max-w-xs mx-auto">
-            <p className="font-bold uppercase text-[10px] tracking-wider text-center mb-2 text-[#C59B27]">
+          <div className="pt-4 border-t border-fc-border text-left space-y-2 text-[11px] text-fc-text-muted max-w-xs mx-auto">
+            <p className="font-bold uppercase text-[10px] tracking-wider text-center mb-2 text-fc-accent">
               ✦ Member Privileges
             </p>
             <div className="flex items-center gap-2">
-              <span className="text-[#C59B27] font-bold">✓</span>
+              <span className="text-fc-accent font-bold">✓</span>
               <span>Persistent cart synced across all your devices</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-[#C59B27] font-bold">✓</span>
+              <span className="text-fc-accent font-bold">✓</span>
               <span>Instant 1-click VIP coupon codes & discounts</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-[#C59B27] font-bold">✓</span>
+              <span className="text-fc-accent font-bold">✓</span>
               <span>Real-time courier tracking & concierge updates</span>
             </div>
           </div>
@@ -213,7 +213,7 @@ export default function CartPage() {
           <Link
             href={store === "jewellery" ? "/jewellery" : "/garments"}
             className={`inline-block rounded-full px-8 py-3 text-xs font-bold uppercase tracking-wider text-white shadow-md transition-all active:scale-95 ${
-              store === "jewellery" ? "gold-jewellery-btn" : "bg-[#141416] hover:bg-[#25262B]"
+              store === "jewellery" ? "gold-jewellery-btn" : "bg-fc-primary hover:bg-fc-primary-hover"
             }`}
           >
             {store === "jewellery" ? "Explore Fine Jewellery →" : "Explore Garments →"}
@@ -233,7 +233,7 @@ export default function CartPage() {
         ]}
       />
 
-      <div className="flex items-center justify-between pb-4 border-b border-[#E8E3D8]">
+      <div className="flex items-center justify-between pb-4 border-b border-fc-border">
         <div className="flex items-center gap-3">
           <div className="relative h-9 w-9 overflow-hidden">
             <Image
@@ -246,21 +246,21 @@ export default function CartPage() {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#141416]">
+              <h1 className="font-display text-2xl sm:text-3xl font-bold text-fc-text">
                 {store === "jewellery" ? "Jewellery Shopping Bag" : "Shopping Bag"}
               </h1>
               {store === "jewellery" && (
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-[#D4AF37]/15 text-[#8E6C0C] border border-[#D4AF37]/30">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-[#D4AF37]/15 text-fc-badge-fg border border-[#D4AF37]/30">
                   👑 Fine Jewels
                 </span>
               )}
             </div>
-            <p className="text-xs text-[#787C87] mt-0.5">{items.reduce((s, i) => s + i.quantity, 0)} items in your shopping bag</p>
+            <p className="text-xs text-fc-text-dim mt-0.5">{items.reduce((s, i) => s + i.quantity, 0)} items in your shopping bag</p>
           </div>
         </div>
         <Link
           href={store === "jewellery" ? "/jewellery" : "/garments"}
-          className="text-xs font-bold text-[#141416] hover:text-[#C59B27] hover:underline"
+          className="text-xs font-bold text-fc-text hover:text-fc-accent hover:underline"
         >
           ← Continue Shopping
         </Link>
@@ -431,7 +431,7 @@ export default function CartPage() {
             <Link
               href={`/checkout${store === "jewellery" ? "?store=jewellery" : ""}`}
               className={`block w-full py-4 rounded-full font-bold text-center text-xs uppercase tracking-wider text-white shadow-xl transition-all hover:brightness-105 active:scale-95 cursor-pointer luxury-card-hover ${
-                store === "jewellery" ? "gold-jewellery-btn" : "bg-[#141416] hover:bg-[#25262B]"
+                store === "jewellery" ? "gold-jewellery-btn" : "bg-fc-primary hover:bg-fc-primary-hover"
               }`}
               style={{
                 border: "1px solid rgba(197, 155, 39, 0.4)",

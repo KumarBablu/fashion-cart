@@ -19,7 +19,7 @@ export default function WhatsAppConciergeButton({
   productSku,
   orderNumber,
   customMessage,
-  className = "px-5 py-3 rounded-full text-xs font-bold border border-[#25D366] bg-[#25D366]/10 text-[#141416] hover:bg-[#25D366] hover:text-white transition-all flex items-center gap-2 cursor-pointer shadow-xs",
+  className = "px-5 py-3 rounded-full text-xs font-bold border border-[#25D366] bg-[#25D366]/10 text-fc-text hover:bg-[#25D366] hover:text-white transition-all flex items-center gap-2 cursor-pointer shadow-xs",
   children,
 }: Props) {
   const [user, setUser] = useState<{ name?: string; email?: string; phone?: string } | null>(null);

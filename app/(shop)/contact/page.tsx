@@ -91,7 +91,7 @@ export default function ContactPage() {
                 <div>
                   <p className="font-bold">WhatsApp Concierge Desk</p>
                   <WhatsAppConciergeButton
-                    className="text-[#C59B27] font-bold hover:underline bg-transparent border-none p-0 cursor-pointer text-xs text-left"
+                    className="text-fc-accent font-bold hover:underline bg-transparent border-none p-0 cursor-pointer text-xs text-left"
                     customMessage="Hi Fashion Cart Concierge, I have an inquiry and would like personal assistance."
                   >
                     +91 97710 39201 ↗
@@ -153,7 +153,7 @@ export default function ContactPage() {
               You can track live dispatch timelines, courier AWB numbers, and download official tax invoices directly in your account.
             </p>
             <div className="pt-1">
-              <Link href="/account" className="text-xs font-bold text-[#C59B27] hover:underline">
+              <Link href="/account" className="text-xs font-bold text-fc-accent hover:underline">
                 Go to Order Tracking →
               </Link>
             </div>

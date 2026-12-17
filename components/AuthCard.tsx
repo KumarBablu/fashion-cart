@@ -27,22 +27,22 @@ export default function AuthCard({
               />
             </div>
             <div className="flex flex-col items-center">
-              <span className="font-display font-black text-xl tracking-tight text-[#141416]">
+              <span className="font-display font-black text-xl tracking-tight text-fc-text">
                 Fashion CART
               </span>
-              <span className="text-[9px] uppercase tracking-[0.24em] font-bold text-[#C59B27] mt-0.5">
+              <span className="text-[9px] uppercase tracking-[0.24em] font-bold text-fc-accent mt-0.5">
                 Premium Outlet
               </span>
             </div>
           </Link>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#141416]">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-fc-text">
             {title}
           </h1>
-          {subtitle && <p className="text-xs text-[#787C87] max-w-xs mx-auto leading-relaxed">{subtitle}</p>}
+          {subtitle && <p className="text-xs text-fc-text-dim max-w-xs mx-auto leading-relaxed">{subtitle}</p>}
         </div>
 
         {/* Card Container */}
-        <div className="rounded-2xl border border-[#E7DFD5] bg-white p-6 sm:p-8 shadow-md">
+        <div className="rounded-2xl border border-fc-border bg-white p-6 sm:p-8 shadow-md">
           {children}
         </div>
       </div>

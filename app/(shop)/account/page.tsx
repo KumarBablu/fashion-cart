@@ -72,13 +72,13 @@ export default async function OrdersPage() {
         <div className="flex items-center justify-center gap-3 pt-2">
           <Link
             href="/garments"
-            className="inline-block px-6 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider text-white shadow-md bg-[#141416] hover:bg-[#25262B] transition-colors"
+            className="inline-block px-6 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider text-white shadow-md bg-fc-primary hover:bg-fc-primary-hover transition-colors"
           >
             Explore Garments →
           </Link>
           <Link
             href="/jewellery"
-            className="inline-block px-6 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider text-white shadow-md bg-[#C59B27] hover:bg-[#D4AF37] transition-colors"
+            className="inline-block px-6 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider text-white shadow-md bg-fc-accent hover:bg-[#D4AF37] transition-colors"
           >
             Explore Jewellery →
           </Link>
@@ -147,7 +147,7 @@ export default async function OrdersPage() {
                     {!isPaid && order.status === "PENDING_PAYMENT" && (
                       <Link
                         href={`/checkout/${order.id}/payment${isJewelleryOrder ? "?store=jewellery" : ""}`}
-                        className="px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider bg-[#C59B27] text-white hover:bg-[#B0881E] transition-all shadow-xs"
+                        className="px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider bg-fc-accent text-white hover:bg-fc-accent-hover transition-all shadow-xs"
                       >
                         Pay Now 💳
                       </Link>

@@ -51,7 +51,7 @@ export default function WhatsAppFloatingWidget() {
     <div className="fixed bottom-3 right-3 sm:bottom-4 sm:right-4 z-40 flex items-center gap-2 group animate-in fade-in duration-300">
       {/* Interactive Tooltip */}
       <div
-        className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#141416]/90 backdrop-blur-md text-white text-[11px] font-semibold shadow-md border border-white/10 transition-all duration-200 pointer-events-none ${
+        className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-fc-primary/90 backdrop-blur-md text-white text-[11px] font-semibold shadow-md border border-white/10 transition-all duration-200 pointer-events-none ${
           showTooltip ? "opacity-100 translate-x-0" : "opacity-0 translate-x-2"
         }`}
       >

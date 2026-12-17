@@ -86,11 +86,11 @@ export default function WishlistPage() {
   if (items.length === 0) {
     return (
       <div className="rounded-3xl border p-10 sm:p-14 text-center space-y-5" style={{ backgroundColor: "var(--fc-surface)", borderColor: "var(--fc-border)" }}>
-        <div className="w-20 h-20 rounded-3xl bg-[#FAF8F5] border border-[#E7DFD5] flex items-center justify-center text-4xl mx-auto shadow-sm">
+        <div className="w-20 h-20 rounded-3xl bg-fc-bg border border-fc-border flex items-center justify-center text-4xl mx-auto shadow-sm">
           ❤️
         </div>
         <div className="space-y-2">
-          <h2 className="font-display text-2xl font-bold text-[#141416]">Your Wishlist is Empty</h2>
+          <h2 className="font-display text-2xl font-bold text-fc-text">Your Wishlist is Empty</h2>
           <p className="text-xs text-dim max-w-sm mx-auto leading-relaxed">
             Save bespoke garments, luxury sarees, and 24K fine jewellery you love for later.
           </p>
@@ -98,7 +98,7 @@ export default function WishlistPage() {
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <Link
             href="/garments"
-            className="px-6 py-3 rounded-full text-xs font-bold uppercase tracking-wider text-white shadow-md bg-[#141416] hover:bg-[#25262B] transition-all active:scale-95 cursor-pointer"
+            className="px-6 py-3 rounded-full text-xs font-bold uppercase tracking-wider text-white shadow-md bg-fc-primary hover:bg-fc-primary-hover transition-all active:scale-95 cursor-pointer"
           >
             Explore Garments →
           </Link>
@@ -117,7 +117,7 @@ export default function WishlistPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-2xl font-bold text-[#141416]">My Wishlist</h2>
+          <h2 className="font-display text-2xl font-bold text-fc-text">My Wishlist</h2>
           <p className="text-xs text-dim mt-0.5">
             {items.length} saved {items.length === 1 ? "item" : "items"} across your boutique collections
           </p>
@@ -129,7 +129,7 @@ export default function WishlistPage() {
             onClick={() => setActiveTab("all")}
             className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
               activeTab === "all"
-                ? "bg-white dark:bg-[#1C1D22] text-[#141416] dark:text-white shadow-xs"
+                ? "bg-white dark:bg-[#1C1D22] text-fc-text dark:text-white shadow-xs"
                 : "text-dim hover:text-foreground"
             }`}
           >
@@ -149,7 +149,7 @@ export default function WishlistPage() {
             onClick={() => setActiveTab("jewellery")}
             className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
               activeTab === "jewellery"
-                ? "bg-[#C59B27] text-white shadow-xs"
+                ? "bg-fc-accent text-white shadow-xs"
                 : "text-dim hover:text-foreground"
             }`}
           >
@@ -170,7 +170,7 @@ export default function WishlistPage() {
             <div
               key={item.id}
               className={`rounded-2xl border p-3 flex flex-col justify-between transition-all duration-300 card-theme ${
-                isJewellery ? "border-[#C59B27]/30 hover:border-[#C59B27]/60" : ""
+                isJewellery ? "border-fc-accent/30 hover:border-fc-accent/60" : ""
               }`}
               style={{ backgroundColor: "var(--fc-surface)", borderColor: isJewellery ? undefined : "var(--fc-border)" }}
             >
@@ -191,11 +191,11 @@ export default function WishlistPage() {
                   {/* Store Badge Overlay */}
                   <div className="absolute top-2 left-2 z-10">
                     {isJewellery ? (
-                      <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-[#141416]/90 text-[#E5C158] border border-[#C59B27]/50 shadow-sm backdrop-blur-xs flex items-center gap-1">
+                      <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-fc-primary/90 text-[#E5C158] border border-fc-accent/50 shadow-sm backdrop-blur-xs flex items-center gap-1">
                         <span>👑</span> Jewellery
                       </span>
                     ) : (
-                      <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-[#141416]/90 text-white border border-white/20 shadow-sm backdrop-blur-xs flex items-center gap-1">
+                      <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-fc-primary/90 text-white border border-white/20 shadow-sm backdrop-blur-xs flex items-center gap-1">
                         <span>👗</span> Garments
                       </span>
                     )}
@@ -212,7 +212,7 @@ export default function WishlistPage() {
 
                 <div className="mt-3 space-y-1">
                   {item.product.brand && (
-                    <p className={`text-[10px] font-bold uppercase tracking-widest ${isJewellery ? "text-[#C59B27]" : "text-primary"}`}>
+                    <p className={`text-[10px] font-bold uppercase tracking-widest ${isJewellery ? "text-fc-accent" : "text-primary"}`}>
                       {item.product.brand}
                     </p>
                   )}
@@ -223,7 +223,7 @@ export default function WishlistPage() {
                     {item.product.name}
                   </Link>
                   {firstVariant && (
-                    <p className="font-bold text-sm text-[#141416] dark:text-white">
+                    <p className="font-bold text-sm text-fc-text dark:text-white">
                       {formatINR(firstVariant.price)}
                     </p>
                   )}
@@ -236,7 +236,7 @@ export default function WishlistPage() {
                     disabled={movingId === item.id}
                     onClick={() => addToCart(firstVariant.id, item.id, item.store)}
                     className={`w-full py-2 rounded-xl text-xs font-bold uppercase tracking-wider text-white shadow-xs hover:brightness-105 transition-all disabled:opacity-50 active:scale-95 cursor-pointer ${
-                      isJewellery ? "gold-jewellery-btn" : "bg-[#141416] hover:bg-[#25262B]"
+                      isJewellery ? "gold-jewellery-btn" : "bg-fc-primary hover:bg-fc-primary-hover"
                     }`}
                   >
                     {movingId === item.id ? (

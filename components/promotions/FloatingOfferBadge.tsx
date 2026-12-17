@@ -21,11 +21,11 @@ type Promotion = {
 
 const THEME_STYLES: Record<string, { bg: string; text: string; badgeBg: string; border: string; btnBg: string }> = {
   FESTIVE_GOLD: {
-    bg: "bg-[#141416]",
-    text: "text-[#FAF8F5]",
-    badgeBg: "bg-[#FBF4E2] text-[#8E6C0C]",
-    border: "border-[#C59B27]/40",
-    btnBg: "bg-[#C59B27] text-white hover:bg-[#B0881E]",
+    bg: "bg-fc-primary",
+    text: "text-white",
+    badgeBg: "bg-fc-badge-bg text-fc-badge-fg",
+    border: "border-fc-accent/40",
+    btnBg: "bg-fc-accent text-fc-accent-fg hover:bg-fc-accent-hover",
   },
   ROYAL_RUBY: {
     bg: "bg-[#4A0E17]",
@@ -192,7 +192,7 @@ export default function FloatingOfferBadge() {
               <button
                 type="button"
                 onClick={(e) => handleCopy(e, currentPromo.discountCode!)}
-                className="px-2 py-0.5 rounded-md font-mono text-[10px] font-bold uppercase bg-white text-[#141416] tracking-wider cursor-pointer"
+                className="px-2 py-0.5 rounded-md font-mono text-[10px] font-bold uppercase bg-white text-fc-primary tracking-wider cursor-pointer"
                 title="Copy Coupon"
               >
                 🎟️ {currentPromo.discountCode}
@@ -201,7 +201,7 @@ export default function FloatingOfferBadge() {
 
             <Link
               href={currentPromo.ctaUrl || "/shop"}
-              className="text-[11px] font-bold text-[#C59B27] hover:underline inline-flex items-center gap-0.5"
+              className="text-[11px] font-bold text-fc-highlight hover:underline inline-flex items-center gap-0.5"
             >
               <span>{currentPromo.ctaText || "Claim"}</span>
               <span>→</span>

@@ -116,7 +116,7 @@ export default function CancellationTracking({
               <p className="text-[10px] font-black uppercase tracking-wider text-rose-700 dark:text-rose-400">
                 Order Cancelled
               </p>
-              <h3 className="font-display text-base font-bold text-[#141416] dark:text-white">
+              <h3 className="font-display text-base font-bold text-fc-text dark:text-white">
                 Cancellation &amp; Refund Progress Desk
               </h3>
             </div>
@@ -216,7 +216,7 @@ export default function CancellationTracking({
                 {/* Content */}
                 <div className="space-y-0.5 min-w-0 flex-1">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className={`text-xs sm:text-sm font-bold ${step.isDone ? "text-emerald-700 dark:text-emerald-400" : "text-[#141416] dark:text-white"}`}>
+                    <p className={`text-xs sm:text-sm font-bold ${step.isDone ? "text-emerald-700 dark:text-emerald-400" : "text-fc-text dark:text-white"}`}>
                       {step.title}
                     </p>
                     <span className="text-[10px] text-dim font-mono">{step.time}</span>
@@ -230,11 +230,11 @@ export default function CancellationTracking({
       </div>
 
       {/* Customer Concierge Support Help */}
-      <div className="p-4 rounded-2xl border flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#FAF8F5] dark:bg-neutral-900/50" style={{ borderColor: "var(--fc-border)" }}>
+      <div className="p-4 rounded-2xl border flex flex-col sm:flex-row items-center justify-between gap-3 bg-fc-bg dark:bg-neutral-900/50" style={{ borderColor: "var(--fc-border)" }}>
         <div className="flex items-center gap-3">
           <span className="text-xl">💬</span>
           <div className="text-left text-xs">
-            <p className="font-bold text-[#141416] dark:text-white">Need assistance with your cancellation?</p>
+            <p className="font-bold text-fc-text dark:text-white">Need assistance with your cancellation?</p>
             <p className="text-dim text-[11px]">Our boutique concierge is ready to assist you via WhatsApp or Email.</p>
           </div>
         </div>

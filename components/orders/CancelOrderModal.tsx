@@ -73,19 +73,19 @@ export default function CancelOrderModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="w-full max-w-lg rounded-3xl border border-[#E7DFD5] bg-white dark:bg-neutral-900 shadow-2xl p-6 sm:p-7 space-y-5 animate-in zoom-in-95 duration-200">
+      <div className="w-full max-w-lg rounded-3xl border border-fc-border bg-white dark:bg-neutral-900 shadow-2xl p-6 sm:p-7 space-y-5 animate-in zoom-in-95 duration-200">
         
         {/* Header */}
-        <div className="flex items-start justify-between border-b border-[#E7DFD5] dark:border-neutral-800 pb-4">
+        <div className="flex items-start justify-between border-b border-fc-border dark:border-neutral-800 pb-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 flex items-center justify-center text-xl shrink-0">
               ✕
             </div>
             <div>
-              <h2 className="font-display text-lg font-bold text-[#141416] dark:text-white">
+              <h2 className="font-display text-lg font-bold text-fc-text dark:text-white">
                 Cancel Order #{orderNumber}
               </h2>
-              <p className="text-xs text-[#787C87]">
+              <p className="text-xs text-fc-text-dim">
                 Total Amount: <strong className="text-primary font-mono">{formatINR(total)}</strong>
               </p>
             </div>
@@ -93,18 +93,18 @@ export default function CancelOrderModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-800 text-[#787C87] text-sm cursor-pointer"
+            className="p-1.5 rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-800 text-fc-text-dim text-sm cursor-pointer"
           >
             ✕
           </button>
         </div>
 
         {/* Informative Notice Banner */}
-        <div className="p-3.5 rounded-2xl bg-[#FAF8F5] dark:bg-neutral-800/80 border border-[#E7DFD5] dark:border-neutral-700 text-xs space-y-1.5">
-          <p className="font-bold text-[#141416] dark:text-white flex items-center gap-1.5">
+        <div className="p-3.5 rounded-2xl bg-fc-bg dark:bg-neutral-800/80 border border-fc-border dark:border-neutral-700 text-xs space-y-1.5">
+          <p className="font-bold text-fc-text dark:text-white flex items-center gap-1.5">
             <span>🛡️</span> Refund &amp; Cancellation Terms
           </p>
-          <p className="text-[#5A5E69] dark:text-neutral-300 text-[11px] leading-relaxed">
+          <p className="text-fc-text-muted dark:text-neutral-300 text-[11px] leading-relaxed">
             {isPrepaid ? (
               <>
                 A full refund of <strong>{formatINR(total)}</strong> will be automatically initiated to your <strong>original payment source (UPI / Card)</strong> upon cancellation.
@@ -123,13 +123,13 @@ export default function CancelOrderModal({
 
         {/* Reason Selector */}
         <div className="space-y-2 text-left">
-          <label className="block text-xs font-bold text-[#141416] dark:text-white uppercase tracking-wider">
+          <label className="block text-xs font-bold text-fc-text dark:text-white uppercase tracking-wider">
             Reason for Cancellation <span className="text-rose-500">*</span>
           </label>
           <select
             value={selectedReason}
             onChange={(e) => setSelectedReason(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-[#D9D0C5] dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs font-semibold text-[#141416] dark:text-white outline-none focus:border-primary cursor-pointer"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-fc-border dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs font-semibold text-fc-text dark:text-white outline-none focus:border-primary cursor-pointer"
           >
             {CANCEL_REASONS.map((r) => (
               <option key={r} value={r}>
@@ -141,7 +141,7 @@ export default function CancelOrderModal({
 
         {/* Additional Optional Feedback */}
         <div className="space-y-1.5 text-left">
-          <label className="block text-[11px] font-bold text-[#787C87] uppercase tracking-wider">
+          <label className="block text-[11px] font-bold text-fc-text-dim uppercase tracking-wider">
             Additional Comments (Optional)
           </label>
           <textarea
@@ -149,7 +149,7 @@ export default function CancelOrderModal({
             value={additionalNotes}
             onChange={(e) => setAdditionalNotes(e.target.value)}
             placeholder="Let us know how we can improve your shopping experience…"
-            className="w-full px-3.5 py-2 rounded-xl border border-[#D9D0C5] dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs text-[#141416] dark:text-white outline-none focus:border-primary"
+            className="w-full px-3.5 py-2 rounded-xl border border-fc-border dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs text-fc-text dark:text-white outline-none focus:border-primary"
           />
         </div>
 
@@ -165,7 +165,7 @@ export default function CancelOrderModal({
             type="button"
             disabled={loading}
             onClick={onClose}
-            className="px-4 py-2 rounded-full border border-[#D9D0C5] dark:border-neutral-700 text-xs font-bold text-[#787C87] hover:text-[#141416] hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
+            className="px-4 py-2 rounded-full border border-fc-border dark:border-neutral-700 text-xs font-bold text-fc-text-dim hover:text-fc-text hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
           >
             Keep Order
           </button>

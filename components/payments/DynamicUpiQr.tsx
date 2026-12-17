@@ -144,16 +144,16 @@ export default function DynamicUpiQr({
       {/* 1. Custom Luxury Payment Method Dropdown & Quick Selector Pills */}
       <div className="space-y-2.5 text-left" ref={dropdownRef}>
         <div className="flex items-center justify-between">
-          <span className="block text-[11px] font-black uppercase tracking-wider text-[#141416] dark:text-white">
+          <span className="block text-[11px] font-black uppercase tracking-wider text-fc-text dark:text-white">
             Choose Payment Mode
           </span>
-          <span className="text-[10px] text-[#787C87]">
-            Active: <strong className="text-[#C59B27] font-bold">{activeMethodObj.label}</strong>
+          <span className="text-[10px] text-fc-text-dim">
+            Active: <strong className="text-fc-accent font-bold">{activeMethodObj.label}</strong>
           </span>
         </div>
 
         {/* Horizontal Quick Switcher Pills for Instant 1-Click Access */}
-        <div className="grid grid-cols-3 gap-2 p-1 rounded-2xl bg-white dark:bg-neutral-800 border border-[#E7DFD5] shadow-xs">
+        <div className="grid grid-cols-3 gap-2 p-1 rounded-2xl bg-white dark:bg-neutral-800 border border-fc-border shadow-xs">
           {PAYMENT_METHODS.map((method) => {
             const isSelected = method.id === selectedMethod;
             return (
@@ -166,12 +166,12 @@ export default function DynamicUpiQr({
                 }}
                 className={`py-2 px-2 rounded-xl text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5 ${
                   isSelected
-                    ? "bg-[#141416] text-[#C59B27] shadow-sm ring-1 ring-[#C59B27]/40"
-                    : "hover:bg-[#FAF8F5] dark:hover:bg-neutral-700 text-[#141416] dark:text-white"
+                    ? "bg-fc-primary text-fc-accent shadow-sm ring-1 ring-fc-accent/40"
+                    : "hover:bg-fc-bg dark:hover:bg-neutral-700 text-fc-text dark:text-white"
                 }`}
               >
                 <span className="text-base">{method.icon}</span>
-                <span className={`text-[11px] font-bold truncate max-w-full ${isSelected ? "text-[#C59B27]" : ""}`}>
+                <span className={`text-[11px] font-bold truncate max-w-full ${isSelected ? "text-fc-accent" : ""}`}>
                   {method.label}
                 </span>
               </button>
@@ -184,22 +184,22 @@ export default function DynamicUpiQr({
           <button
             type="button"
             onClick={() => setDropdownOpen(!dropdownOpen)}
-            className="w-full flex items-center justify-between p-3 rounded-xl border border-[#D9D0C5] dark:border-neutral-700 bg-white dark:bg-neutral-800 shadow-xs hover:border-[#C59B27] transition-all cursor-pointer text-left"
+            className="w-full flex items-center justify-between p-3 rounded-xl border border-fc-border dark:border-neutral-700 bg-white dark:bg-neutral-800 shadow-xs hover:border-fc-accent transition-all cursor-pointer text-left"
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <span className="text-lg shrink-0">{activeMethodObj.icon}</span>
               <div className="min-w-0">
-                <p className="text-xs font-extrabold text-[#141416] dark:text-white">
+                <p className="text-xs font-extrabold text-fc-text dark:text-white">
                   {activeMethodObj.label}
                 </p>
-                <p className="text-[10px] text-[#787C87] truncate">
+                <p className="text-[10px] text-fc-text-dim truncate">
                   {activeMethodObj.subtitle}
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-1.5 shrink-0">
-              <span className="text-[10px] font-bold text-[#C59B27] bg-[#FAF6EE] dark:bg-neutral-900 px-2 py-0.5 rounded-lg border border-[#E7D6A8]/50">
+              <span className="text-[10px] font-bold text-fc-accent bg-[#FAF6EE] dark:bg-neutral-900 px-2 py-0.5 rounded-lg border border-[#E7D6A8]/50">
                 Switch
               </span>
               <svg
@@ -211,7 +211,7 @@ export default function DynamicUpiQr({
                 strokeWidth="2.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                className={`text-[#787C87] transition-transform duration-200 ${dropdownOpen ? "rotate-180" : ""}`}
+                className={`text-fc-text-dim transition-transform duration-200 ${dropdownOpen ? "rotate-180" : ""}`}
               >
                 <polyline points="6 9 12 15 18 9" />
               </svg>
@@ -233,24 +233,24 @@ export default function DynamicUpiQr({
                     }}
                     className={`w-full flex items-center justify-between p-3 rounded-xl transition-all cursor-pointer text-left ${
                       isSelected
-                        ? "bg-[#141416] text-[#C59B27] shadow-sm"
-                        : "hover:bg-[#FAF8F5] dark:hover:bg-neutral-700/60 text-[#141416] dark:text-white"
+                        ? "bg-fc-primary text-fc-accent shadow-sm"
+                        : "hover:bg-fc-bg dark:hover:bg-neutral-700/60 text-fc-text dark:text-white"
                     }`}
                   >
                     <div className="flex items-center gap-3">
                       <span className="text-lg">{method.icon}</span>
                       <div>
-                        <p className={`text-xs font-bold ${isSelected ? "text-[#C59B27]" : "text-[#141416] dark:text-white"}`}>
+                        <p className={`text-xs font-bold ${isSelected ? "text-fc-accent" : "text-fc-text dark:text-white"}`}>
                           {method.label}
                         </p>
-                        <p className={`text-[10px] ${isSelected ? "text-neutral-300" : "text-[#787C87]"}`}>
+                        <p className={`text-[10px] ${isSelected ? "text-neutral-300" : "text-fc-text-dim"}`}>
                           {method.subtitle}
                         </p>
                       </div>
                     </div>
 
                     {isSelected && (
-                      <span className="text-xs font-black text-[#C59B27]">✓</span>
+                      <span className="text-xs font-black text-fc-accent">✓</span>
                     )}
                   </button>
                 );
@@ -264,13 +264,13 @@ export default function DynamicUpiQr({
 
       {/* --- OPTION 1: SCAN QR CODE --- */}
       {selectedMethod === "QR" && (
-        <div className="p-5 sm:p-6 rounded-3xl border border-[#E7DFD5] bg-white dark:bg-neutral-800 shadow-xs space-y-4 text-center animate-in fade-in zoom-in-95 duration-200">
+        <div className="p-5 sm:p-6 rounded-3xl border border-fc-border bg-white dark:bg-neutral-800 shadow-xs space-y-4 text-center animate-in fade-in zoom-in-95 duration-200">
           <div className="flex items-center justify-between text-left">
             <div>
-              <span className="text-xs font-black uppercase tracking-wider text-[#141416] dark:text-white flex items-center gap-1.5">
+              <span className="text-xs font-black uppercase tracking-wider text-fc-text dark:text-white flex items-center gap-1.5">
                 <span>📲</span> Scan & Authorize via Any UPI App
               </span>
-              <p className="text-[11px] text-[#787C87] mt-0.5">
+              <p className="text-[11px] text-fc-text-dim mt-0.5">
                 Scan with Google Pay, PhonePe, Paytm, BHIM, CRED, or your Mobile Banking App.
               </p>
             </div>
@@ -281,7 +281,7 @@ export default function DynamicUpiQr({
                   type="button"
                   onClick={() => setQrSubTab("DYNAMIC")}
                   className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
-                    qrSubTab === "DYNAMIC" ? "bg-[#141416] text-white" : "text-[#787C87]"
+                    qrSubTab === "DYNAMIC" ? "bg-fc-primary text-white" : "text-fc-text-dim"
                   }`}
                 >
                   Dynamic
@@ -290,7 +290,7 @@ export default function DynamicUpiQr({
                   type="button"
                   onClick={() => setQrSubTab("STATIC")}
                   className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
-                    qrSubTab === "STATIC" ? "bg-[#141416] text-white" : "text-[#787C87]"
+                    qrSubTab === "STATIC" ? "bg-fc-primary text-white" : "text-fc-text-dim"
                   }`}
                 >
                   Store QR
@@ -302,17 +302,17 @@ export default function DynamicUpiQr({
           {/* Framed QR Code */}
           <div className="flex flex-col items-center justify-center pt-1">
             <div className="relative group">
-              <div className="absolute -inset-1 bg-[#C59B27]/20 rounded-[30px] blur-xs" />
+              <div className="absolute -inset-1 bg-fc-accent/20 rounded-[30px] blur-xs" />
               
               <div
                 className="relative w-60 h-60 sm:w-68 sm:h-68 rounded-[28px] border-2 p-4 bg-white shadow-xl flex flex-col items-center justify-center"
-                style={{ borderColor: "#C59B27" }}
+                style={{ borderColor: "var(--fc-accent)" }}
               >
                 {/* Corner Ornaments */}
-                <div className="absolute top-2 left-2 w-3 h-3 border-t-2 border-l-2 border-[#C59B27]" />
-                <div className="absolute top-2 right-2 w-3 h-3 border-t-2 border-r-2 border-[#C59B27]" />
-                <div className="absolute bottom-2 left-2 w-3 h-3 border-b-2 border-l-2 border-[#C59B27]" />
-                <div className="absolute bottom-2 right-2 w-3 h-3 border-b-2 border-r-2 border-[#C59B27]" />
+                <div className="absolute top-2 left-2 w-3 h-3 border-t-2 border-l-2 border-fc-accent" />
+                <div className="absolute top-2 right-2 w-3 h-3 border-t-2 border-r-2 border-fc-accent" />
+                <div className="absolute bottom-2 left-2 w-3 h-3 border-b-2 border-l-2 border-fc-accent" />
+                <div className="absolute bottom-2 right-2 w-3 h-3 border-b-2 border-r-2 border-fc-accent" />
 
                 {qrSubTab === "DYNAMIC" ? (
                   qrDataUrl && !loading ? (
@@ -325,9 +325,9 @@ export default function DynamicUpiQr({
                       />
                     </div>
                   ) : (
-                    <div className="flex flex-col items-center justify-center text-[#787C87] space-y-3">
-                      <div className="w-8 h-8 border-3 border-[#C59B27] border-t-transparent rounded-full animate-spin" />
-                      <span className="text-xs font-bold tracking-wider uppercase text-[#141416]">Encoding Dynamic QR…</span>
+                    <div className="flex flex-col items-center justify-center text-fc-text-dim space-y-3">
+                      <div className="w-8 h-8 border-3 border-fc-accent border-t-transparent rounded-full animate-spin" />
+                      <span className="text-xs font-bold tracking-wider uppercase text-fc-text">Encoding Dynamic QR…</span>
                     </div>
                   )
                 ) : staticQrPath ? (
@@ -347,13 +347,13 @@ export default function DynamicUpiQr({
 
             {qrSubTab === "DYNAMIC" && (
               <div className="mt-3.5 space-y-3 w-full max-w-sm">
-                <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full text-xs font-bold bg-[#FAF6EE] text-[#8E6C0C] border border-[#E7D6A8]">
+                <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full text-xs font-bold bg-[#FAF6EE] text-fc-badge-fg border border-[#E7D6A8]">
                   <span className="relative flex h-2 w-2">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                     <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
                   </span>
                   <span>
-                    Amount locked: <strong className="text-[#141416] font-black">{formatINR(amount)}</strong>
+                    Amount locked: <strong className="text-fc-text font-black">{formatINR(amount)}</strong>
                   </span>
                 </div>
 
@@ -372,13 +372,13 @@ export default function DynamicUpiQr({
                     </p>
                     <div className="flex items-center justify-between p-2 rounded-xl bg-white dark:bg-neutral-900 border border-amber-200 dark:border-neutral-700">
                       <div>
-                        <p className="font-mono text-sm font-black text-[#141416] dark:text-white">9771039201</p>
+                        <p className="font-mono text-sm font-black text-fc-text dark:text-white">9771039201</p>
                         <p className="text-[9px] text-emerald-700 dark:text-emerald-400 font-bold">Bablu Kumar (BHIM UPI)</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => copyText("9771039201", "AMOUNT", "Mobile Number")}
-                        className="px-3 py-1 rounded-lg text-[11px] font-bold bg-[#141416] text-[#C59B27] hover:bg-[#25262B] transition-all shadow-xs cursor-pointer"
+                        className="px-3 py-1 rounded-lg text-[11px] font-bold bg-fc-primary text-fc-accent hover:bg-fc-primary-hover transition-all shadow-xs cursor-pointer"
                       >
                         Copy Number
                       </button>
@@ -393,11 +393,11 @@ export default function DynamicUpiQr({
 
       {/* --- OPTION 2: UPI APPS (WITH INSTANT APP SELECTION & QR CODE ON LAPTOP / MOBILE) --- */}
       {selectedMethod === "APPS" && (
-        <div className="p-4 sm:p-6 rounded-3xl border border-[#E7DFD5] bg-white dark:bg-neutral-800 shadow-xs space-y-5 text-left animate-in fade-in zoom-in-95 duration-200">
+        <div className="p-4 sm:p-6 rounded-3xl border border-fc-border bg-white dark:bg-neutral-800 shadow-xs space-y-5 text-left animate-in fade-in zoom-in-95 duration-200">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5">
               <span className="text-amber-500 text-sm">⚡</span>
-              <span className="text-xs font-black uppercase tracking-wider text-[#141416] dark:text-white">
+              <span className="text-xs font-black uppercase tracking-wider text-fc-text dark:text-white">
                 Select Your UPI App:
               </span>
             </div>
@@ -415,13 +415,13 @@ export default function DynamicUpiQr({
               className={`flex flex-col items-center justify-center p-3 rounded-2xl border transition-all cursor-pointer text-center group ${
                 selectedApp === "Google Pay"
                   ? "border-[#4285F4] bg-[#4285F4]/10 shadow-md ring-2 ring-[#4285F4]/30"
-                  : "border-[#E7DFD5] bg-[#FAF8F5] dark:bg-neutral-900 hover:border-[#4285F4]"
+                  : "border-fc-border bg-fc-bg dark:bg-neutral-900 hover:border-[#4285F4]"
               }`}
             >
               <div className="w-9 h-9 rounded-xl bg-white dark:bg-neutral-800 flex items-center justify-center font-black text-[#4285F4] text-sm shadow-xs mb-1.5 group-hover:scale-105 transition-transform">
                 G
               </div>
-              <p className="text-[11px] font-extrabold text-[#141416] dark:text-white group-hover:text-[#4285F4] transition-colors">Google Pay</p>
+              <p className="text-[11px] font-extrabold text-fc-text dark:text-white group-hover:text-[#4285F4] transition-colors">Google Pay</p>
               <span className="text-[9px] font-bold text-[#4285F4]">
                 {selectedApp === "Google Pay" ? "✓ Showing QR" : "Pay / Show QR →"}
               </span>
@@ -434,13 +434,13 @@ export default function DynamicUpiQr({
               className={`flex flex-col items-center justify-center p-3 rounded-2xl border transition-all cursor-pointer text-center group ${
                 selectedApp === "PhonePe"
                   ? "border-[#5F259F] bg-[#5F259F]/10 shadow-md ring-2 ring-[#5F259F]/30"
-                  : "border-[#E7DFD5] bg-[#FAF8F5] dark:bg-neutral-900 hover:border-[#5F259F]"
+                  : "border-fc-border bg-fc-bg dark:bg-neutral-900 hover:border-[#5F259F]"
               }`}
             >
               <div className="w-9 h-9 rounded-xl bg-[#5F259F] flex items-center justify-center font-black text-white text-sm shadow-xs mb-1.5 group-hover:scale-105 transition-transform">
                 P
               </div>
-              <p className="text-[11px] font-extrabold text-[#141416] dark:text-white group-hover:text-[#5F259F] transition-colors">PhonePe</p>
+              <p className="text-[11px] font-extrabold text-fc-text dark:text-white group-hover:text-[#5F259F] transition-colors">PhonePe</p>
               <span className="text-[9px] font-bold text-[#5F259F]">
                 {selectedApp === "PhonePe" ? "✓ Showing QR" : "Pay / Show QR →"}
               </span>
@@ -453,13 +453,13 @@ export default function DynamicUpiQr({
               className={`flex flex-col items-center justify-center p-3 rounded-2xl border transition-all cursor-pointer text-center group ${
                 selectedApp === "Paytm"
                   ? "border-[#00BAF2] bg-[#00BAF2]/10 shadow-md ring-2 ring-[#00BAF2]/30"
-                  : "border-[#E7DFD5] bg-[#FAF8F5] dark:bg-neutral-900 hover:border-[#00BAF2]"
+                  : "border-fc-border bg-fc-bg dark:bg-neutral-900 hover:border-[#00BAF2]"
               }`}
             >
               <div className="w-9 h-9 rounded-xl bg-[#00BAF2] flex items-center justify-center font-black text-white text-sm shadow-xs mb-1.5 group-hover:scale-105 transition-transform">
                 ₹
               </div>
-              <p className="text-[11px] font-extrabold text-[#141416] dark:text-white group-hover:text-[#00BAF2] transition-colors">Paytm</p>
+              <p className="text-[11px] font-extrabold text-fc-text dark:text-white group-hover:text-[#00BAF2] transition-colors">Paytm</p>
               <span className="text-[9px] font-bold text-[#00BAF2]">
                 {selectedApp === "Paytm" ? "✓ Showing QR" : "Pay / Show QR →"}
               </span>
@@ -471,15 +471,15 @@ export default function DynamicUpiQr({
               onClick={() => handleAppClick("BHIM / CRED")}
               className={`flex flex-col items-center justify-center p-3 rounded-2xl border transition-all cursor-pointer text-center group ${
                 selectedApp === "BHIM / CRED"
-                  ? "border-[#C59B27] bg-[#C59B27]/10 shadow-md ring-2 ring-[#C59B27]/30"
-                  : "border-[#E7DFD5] bg-[#FAF8F5] dark:bg-neutral-900 hover:border-[#C59B27]"
+                  ? "border-fc-accent bg-fc-accent/10 shadow-md ring-2 ring-fc-accent/30"
+                  : "border-fc-border bg-fc-bg dark:bg-neutral-900 hover:border-fc-accent"
               }`}
             >
-              <div className="w-9 h-9 rounded-xl bg-[#141416] flex items-center justify-center font-black text-[#C59B27] text-sm shadow-xs mb-1.5 group-hover:scale-105 transition-transform">
+              <div className="w-9 h-9 rounded-xl bg-fc-primary flex items-center justify-center font-black text-fc-accent text-sm shadow-xs mb-1.5 group-hover:scale-105 transition-transform">
                 ⚡
               </div>
-              <p className="text-[11px] font-extrabold text-[#141416] dark:text-white group-hover:text-[#C59B27] transition-colors">BHIM / CRED</p>
-              <span className="text-[9px] font-bold text-[#C59B27]">
+              <p className="text-[11px] font-extrabold text-fc-text dark:text-white group-hover:text-fc-accent transition-colors">BHIM / CRED</p>
+              <span className="text-[9px] font-bold text-fc-accent">
                 {selectedApp === "BHIM / CRED" ? "✓ Showing QR" : "Pay / Show QR →"}
               </span>
             </button>
@@ -487,12 +487,12 @@ export default function DynamicUpiQr({
 
           {/* Dynamic QR Display - Revealed after clicking an app */}
           {selectedApp && (
-            <div className="p-4 rounded-2xl bg-[#FAF8F5] dark:bg-neutral-900 border border-[#E7DFD5] text-center space-y-3 animate-in fade-in zoom-in-95 duration-200">
+            <div className="p-4 rounded-2xl bg-fc-bg dark:bg-neutral-900 border border-fc-border text-center space-y-3 animate-in fade-in zoom-in-95 duration-200">
               <div className="space-y-0.5">
-                <p className="text-xs font-black text-[#141416] dark:text-white">
+                <p className="text-xs font-black text-fc-text dark:text-white">
                   📲 Pay via {selectedApp}
                 </p>
-                <p className="text-[10px] text-[#787C87]">
+                <p className="text-[10px] text-fc-text-dim">
                   Verified Receiver: <strong className="text-emerald-700 dark:text-emerald-400">{payeeName || "Bablu Kumar"}</strong> ({upiId})
                 </p>
               </div>
@@ -500,7 +500,7 @@ export default function DynamicUpiQr({
               <div className="flex flex-col items-center justify-center">
                 <div
                   className="w-48 h-48 sm:w-56 sm:h-56 rounded-2xl border-2 p-3 bg-white shadow-lg flex flex-col items-center justify-center relative"
-                  style={{ borderColor: "#C59B27" }}
+                  style={{ borderColor: "var(--fc-accent)" }}
                 >
                   {qrDataUrl && !loading ? (
                     <div className="relative w-full h-full">
@@ -512,12 +512,12 @@ export default function DynamicUpiQr({
                       />
                     </div>
                   ) : (
-                    <div className="w-7 h-7 border-2 border-[#C59B27] border-t-transparent rounded-full animate-spin" />
+                    <div className="w-7 h-7 border-2 border-fc-accent border-t-transparent rounded-full animate-spin" />
                   )}
                 </div>
 
                 <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold bg-[#FAF6EE] text-[#8E6C0C] border border-[#E7D6A8]">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold bg-[#FAF6EE] text-fc-badge-fg border border-[#E7D6A8]">
                     <span>Pre-filled &amp; locked: <strong>{formatINR(amount)}</strong></span>
                   </div>
 
@@ -529,7 +529,7 @@ export default function DynamicUpiQr({
                       }
                       onAppLaunched?.();
                     }}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[10px] font-bold bg-[#141416] text-[#C59B27] hover:bg-[#25262B] transition-all shadow-xs cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[10px] font-bold bg-fc-primary text-fc-accent hover:bg-fc-primary-hover transition-all shadow-xs cursor-pointer"
                   >
                     <span>🚀 Open {selectedApp} →</span>
                   </a>
@@ -537,7 +537,7 @@ export default function DynamicUpiQr({
                   <button
                     type="button"
                     onClick={() => copyText("9771039201", "AMOUNT", "Mobile Number")}
-                    className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[10px] font-bold bg-white dark:bg-neutral-800 border border-[#D9D0C5] text-[#141416] dark:text-white hover:border-[#C59B27] transition-all shadow-xs cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[10px] font-bold bg-white dark:bg-neutral-800 border border-fc-border text-fc-text dark:text-white hover:border-fc-accent transition-all shadow-xs cursor-pointer"
                   >
                     <span>📱 Copy Mobile (9771039201)</span>
                   </button>
@@ -545,7 +545,7 @@ export default function DynamicUpiQr({
                   <button
                     type="button"
                     onClick={() => copyText(upiId, "UPI", "UPI ID")}
-                    className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[10px] font-bold bg-white dark:bg-neutral-800 border border-[#D9D0C5] text-[#141416] dark:text-white hover:border-[#C59B27] transition-all shadow-xs cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[10px] font-bold bg-white dark:bg-neutral-800 border border-fc-border text-fc-text dark:text-white hover:border-fc-accent transition-all shadow-xs cursor-pointer"
                   >
                     <span>{copiedUpi ? "✓ Copied" : "📋 Copy UPI ID"}</span>
                   </button>
@@ -558,9 +558,9 @@ export default function DynamicUpiQr({
 
       {/* --- OPTION 3: UPI ID / VPA --- */}
       {selectedMethod === "UPI_ID" && (
-        <div className="p-5 sm:p-6 rounded-3xl border border-[#E7DFD5] bg-white dark:bg-neutral-800 shadow-sm space-y-4 text-left animate-in fade-in zoom-in-95 duration-200">
+        <div className="p-5 sm:p-6 rounded-3xl border border-fc-border bg-white dark:bg-neutral-800 shadow-sm space-y-4 text-left animate-in fade-in zoom-in-95 duration-200">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-black uppercase tracking-wider text-[#141416] dark:text-white">
+            <span className="text-xs font-black uppercase tracking-wider text-fc-text dark:text-white">
               🆔 Pay to Verified Merchant UPI ID
             </span>
             <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
@@ -569,23 +569,23 @@ export default function DynamicUpiQr({
           </div>
 
           {/* Direct Mobile Number Search Option */}
-          <div className="p-4 rounded-2xl bg-[#FAF8F5] dark:bg-neutral-900 border border-[#E7DFD5] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="p-4 rounded-2xl bg-fc-bg dark:bg-neutral-900 border border-fc-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#787C87]">📱 Pay via Mobile Number:</p>
-              <p className="font-mono text-base sm:text-lg font-black text-[#141416] dark:text-white tracking-wide mt-0.5">9771039201</p>
-              <p className="text-[10px] text-[#787C87]">Verified: Bablu Kumar (Linked on BHIM / UPI)</p>
+              <p className="text-[10px] font-extrabold uppercase tracking-wider text-fc-text-dim">📱 Pay via Mobile Number:</p>
+              <p className="font-mono text-base sm:text-lg font-black text-fc-text dark:text-white tracking-wide mt-0.5">9771039201</p>
+              <p className="text-[10px] text-fc-text-dim">Verified: Bablu Kumar (Linked on BHIM / UPI)</p>
             </div>
             <button
               type="button"
               onClick={() => copyText("9771039201", "AMOUNT", "Mobile Number")}
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-[#141416] text-[#C59B27] hover:bg-[#25262B] transition-all cursor-pointer shadow-xs"
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-fc-primary text-fc-accent hover:bg-fc-primary-hover transition-all cursor-pointer shadow-xs"
             >
               Copy Mobile No
             </button>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-[#FAF6EE] border border-[#E7D6A8] space-y-1 text-xs text-[#5A5E69]">
-            <p className="font-bold text-[#141416]">💡 Avoid Bank Limits &amp; Intent Errors:</p>
+          <div className="p-3.5 rounded-2xl bg-[#FAF6EE] border border-[#E7D6A8] space-y-1 text-xs text-fc-text-muted">
+            <p className="font-bold text-fc-text">💡 Avoid Bank Limits &amp; Intent Errors:</p>
             <ol className="list-decimal list-inside space-y-1 text-[11px]">
               <li>Scan the <strong>Amount-Locked QR Code</strong> with your phone app, OR</li>
               <li>Open Google Pay / PhonePe / Paytm ➔ Enter <strong>9771039201</strong> (Bablu Kumar) ➔ Pay <strong>{formatINR(amount)}</strong>.</li>
@@ -597,12 +597,12 @@ export default function DynamicUpiQr({
 
       {/* 3. Merchant UPI ID Quick Bar for Reference */}
       <div
-        className="w-full flex items-center justify-between p-3 rounded-2xl border bg-[#FAF8F5] dark:bg-neutral-900 shadow-2xs"
-        style={{ borderColor: "#E7DFD5" }}
+        className="w-full flex items-center justify-between p-3 rounded-2xl border bg-fc-bg dark:bg-neutral-900 shadow-2xs"
+        style={{ borderColor: "var(--fc-border)" }}
       >
         <div className="text-left pl-1 min-w-0 pr-2">
-          <p className="text-[9px] text-[#787C87] uppercase tracking-wider font-extrabold">Shop UPI ID</p>
-          <p className="font-mono font-black text-xs text-[#141416] dark:text-white truncate tracking-wide">{upiId}</p>
+          <p className="text-[9px] text-fc-text-dim uppercase tracking-wider font-extrabold">Shop UPI ID</p>
+          <p className="font-mono font-black text-xs text-fc-text dark:text-white truncate tracking-wide">{upiId}</p>
         </div>
         
         <div className="flex items-center gap-1.5 shrink-0">
@@ -612,7 +612,7 @@ export default function DynamicUpiQr({
             className={`px-3 py-1.5 rounded-xl text-[11px] font-bold border transition-all cursor-pointer shadow-2xs ${
               copiedAmount
                 ? "bg-emerald-600 border-emerald-600 text-white"
-                : "bg-white dark:bg-neutral-800 border-[#D9D0C5] text-[#141416] dark:text-white hover:border-[#C59B27]"
+                : "bg-white dark:bg-neutral-800 border-fc-border text-fc-text dark:text-white hover:border-fc-accent"
             }`}
             title="Copy Exact Amount"
           >
@@ -625,7 +625,7 @@ export default function DynamicUpiQr({
             className={`px-3.5 py-1.5 rounded-xl text-[11px] font-extrabold uppercase tracking-wider transition-all cursor-pointer shadow-xs ${
               copiedUpi
                 ? "bg-emerald-600 text-white"
-                : "bg-[#141416] text-[#C59B27] hover:bg-[#25262B] hover:text-white"
+                : "bg-fc-primary text-fc-accent hover:bg-fc-primary-hover hover:text-white"
             }`}
             title="Copy UPI ID"
           >

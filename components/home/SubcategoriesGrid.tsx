@@ -170,12 +170,12 @@ export default function SubcategoriesGrid({
     <div className="space-y-6">
       {/* Subcategories Section Header */}
       <ScrollReveal direction="up" distance={20}>
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#E7DFD5] pb-4">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#E5DCF5] pb-4">
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-[#C59B27]">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#7C3AED]">
               ✦ Signature Styles
             </span>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#141416]">
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#1B112B]">
               Explore Subcategories
             </h2>
           </div>
@@ -186,8 +186,8 @@ export default function SubcategoriesGrid({
               onClick={() => setSelectedDeptSlug("ALL")}
               className={`px-4 py-2 rounded-full text-xs font-bold transition-all duration-200 cursor-pointer whitespace-nowrap shadow-2xs ${
                 selectedDeptSlug === "ALL"
-                  ? "bg-[#141416] text-white border border-[#141416]"
-                  : "bg-white text-[#141416] border border-[#E7DFD5] hover:bg-[#FAF8F5]"
+                  ? "bg-[#1E1033] text-white border border-[#1E1033]"
+                  : "bg-white text-[#1B112B] border border-[#E5DCF5] hover:bg-[#FAF7FF] hover:border-[#8B5CF6]"
               }`}
             >
               All Silhouettes
@@ -201,8 +201,8 @@ export default function SubcategoriesGrid({
                   onClick={() => setSelectedDeptSlug(dept.slug)}
                   className={`px-4 py-2 rounded-full text-xs font-bold transition-all duration-200 cursor-pointer whitespace-nowrap shadow-2xs flex items-center gap-1.5 ${
                     isActive
-                      ? "bg-[#141416] text-white border border-[#141416]"
-                      : "bg-white text-[#141416] border border-[#E7DFD5] hover:bg-[#FAF8F5]"
+                      ? "bg-[#1E1033] text-white border border-[#1E1033]"
+                      : "bg-white text-[#1B112B] border border-[#E5DCF5] hover:bg-[#FAF7FF] hover:border-[#8B5CF6]"
                   }`}
                 >
                   <span>{dept.icon}</span>
@@ -223,7 +223,7 @@ export default function SubcategoriesGrid({
               key={sub.id}
               href={`/shop?category=${sub.slug}`}
               prefetch={true}
-              className="group relative rounded-3xl overflow-hidden border border-[#E7DFD5] aspect-[4/5] flex flex-col justify-end p-6 bg-[#141416] shadow-md transition-all duration-500 hover:shadow-2xl hover:-translate-y-2.5 luxury-card-hover cursor-pointer block w-full"
+              className="group relative rounded-3xl overflow-hidden border border-[#E5DCF5] hover:border-[#8B5CF6] aspect-[4/5] flex flex-col justify-end p-6 bg-[#1E1033] shadow-md transition-all duration-500 hover:shadow-2xl hover:-translate-y-2.5 luxury-card-hover cursor-pointer block w-full"
             >
               <Image
                 src={meta.image}
@@ -232,17 +232,17 @@ export default function SubcategoriesGrid({
                 sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
                 className="object-cover transition-transform duration-700 ease-out group-hover:scale-108"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#141416]/95 via-[#141416]/40 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#1E1033]/95 via-[#1E1033]/40 to-transparent" />
 
               <div className="relative z-10 space-y-1">
-                <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white text-[#141416] backdrop-blur-md shadow-xs">
+                <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white text-[#1E1033] backdrop-blur-md shadow-xs">
                   {meta.tag}
                 </span>
-                <h3 className="font-display text-lg sm:text-xl font-bold text-white leading-tight group-hover:text-[#C59B27] transition-colors">
+                <h3 className="font-display text-lg sm:text-xl font-bold text-white leading-tight group-hover:text-[#DDD6FE] transition-colors">
                   {sub.name}
                 </h3>
                 <p className="text-xs text-white/80">{meta.subtitle}</p>
-                <div className="pt-2 flex items-center gap-1 text-xs font-bold text-[#C59B27] group-hover:translate-x-1 transition-transform">
+                <div className="pt-2 flex items-center gap-1 text-xs font-bold text-[#C4B5FD] group-hover:translate-x-1 transition-transform">
                   <span>Shop Collection</span>
                   <span>→</span>
                 </div>

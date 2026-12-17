@@ -248,11 +248,11 @@ export default function QuickViewModal({
 
         {/* Modal Dialog */}
         <div
-          className="relative w-full max-w-3xl rounded-3xl shadow-2xl border overflow-hidden z-10 animate-in zoom-in-95 duration-200 my-auto bg-white text-[#141416] border-[#E7DFD5]"
+          className="relative w-full max-w-3xl rounded-3xl shadow-2xl border overflow-hidden z-10 animate-in zoom-in-95 duration-200 my-auto bg-white text-fc-text border-fc-border"
         >
           <button
             onClick={onClose}
-            className="absolute right-4 top-4 z-20 w-8 h-8 rounded-full bg-black/10 hover:bg-black/20 text-[#141416] flex items-center justify-center text-xs font-bold transition-colors cursor-pointer"
+            className="absolute right-4 top-4 z-20 w-8 h-8 rounded-full bg-black/10 hover:bg-black/20 text-fc-text flex items-center justify-center text-xs font-bold transition-colors cursor-pointer"
             aria-label="Close"
           >
             ✕
@@ -263,7 +263,7 @@ export default function QuickViewModal({
             <div>
               <div
                 onClick={() => setLightboxOpen(true)}
-                className="relative aspect-[3/4] w-full rounded-2xl overflow-hidden bg-[#FAF8F5] border border-[#E7DFD5] group cursor-zoom-in shadow-xs"
+                className="relative aspect-[3/4] w-full rounded-2xl overflow-hidden bg-fc-bg border border-fc-border group cursor-zoom-in shadow-xs"
                 title="Click for full-screen High Definition Detail Preview"
               >
                 {displayImages[activeImage] ? (
@@ -275,13 +275,13 @@ export default function QuickViewModal({
                     className="object-cover"
                   />
                 ) : (
-                  <div className="flex h-full items-center justify-center text-xs text-[#787C87]">
+                  <div className="flex h-full items-center justify-center text-xs text-fc-text-dim">
                     No image
                   </div>
                 )}
                 {/* HD Zoom Badge Indicator */}
                 <div className="absolute bottom-2.5 right-2.5 z-10">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-[#141416]/85 backdrop-blur-md text-white border border-white/20 shadow-md">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-fc-primary/85 backdrop-blur-md text-white border border-white/20 shadow-md">
                     <span>✨</span> Lookbook View
                   </span>
                 </div>
@@ -295,7 +295,7 @@ export default function QuickViewModal({
                       key={img.id || i}
                       onClick={() => setActiveImage(i)}
                       className={`relative h-14 w-12 rounded-xl overflow-hidden border-2 shrink-0 transition-all cursor-pointer ${
-                        i === activeImage ? "border-[#141416] scale-105 shadow-xs" : "border-[#E7DFD5] opacity-60 hover:opacity-100"
+                        i === activeImage ? "border-fc-primary scale-105 shadow-xs" : "border-fc-border opacity-60 hover:opacity-100"
                       }`}
                     >
                       <Image src={img.imageUrl} alt="" fill className="object-cover" />
@@ -309,20 +309,20 @@ export default function QuickViewModal({
             <div className="flex flex-col justify-between space-y-4">
               <div>
                 {product.brand && (
-                  <p className="text-[10px] font-extrabold uppercase tracking-widest text-[#C59B27]">
+                  <p className="text-[10px] font-extrabold uppercase tracking-widest text-fc-accent">
                     {product.brand}
                   </p>
                 )}
-                <h2 className="font-display text-xl font-bold mt-0.5 leading-snug text-[#141416]">{product.name}</h2>
+                <h2 className="font-display text-xl font-bold mt-0.5 leading-snug text-fc-text">{product.name}</h2>
 
                 {/* Price Row */}
                 <div className="mt-2.5 flex items-baseline gap-2.5">
-                  <span className="text-2xl font-black text-[#141416]">{formatINR(price)}</span>
+                  <span className="text-2xl font-black text-fc-text">{formatINR(price)}</span>
                   {compareAt && compareAt > price && (
                     <>
-                      <span className="text-xs text-[#787C87] line-through">{formatINR(compareAt)}</span>
+                      <span className="text-xs text-fc-text-dim line-through">{formatINR(compareAt)}</span>
                       {pct && (
-                        <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#FBF4E2] text-[#8E6C0C] border border-[#C59B27]/40">
+                        <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-fc-badge-bg text-fc-badge-fg border border-fc-accent/40">
                           {pct}% OFF
                         </span>
                       )}
@@ -332,8 +332,8 @@ export default function QuickViewModal({
 
                 {/* Colour Selection with Dynamic Image Switch */}
                 <div className="mt-4">
-                  <p className="text-xs font-bold text-[#787C87] uppercase tracking-wider">
-                    Colour: <span className="font-bold text-[#141416]">{colour}</span>
+                  <p className="text-xs font-bold text-fc-text-dim uppercase tracking-wider">
+                    Colour: <span className="font-bold text-fc-text">{colour}</span>
                   </p>
                   <div className="mt-1.5 flex flex-wrap gap-2">
                     {colours.map((c) => (
@@ -342,11 +342,11 @@ export default function QuickViewModal({
                         onClick={() => handleColourChange(c)}
                         className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                           c === colour
-                            ? "border-[#141416] bg-[#141416] text-white shadow-xs scale-105"
-                            : "border-[#E7DFD5] bg-white text-[#141416] hover:border-[#C59B27]"
+                            ? "border-fc-primary bg-fc-primary text-white shadow-xs scale-105"
+                            : "border-fc-border bg-white text-fc-text hover:border-fc-accent"
                         }`}
                       >
-                        <span className={`w-2 h-2 rounded-full ${c === colour ? "bg-[#C59B27]" : "bg-[#C59B27]/60"}`} />
+                        <span className={`w-2 h-2 rounded-full ${c === colour ? "bg-fc-accent" : "bg-fc-accent/60"}`} />
                         <span>{c}</span>
                       </button>
                     ))}
@@ -355,8 +355,8 @@ export default function QuickViewModal({
 
                 {/* Size Selection */}
                 <div className="mt-3.5">
-                  <p className="text-xs font-bold text-[#787C87] uppercase tracking-wider">
-                    Size: <span className="font-bold text-[#141416]">{size}</span>
+                  <p className="text-xs font-bold text-fc-text-dim uppercase tracking-wider">
+                    Size: <span className="font-bold text-fc-text">{size}</span>
                   </p>
                   <div className="mt-1.5 flex flex-wrap gap-2">
                     {sizesForColour.map((v) => (
@@ -366,8 +366,8 @@ export default function QuickViewModal({
                         onClick={() => setSize(v.size)}
                         className={`px-3.5 py-1.5 rounded-xl border text-xs font-bold disabled:opacity-30 disabled:line-through transition-all cursor-pointer ${
                           v.size === size
-                            ? "border-[#141416] bg-[#141416] text-white shadow-xs scale-105"
-                            : "border-[#E7DFD5] bg-white text-[#141416] hover:border-[#C59B27]"
+                            ? "border-fc-primary bg-fc-primary text-white shadow-xs scale-105"
+                            : "border-fc-border bg-white text-fc-text hover:border-fc-accent"
                         }`}
                       >
                         {v.size}
@@ -391,7 +391,7 @@ export default function QuickViewModal({
               </div>
 
               {/* Action Buttons */}
-              <div className="space-y-2 pt-2 border-t border-[#E7DFD5]">
+              <div className="space-y-2 pt-2 border-t border-fc-border">
                 <div className="flex gap-2">
                   {selectedVariant && cartVariantIds.includes(selectedVariant.id) ? (
                     <button
@@ -409,7 +409,7 @@ export default function QuickViewModal({
                     <button
                       onClick={() => handleAddToCart(false)}
                       disabled={adding || !selectedVariant || selectedVariant.stockQuantity === 0}
-                      className="flex-1 py-3 px-4 rounded-full text-xs font-extrabold uppercase tracking-wider bg-[#141416] text-white hover:bg-[#25262B] transition-all disabled:opacity-50 cursor-pointer shadow-sm"
+                      className="flex-1 py-3 px-4 rounded-full text-xs font-extrabold uppercase tracking-wider bg-fc-primary text-white hover:bg-fc-primary-hover transition-all disabled:opacity-50 cursor-pointer shadow-sm"
                     >
                       {adding ? "Adding…" : "Add to Bag 🛍️"}
                     </button>
@@ -419,7 +419,7 @@ export default function QuickViewModal({
                     type="button"
                     onClick={() => setBuyNowModalOpen(true)}
                     disabled={adding || !product.variants.some((v) => v.stockQuantity > 0)}
-                    className="flex-1 py-3 px-4 rounded-full text-xs font-extrabold uppercase tracking-wider bg-[#C59B27] text-white hover:bg-[#B0881E] transition-all disabled:opacity-50 cursor-pointer shadow-sm"
+                    className="flex-1 py-3 px-4 rounded-full text-xs font-extrabold uppercase tracking-wider bg-fc-accent text-white hover:bg-fc-accent-hover transition-all disabled:opacity-50 cursor-pointer shadow-sm"
                   >
                     Buy Now ⚡
                   </button>
@@ -428,7 +428,7 @@ export default function QuickViewModal({
                 <Link
                   href={`/products/${product.slug}`}
                   onClick={onClose}
-                  className="block text-center text-xs font-bold text-[#141416] hover:text-[#C59B27] hover:underline pt-1"
+                  className="block text-center text-xs font-bold text-fc-text hover:text-fc-accent hover:underline pt-1"
                 >
                   View Full Product Details &amp; Size Guide →
                 </Link>

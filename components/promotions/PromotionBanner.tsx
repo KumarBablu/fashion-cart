@@ -21,11 +21,11 @@ type Promotion = {
 
 const THEME_STYLES: Record<string, { bg: string; text: string; badgeBg: string; badgeText: string; btnBg: string }> = {
   FESTIVE_GOLD: {
-    bg: "bg-[#141416] border-b border-[#C59B27]/30",
-    text: "text-[#FAF8F5]",
-    badgeBg: "bg-[#FBF4E2] text-[#8E6C0C] border border-[#C59B27]/40",
-    badgeText: "text-[#8E6C0C]",
-    btnBg: "bg-[#C59B27] text-white hover:bg-[#B0881E]",
+    bg: "bg-fc-primary border-b border-fc-accent/35",
+    text: "text-white",
+    badgeBg: "bg-fc-badge-bg text-fc-badge-fg border border-fc-accent/40",
+    badgeText: "text-fc-badge-fg",
+    btnBg: "bg-fc-accent text-fc-accent-fg hover:bg-fc-accent-hover",
   },
   ROYAL_RUBY: {
     bg: "bg-[#4A0E17] border-b border-rose-400/30",
@@ -190,7 +190,7 @@ export default function PromotionBanner() {
             <button
               type="button"
               onClick={(e) => handleCopyCode(e, currentPromo.discountCode!)}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-mono text-[10px] font-extrabold uppercase tracking-wider bg-white/10 hover:bg-white/20 border border-white/20 transition-all cursor-pointer text-[#C59B27]"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-mono text-[10px] font-extrabold uppercase tracking-wider bg-white/10 hover:bg-white/20 border border-white/20 transition-all cursor-pointer text-fc-highlight"
               title="Click to copy promo code"
             >
               <span>🎟️</span>
@@ -199,7 +199,7 @@ export default function PromotionBanner() {
             </button>
           )}
 
-          <span className="hidden md:inline-flex items-center gap-1 font-extrabold text-[11px] text-[#C59B27] group-hover:underline">
+          <span className="hidden md:inline-flex items-center gap-1 font-extrabold text-[11px] text-fc-highlight group-hover:underline">
             <span>{currentPromo.ctaText || "Shop Now"}</span>
             <span>→</span>
           </span>

@@ -9,29 +9,29 @@ export default function TermsPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-14 space-y-10">
       {/* Header */}
-      <div className="border-b border-[#E7DFD5] pb-6 space-y-2">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#FBF4E2] border border-[#C59B27]/40 text-xs font-bold uppercase tracking-wider text-[#8E6C0C]">
+      <div className="border-b border-fc-border pb-6 space-y-2">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-fc-badge-bg border border-fc-accent/40 text-xs font-bold uppercase tracking-wider text-fc-badge-fg">
           <span>⚖️ Standard Terms of Service</span>
         </div>
-        <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#141416]">
+        <h1 className="font-display text-3xl sm:text-4xl font-bold text-fc-text">
           Terms &amp; Conditions
         </h1>
-        <p className="text-xs text-[#787C87]">Last updated: August 2026 · Governing all purchases and catalog browsing</p>
+        <p className="text-xs text-fc-text-dim">Last updated: August 2026 · Governing all purchases and catalog browsing</p>
       </div>
 
       {/* Main Content */}
-      <div className="space-y-8 text-xs sm:text-sm text-[#4B4E56] leading-relaxed">
+      <div className="space-y-8 text-xs sm:text-sm text-fc-text-muted leading-relaxed">
         <section className="space-y-3">
-          <h2 className="font-display text-lg font-bold text-[#141416]">
+          <h2 className="font-display text-lg font-bold text-fc-text">
             1. Acceptance of Terms
           </h2>
           <p>
-            By accessing, browsing, or making a purchase on the Fashion Cart website (accessible at <Link href="/" className="text-[#C59B27] underline">fashioncart.shop</Link>), you agree to be bound by these Terms and Conditions, our <Link href="/privacy-policy" className="text-[#C59B27] underline">Privacy Policy</Link>, and our <Link href="/return-policy" className="text-[#C59B27] underline">Return Policy</Link>.
+            By accessing, browsing, or making a purchase on the Fashion Cart website (accessible at <Link href="/" className="text-fc-accent underline">fashioncart.shop</Link>), you agree to be bound by these Terms and Conditions, our <Link href="/privacy-policy" className="text-fc-accent underline">Privacy Policy</Link>, and our <Link href="/return-policy" className="text-fc-accent underline">Return Policy</Link>.
           </p>
         </section>
 
         <section className="space-y-3">
-          <h2 className="font-display text-lg font-bold text-[#141416]">
+          <h2 className="font-display text-lg font-bold text-fc-text">
             2. Product Information &amp; Color Accuracy
           </h2>
           <p>
@@ -40,7 +40,7 @@ export default function TermsPage() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="font-display text-lg font-bold text-[#141416]">
+          <h2 className="font-display text-lg font-bold text-fc-text">
             3. Pricing, GST &amp; Tax Invoices
           </h2>
           <p>
@@ -52,7 +52,7 @@ export default function TermsPage() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="font-display text-lg font-bold text-[#141416]">
+          <h2 className="font-display text-lg font-bold text-fc-text">
             4. Order Placement, Payment Methods &amp; Verification
           </h2>
           <p>
@@ -63,13 +63,13 @@ export default function TermsPage() {
             <li><strong>Manual UPI QR Scan:</strong> Direct merchant UPI transfers verified via transaction UTR numbers or payment screenshots.</li>
             <li><strong>Cash on Delivery (COD):</strong> Available across serviceable pincodes in India. Payment must be handed over in full to the courier personnel before opening parcel packaging.</li>
           </ul>
-          <p className="text-xs text-[#787C87]">
+          <p className="text-xs text-fc-text-dim">
             We reserve the right to decline or cancel any order if fraudulent activity, unpaid status, or incorrect contact details are detected.
           </p>
         </section>
 
         <section className="space-y-3">
-          <h2 className="font-display text-lg font-bold text-[#141416]">
+          <h2 className="font-display text-lg font-bold text-fc-text">
             5. User Accounts &amp; Security
           </h2>
           <p>
@@ -78,7 +78,7 @@ export default function TermsPage() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="font-display text-lg font-bold text-[#141416]">
+          <h2 className="font-display text-lg font-bold text-fc-text">
             6. Intellectual Property Rights
           </h2>
           <p>
@@ -87,7 +87,7 @@ export default function TermsPage() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="font-display text-lg font-bold text-[#141416]">
+          <h2 className="font-display text-lg font-bold text-fc-text">
             7. Limitation of Liability
           </h2>
           <p>
@@ -96,7 +96,7 @@ export default function TermsPage() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="font-display text-lg font-bold text-[#141416]">
+          <h2 className="font-display text-lg font-bold text-fc-text">
             8. Governing Law &amp; Dispute Resolution
           </h2>
           <p>
@@ -106,14 +106,14 @@ export default function TermsPage() {
       </div>
 
       {/* Support Box */}
-      <div className="p-6 rounded-2xl border border-[#E7DFD5] bg-[#F4EFEA] flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className="p-6 rounded-2xl border border-fc-border bg-fc-bg-subtle flex flex-col sm:flex-row items-center justify-between gap-4">
         <div>
-          <p className="font-bold text-sm text-[#141416]">Have legal, regulatory, or merchant compliance questions?</p>
-          <p className="text-xs text-[#787C87]">Contact our legal compliance team at Fashioncart.support@gmail.com</p>
+          <p className="font-bold text-sm text-fc-text">Have legal, regulatory, or merchant compliance questions?</p>
+          <p className="text-xs text-fc-text-dim">Contact our legal compliance team at Fashioncart.support@gmail.com</p>
         </div>
         <Link
           href="/contact"
-          className="px-6 py-3 rounded-full text-xs font-bold uppercase tracking-wider bg-[#141416] text-white hover:bg-[#25262B] transition-colors shrink-0"
+          className="px-6 py-3 rounded-full text-xs font-bold uppercase tracking-wider bg-fc-primary text-white hover:bg-fc-primary-hover transition-colors shrink-0"
         >
           Contact Legal Desk →
         </Link>

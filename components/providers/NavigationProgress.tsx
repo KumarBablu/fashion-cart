@@ -85,11 +85,12 @@ export default function NavigationProgress() {
       aria-hidden="true"
     >
       <div
-        className="h-full bg-gradient-to-r from-[#C59B27] via-[#F3E5AB] to-[#D4AF37] relative transition-all duration-200 ease-out"
+        className="h-full relative transition-all duration-200 ease-out"
         style={{
           width: `${progress}%`,
           opacity: progress === 100 ? 0 : 1,
-          boxShadow: "0 0 20px rgba(212, 175, 55, 1), 0 0 10px rgba(243, 229, 171, 0.9), 0 1px 4px rgba(0, 0, 0, 0.4)",
+          background: "linear-gradient(90deg, var(--fc-progress-from), var(--fc-progress-via), var(--fc-progress-to))",
+          boxShadow: "0 0 18px var(--fc-accent), 0 0 8px var(--fc-highlight), 0 1px 4px rgba(0, 0, 0, 0.35)",
         }}
       >
         {/* Leading Sparkling Light Dot */}

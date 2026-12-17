@@ -247,14 +247,14 @@ export default function ShopFilters({
   return (
     <section ref={barRef} aria-label="Product Filters and Sorting" className="w-full space-y-3.5">
       {/* 1. CLEAN EDITORIAL DEPARTMENT TABS */}
-      <div className="flex items-center gap-6 overflow-x-auto no-scrollbar border-b border-[#E7DFD5]">
+      <div className="flex items-center gap-6 overflow-x-auto no-scrollbar border-b border-fc-border">
         <button
           type="button"
           onClick={() => updateParam("category", null)}
           className={`shrink-0 pb-3 text-xs tracking-wide uppercase transition-all border-b-2 cursor-pointer ${
             !activeCategory
-              ? "border-[#141416] text-[#141416] font-extrabold"
-              : "border-transparent text-[#787C87] hover:text-[#141416] font-semibold"
+              ? "border-fc-primary text-fc-text font-extrabold"
+              : "border-transparent text-fc-text-dim hover:text-fc-text font-semibold"
           }`}
         >
           {isJewellery ? "All Jewellery" : "All Apparel"}
@@ -271,8 +271,8 @@ export default function ShopFilters({
               onClick={() => updateParam("category", activeCategory === cat.slug ? null : cat.slug)}
               className={`shrink-0 pb-3 text-xs tracking-wide uppercase transition-all border-b-2 cursor-pointer ${
                 isCatOrChildActive
-                  ? "border-[#C59B27] text-[#141416] font-extrabold"
-                  : "border-transparent text-[#787C87] hover:text-[#141416] font-semibold"
+                  ? "border-fc-accent text-fc-text font-extrabold"
+                  : "border-transparent text-fc-text-dim hover:text-fc-text font-semibold"
               }`}
             >
               {cat.name}
@@ -282,7 +282,7 @@ export default function ShopFilters({
 
         {/* Subcategory pills inline when a department is selected */}
         {subCategoriesForActive.length > 0 && (
-          <div className="flex items-center gap-2 pb-2.5 pl-2 border-l border-[#E7DFD5]">
+          <div className="flex items-center gap-2 pb-2.5 pl-2 border-l border-fc-border">
             {subCategoriesForActive.map((sub) => {
               const isSubActive = activeCategory === sub.slug;
               return (
@@ -294,8 +294,8 @@ export default function ShopFilters({
                   }
                   className={`shrink-0 px-3 py-1 rounded-full text-[11px] font-semibold transition-all border cursor-pointer ${
                     isSubActive
-                      ? "bg-[#141416] text-white border-[#141416]"
-                      : "bg-white text-[#5A5E69] border-[#E7DFD5] hover:border-[#141416] hover:text-[#141416]"
+                      ? "bg-fc-primary text-white border-fc-primary"
+                      : "bg-white text-fc-text-muted border-fc-border hover:border-fc-primary hover:text-fc-text"
                   }`}
                 >
                   {sub.name}
@@ -319,14 +319,14 @@ export default function ShopFilters({
             }}
             className={`shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold border transition-all cursor-pointer ${
               hasActiveFilters
-                ? "bg-[#141416] text-white border-[#141416] shadow-xs"
-                : "bg-white text-[#141416] border-[#D9D0C5] hover:border-[#141416]"
+                ? "bg-fc-primary text-white border-fc-primary shadow-xs"
+                : "bg-white text-fc-text border-fc-border hover:border-fc-primary"
             }`}
           >
             <SlidersIcon />
             <span>Filters</span>
             {activeFilterCount > 0 && (
-              <span className="h-4 min-w-4 px-1 rounded-full bg-[#C59B27] text-white text-[10px] font-black flex items-center justify-center">
+              <span className="h-4 min-w-4 px-1 rounded-full bg-fc-accent text-white text-[10px] font-black flex items-center justify-center">
                 {activeFilterCount}
               </span>
             )}
@@ -340,8 +340,8 @@ export default function ShopFilters({
               onClick={() => handleFilterTrigger("category")}
               className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
                 activeCategory || openDropdown === "category"
-                  ? "bg-[#FBF4E2] text-[#8E6C0C] border-[#C59B27] font-bold"
-                  : "bg-white text-[#141416] border-[#E7DFD5] hover:border-[#141416]"
+                  ? "bg-fc-badge-bg text-fc-badge-fg border-fc-accent font-bold"
+                  : "bg-white text-fc-text border-fc-border hover:border-fc-primary"
               }`}
             >
               <span>{activeCategoryObj ? activeCategoryObj.name : "Category"}</span>
@@ -349,9 +349,9 @@ export default function ShopFilters({
             </button>
 
             {openDropdown === "category" && (
-              <div className="hidden md:block absolute left-0 top-[calc(100%+8px)] z-50 w-72 rounded-2xl border border-[#E7DFD5] bg-white p-4 shadow-[0_16px_40px_-8px_rgba(20,20,22,0.14)] space-y-2.5 animate-in fade-in zoom-in-95 duration-150">
-                <div className="flex items-center justify-between pb-2 border-b border-[#E7DFD5]">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#787C87]">
+              <div className="hidden md:block absolute left-0 top-[calc(100%+8px)] z-50 w-72 rounded-2xl border border-fc-border bg-white p-4 shadow-[0_16px_40px_-8px_rgba(20,20,22,0.14)] space-y-2.5 animate-in fade-in zoom-in-95 duration-150">
+                <div className="flex items-center justify-between pb-2 border-b border-fc-border">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-fc-text-dim">
                     {isJewellery ? "Jewellery Categories" : "Apparel Categories"}
                   </span>
                   {activeCategory && (
@@ -361,7 +361,7 @@ export default function ShopFilters({
                         updateParam("category", null);
                         setOpenDropdown(null);
                       }}
-                      className="text-[11px] font-bold text-[#C59B27] hover:underline cursor-pointer"
+                      className="text-[11px] font-bold text-fc-accent hover:underline cursor-pointer"
                     >
                       Reset
                     </button>
@@ -381,8 +381,8 @@ export default function ShopFilters({
                           }}
                           className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between cursor-pointer transition-colors ${
                             isActive
-                              ? "bg-[#141416] text-white"
-                              : "hover:bg-[#FAF8F5] text-[#141416]"
+                              ? "bg-fc-primary text-white"
+                              : "hover:bg-fc-bg text-fc-text"
                           }`}
                         >
                           <span>{cat.name}</span>
@@ -402,8 +402,8 @@ export default function ShopFilters({
                                   }}
                                   className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer transition-colors ${
                                     isSub
-                                      ? "bg-[#C59B27] text-white border-[#C59B27]"
-                                      : "bg-[#FAF8F5] text-[#5A5E69] border-[#E7DFD5] hover:border-[#141416]"
+                                      ? "bg-fc-accent text-white border-fc-accent"
+                                      : "bg-fc-bg text-fc-text-muted border-fc-border hover:border-fc-primary"
                                   }`}
                                 >
                                   {sub.name}
@@ -428,8 +428,8 @@ export default function ShopFilters({
               onClick={() => handleFilterTrigger("price")}
               className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
                 activeMinPrice || activeMaxPrice || openDropdown === "price"
-                  ? "bg-[#FBF4E2] text-[#8E6C0C] border-[#C59B27] font-bold"
-                  : "bg-white text-[#141416] border-[#E7DFD5] hover:border-[#141416]"
+                  ? "bg-fc-badge-bg text-fc-badge-fg border-fc-accent font-bold"
+                  : "bg-white text-fc-text border-fc-border hover:border-fc-primary"
               }`}
             >
               <span>{priceSummaryLabel}</span>
@@ -437,9 +437,9 @@ export default function ShopFilters({
             </button>
 
             {openDropdown === "price" && (
-              <div className="hidden md:block absolute left-0 top-[calc(100%+8px)] z-50 w-72 rounded-2xl border border-[#E7DFD5] bg-white p-4 shadow-[0_16px_40px_-8px_rgba(20,20,22,0.14)] space-y-3 animate-in fade-in zoom-in-95 duration-150">
-                <div className="flex items-center justify-between pb-2 border-b border-[#E7DFD5]">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#787C87]">
+              <div className="hidden md:block absolute left-0 top-[calc(100%+8px)] z-50 w-72 rounded-2xl border border-fc-border bg-white p-4 shadow-[0_16px_40px_-8px_rgba(20,20,22,0.14)] space-y-3 animate-in fade-in zoom-in-95 duration-150">
+                <div className="flex items-center justify-between pb-2 border-b border-fc-border">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-fc-text-dim">
                     Price Range
                   </span>
                   {(activeMinPrice || activeMaxPrice) && (
@@ -449,7 +449,7 @@ export default function ShopFilters({
                         updatePriceTier(null, null);
                         setOpenDropdown(null);
                       }}
-                      className="text-[11px] font-bold text-[#C59B27] hover:underline cursor-pointer"
+                      className="text-[11px] font-bold text-fc-accent hover:underline cursor-pointer"
                     >
                       Reset
                     </button>
@@ -471,8 +471,8 @@ export default function ShopFilters({
                         }}
                         className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between border cursor-pointer transition-colors ${
                           isSelected
-                            ? "bg-[#141416] text-white border-[#141416] font-bold"
-                            : "bg-[#FAF8F5]/70 text-[#4B4E56] border-[#E7DFD5] hover:border-[#141416]"
+                            ? "bg-fc-primary text-white border-fc-primary font-bold"
+                            : "bg-fc-bg/70 text-fc-text-muted border-fc-border hover:border-fc-primary"
                         }`}
                       >
                         <span>{tier.label}</span>
@@ -482,7 +482,7 @@ export default function ShopFilters({
                   })}
                 </div>
 
-                <form onSubmit={applyCustomPrice} className="pt-2 border-t border-[#E7DFD5] space-y-2">
+                <form onSubmit={applyCustomPrice} className="pt-2 border-t border-fc-border space-y-2">
                   <div className="grid grid-cols-2 gap-2">
                     <input
                       type="number"
@@ -490,7 +490,7 @@ export default function ShopFilters({
                       aria-label="Minimum price"
                       value={customMin}
                       onChange={(e) => setCustomMin(e.target.value)}
-                      className="px-3 py-1.5 rounded-xl border border-[#E7DFD5] text-xs bg-[#FAF8F5] focus:bg-white outline-none focus:border-[#141416]"
+                      className="px-3 py-1.5 rounded-xl border border-fc-border text-xs bg-fc-bg focus:bg-white outline-none focus:border-fc-primary"
                     />
                     <input
                       type="number"
@@ -498,12 +498,12 @@ export default function ShopFilters({
                       aria-label="Maximum price"
                       value={customMax}
                       onChange={(e) => setCustomMax(e.target.value)}
-                      className="px-3 py-1.5 rounded-xl border border-[#E7DFD5] text-xs bg-[#FAF8F5] focus:bg-white outline-none focus:border-[#141416]"
+                      className="px-3 py-1.5 rounded-xl border border-fc-border text-xs bg-fc-bg focus:bg-white outline-none focus:border-fc-primary"
                     />
                   </div>
                   <button
                     type="submit"
-                    className="w-full py-2 rounded-full bg-[#141416] hover:bg-[#C59B27] text-white text-[11px] font-bold uppercase tracking-wider cursor-pointer transition-colors"
+                    className="w-full py-2 rounded-full bg-fc-primary hover:bg-fc-accent text-white text-[11px] font-bold uppercase tracking-wider cursor-pointer transition-colors"
                   >
                     Apply Price
                   </button>
@@ -520,8 +520,8 @@ export default function ShopFilters({
               onClick={() => handleFilterTrigger("colour")}
               className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
                 activeColour || openDropdown === "colour"
-                  ? "bg-[#FBF4E2] text-[#8E6C0C] border-[#C59B27] font-bold"
-                  : "bg-white text-[#141416] border-[#E7DFD5] hover:border-[#141416]"
+                  ? "bg-fc-badge-bg text-fc-badge-fg border-fc-accent font-bold"
+                  : "bg-white text-fc-text border-fc-border hover:border-fc-primary"
               }`}
             >
               {activeColour && (
@@ -529,7 +529,7 @@ export default function ShopFilters({
                   className="w-2.5 h-2.5 rounded-full border border-black/20"
                   style={{
                     background:
-                      colorSwatches.find((c) => c.query === activeColour)?.bg || "#C59B27",
+                      colorSwatches.find((c) => c.query === activeColour)?.bg || "var(--fc-accent)",
                   }}
                 />
               )}
@@ -538,9 +538,9 @@ export default function ShopFilters({
             </button>
 
             {openDropdown === "colour" && (
-              <div className="hidden md:block absolute left-0 top-[calc(100%+8px)] z-50 w-80 rounded-2xl border border-[#E7DFD5] bg-white p-4 shadow-[0_16px_40px_-8px_rgba(20,20,22,0.14)] space-y-3 animate-in fade-in zoom-in-95 duration-150">
-                <div className="flex items-center justify-between pb-2 border-b border-[#E7DFD5]">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#787C87]">
+              <div className="hidden md:block absolute left-0 top-[calc(100%+8px)] z-50 w-80 rounded-2xl border border-fc-border bg-white p-4 shadow-[0_16px_40px_-8px_rgba(20,20,22,0.14)] space-y-3 animate-in fade-in zoom-in-95 duration-150">
+                <div className="flex items-center justify-between pb-2 border-b border-fc-border">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-fc-text-dim">
                     {isJewellery ? "Plating & Tone" : "Colour Palette"}
                   </span>
                   {activeColour && (
@@ -550,7 +550,7 @@ export default function ShopFilters({
                         updateParam("colour", null);
                         setOpenDropdown(null);
                       }}
-                      className="text-[11px] font-bold text-[#C59B27] hover:underline cursor-pointer"
+                      className="text-[11px] font-bold text-fc-accent hover:underline cursor-pointer"
                     >
                       Reset
                     </button>
@@ -570,8 +570,8 @@ export default function ShopFilters({
                         }}
                         className={`flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold border cursor-pointer text-left transition-colors ${
                           isSelected
-                            ? "bg-[#141416] text-white border-[#141416] font-bold"
-                            : "bg-[#FAF8F5]/70 text-[#141416] border-[#E7DFD5] hover:border-[#141416]"
+                            ? "bg-fc-primary text-white border-fc-primary font-bold"
+                            : "bg-fc-bg/70 text-fc-text border-fc-border hover:border-fc-primary"
                         }`}
                       >
                         <span
@@ -600,8 +600,8 @@ export default function ShopFilters({
               onClick={() => handleFilterTrigger("size")}
               className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
                 activeSize || openDropdown === "size"
-                  ? "bg-[#FBF4E2] text-[#8E6C0C] border-[#C59B27] font-bold"
-                  : "bg-white text-[#141416] border-[#E7DFD5] hover:border-[#141416]"
+                  ? "bg-fc-badge-bg text-fc-badge-fg border-fc-accent font-bold"
+                  : "bg-white text-fc-text border-fc-border hover:border-fc-primary"
               }`}
             >
               <span>{activeSize ? `Size: ${activeSize}` : "Size"}</span>
@@ -609,9 +609,9 @@ export default function ShopFilters({
             </button>
 
             {openDropdown === "size" && (
-              <div className="hidden md:block absolute left-0 top-[calc(100%+8px)] z-50 w-72 rounded-2xl border border-[#E7DFD5] bg-white p-4 shadow-[0_16px_40px_-8px_rgba(20,20,22,0.14)] space-y-3 animate-in fade-in zoom-in-95 duration-150">
-                <div className="flex items-center justify-between pb-2 border-b border-[#E7DFD5]">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#787C87]">
+              <div className="hidden md:block absolute left-0 top-[calc(100%+8px)] z-50 w-72 rounded-2xl border border-fc-border bg-white p-4 shadow-[0_16px_40px_-8px_rgba(20,20,22,0.14)] space-y-3 animate-in fade-in zoom-in-95 duration-150">
+                <div className="flex items-center justify-between pb-2 border-b border-fc-border">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-fc-text-dim">
                     {isJewellery ? "Jewellery Size" : "Select Size"}
                   </span>
                   {activeSize && (
@@ -621,7 +621,7 @@ export default function ShopFilters({
                         updateParam("size", null);
                         setOpenDropdown(null);
                       }}
-                      className="text-[11px] font-bold text-[#C59B27] hover:underline cursor-pointer"
+                      className="text-[11px] font-bold text-fc-accent hover:underline cursor-pointer"
                     >
                       Reset
                     </button>
@@ -630,14 +630,14 @@ export default function ShopFilters({
 
                 {isJewellery ? (
                   <>
-                    <div className="flex p-1 rounded-xl bg-[#FAF8F5] border border-[#E7DFD5] text-[10px] font-bold">
+                    <div className="flex p-1 rounded-xl bg-fc-bg border border-fc-border text-[10px] font-bold">
                       {(["bangles", "rings", "all"] as const).map((t) => (
                         <button
                           key={t}
                           type="button"
                           onClick={() => setJewellerySizeTab(t)}
                           className={`flex-1 py-1.5 rounded-lg capitalize cursor-pointer ${
-                            jewellerySizeTab === t ? "bg-[#141416] text-white" : "text-[#787C87]"
+                            jewellerySizeTab === t ? "bg-fc-primary text-white" : "text-fc-text-dim"
                           }`}
                         >
                           {t === "all" ? "Necklaces" : t}
@@ -663,8 +663,8 @@ export default function ShopFilters({
                             }}
                             className={`px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer ${
                               isSelected
-                                ? "bg-[#C59B27] text-white border-[#C59B27]"
-                                : "bg-[#FAF8F5] text-[#141416] border-[#E7DFD5] hover:border-[#141416]"
+                                ? "bg-fc-accent text-white border-fc-accent"
+                                : "bg-fc-bg text-fc-text border-fc-border hover:border-fc-primary"
                             }`}
                           >
                             {sz}
@@ -675,14 +675,14 @@ export default function ShopFilters({
                   </>
                 ) : (
                   <>
-                    <div className="flex p-1 rounded-xl bg-[#FAF8F5] border border-[#E7DFD5] text-[10px] font-bold">
+                    <div className="flex p-1 rounded-xl bg-fc-bg border border-fc-border text-[10px] font-bold">
                       {(["standard", "waist", "kids"] as const).map((t) => (
                         <button
                           key={t}
                           type="button"
                           onClick={() => setGarmentSizeTab(t)}
                           className={`flex-1 py-1.5 rounded-lg capitalize cursor-pointer ${
-                            garmentSizeTab === t ? "bg-[#141416] text-white" : "text-[#787C87]"
+                            garmentSizeTab === t ? "bg-fc-primary text-white" : "text-fc-text-dim"
                           }`}
                         >
                           {t}
@@ -707,8 +707,8 @@ export default function ShopFilters({
                             }}
                             className={`min-w-10 px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer ${
                               isSelected
-                                ? "bg-[#141416] text-white border-[#141416]"
-                                : "bg-[#FAF8F5] text-[#141416] border-[#E7DFD5] hover:border-[#141416]"
+                                ? "bg-fc-primary text-white border-fc-primary"
+                                : "bg-fc-bg text-fc-text border-fc-border hover:border-fc-primary"
                             }`}
                           >
                             {sz}
@@ -729,11 +729,11 @@ export default function ShopFilters({
             onClick={() => updateParam("onSale", onSale ? null : "true")}
             className={`shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
               onSale
-                ? "bg-[#C59B27] text-white border-[#C59B27] font-bold shadow-2xs"
-                : "bg-white text-[#141416] border-[#E7DFD5] hover:border-[#C59B27]"
+                ? "bg-fc-accent text-white border-fc-accent font-bold shadow-2xs"
+                : "bg-white text-fc-text border-fc-border hover:border-fc-accent"
             }`}
           >
-            <span className={`w-1.5 h-1.5 rounded-full ${onSale ? "bg-white" : "bg-[#C59B27]"}`} />
+            <span className={`w-1.5 h-1.5 rounded-full ${onSale ? "bg-white" : "bg-fc-accent"}`} />
             <span>On Sale</span>
           </button>
 
@@ -744,7 +744,7 @@ export default function ShopFilters({
             className={`shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
               inStock
                 ? "bg-emerald-700 text-white border-emerald-700 font-bold shadow-2xs"
-                : "bg-white text-[#141416] border-[#E7DFD5] hover:border-emerald-700"
+                : "bg-white text-fc-text border-fc-border hover:border-emerald-700"
             }`}
           >
             <span className={`w-1.5 h-1.5 rounded-full ${inStock ? "bg-white" : "bg-emerald-600"}`} />
@@ -758,16 +758,16 @@ export default function ShopFilters({
             type="button"
             aria-expanded={openDropdown === "sort"}
             onClick={() => setOpenDropdown((prev) => (prev === "sort" ? null : "sort"))}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#D9D0C5] bg-white hover:border-[#141416] text-xs font-semibold text-[#141416] cursor-pointer transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-fc-border bg-white hover:border-fc-primary text-xs font-semibold text-fc-text cursor-pointer transition-colors"
           >
             <SortIcon />
-            <span className="text-[#787C87]">Sort:</span>
+            <span className="text-fc-text-dim">Sort:</span>
             <span className="font-bold">{currentSortObj.label}</span>
             <ChevronDownIcon rotated={openDropdown === "sort"} />
           </button>
 
           {openDropdown === "sort" && (
-            <div className="absolute right-0 top-[calc(100%+8px)] z-50 w-52 rounded-2xl border border-[#E7DFD5] bg-white p-2 shadow-[0_16px_40px_-8px_rgba(20,20,22,0.14)] space-y-1 animate-in fade-in zoom-in-95 duration-150">
+            <div className="absolute right-0 top-[calc(100%+8px)] z-50 w-52 rounded-2xl border border-fc-border bg-white p-2 shadow-[0_16px_40px_-8px_rgba(20,20,22,0.14)] space-y-1 animate-in fade-in zoom-in-95 duration-150">
               {SORT_OPTIONS.map((opt) => {
                 const isSel = currentSort === opt.value;
                 return (
@@ -780,8 +780,8 @@ export default function ShopFilters({
                     }}
                     className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between cursor-pointer transition-colors ${
                       isSel
-                        ? "bg-[#141416] text-white font-bold"
-                        : "text-[#141416] hover:bg-[#FAF8F5]"
+                        ? "bg-fc-primary text-white font-bold"
+                        : "text-fc-text hover:bg-fc-bg"
                     }`}
                   >
                     <span>{opt.label}</span>
@@ -801,10 +801,10 @@ export default function ShopFilters({
             <button
               type="button"
               onClick={() => updateParam("category", null)}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-white text-[#141416] border border-[#E7DFD5] hover:border-[#141416] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-white text-fc-text border border-fc-border hover:border-fc-primary cursor-pointer"
             >
               <span>{activeCategoryObj.name}</span>
-              <span className="text-[#787C87] hover:text-rose-600">×</span>
+              <span className="text-fc-text-dim hover:text-rose-600">×</span>
             </button>
           )}
 
@@ -812,10 +812,10 @@ export default function ShopFilters({
             <button
               type="button"
               onClick={() => updateParam("colour", null)}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-white text-[#141416] border border-[#E7DFD5] hover:border-[#141416] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-white text-fc-text border border-fc-border hover:border-fc-primary cursor-pointer"
             >
               <span>Colour: {activeColour}</span>
-              <span className="text-[#787C87] hover:text-rose-600">×</span>
+              <span className="text-fc-text-dim hover:text-rose-600">×</span>
             </button>
           )}
 
@@ -823,10 +823,10 @@ export default function ShopFilters({
             <button
               type="button"
               onClick={() => updateParam("size", null)}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-white text-[#141416] border border-[#E7DFD5] hover:border-[#141416] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-white text-fc-text border border-fc-border hover:border-fc-primary cursor-pointer"
             >
               <span>Size: {activeSize}</span>
-              <span className="text-[#787C87] hover:text-rose-600">×</span>
+              <span className="text-fc-text-dim hover:text-rose-600">×</span>
             </button>
           )}
 
@@ -834,10 +834,10 @@ export default function ShopFilters({
             <button
               type="button"
               onClick={() => updatePriceTier(null, null)}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-white text-[#141416] border border-[#E7DFD5] hover:border-[#141416] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-white text-fc-text border border-fc-border hover:border-fc-primary cursor-pointer"
             >
               <span>{priceSummaryLabel}</span>
-              <span className="text-[#787C87] hover:text-rose-600">×</span>
+              <span className="text-fc-text-dim hover:text-rose-600">×</span>
             </button>
           )}
 
@@ -845,10 +845,10 @@ export default function ShopFilters({
             <button
               type="button"
               onClick={() => updateParam("onSale", null)}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#FBF4E2] text-[#8E6C0C] border border-[#C59B27]/50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-fc-badge-bg text-fc-badge-fg border border-fc-accent/50 cursor-pointer"
             >
               <span>On Sale</span>
-              <span className="text-[#8E6C0C] hover:text-rose-600">×</span>
+              <span className="text-fc-badge-fg hover:text-rose-600">×</span>
             </button>
           )}
 
@@ -866,7 +866,7 @@ export default function ShopFilters({
           <button
             type="button"
             onClick={clearAllFilters}
-            className="text-xs font-bold text-[#8E6C0C] hover:text-[#141416] hover:underline ml-1 cursor-pointer"
+            className="text-xs font-bold text-fc-badge-fg hover:text-fc-text hover:underline ml-1 cursor-pointer"
           >
             Clear All
           </button>
@@ -882,16 +882,16 @@ export default function ShopFilters({
           if (dialogRef.current) dialogRef.current.returnValue = "";
           setModalOpen(false);
         }}
-        className="fc-modal-dialog w-full max-w-2xl rounded-3xl border border-[#E7DFD5] bg-white p-0 text-[#141416] shadow-2xl overflow-hidden"
+        className="fc-modal-dialog w-full max-w-2xl rounded-3xl border border-fc-border bg-white p-0 text-fc-text shadow-2xl overflow-hidden"
       >
         <div className="flex flex-col h-[min(82dvh,580px)]">
           {/* Modal Header */}
-          <div className="px-5 py-4 border-b border-[#E7DFD5] flex items-center justify-between bg-[#FAF8F5] shrink-0">
+          <div className="px-5 py-4 border-b border-fc-border flex items-center justify-between bg-fc-bg shrink-0">
             <div>
-              <h1 id="all-filters-title" className="font-display text-lg font-bold text-[#141416]">
+              <h1 id="all-filters-title" className="font-display text-lg font-bold text-fc-text">
                 Filters &amp; Refinements
               </h1>
-              <p className="text-[11px] text-[#787C87]">
+              <p className="text-[11px] text-fc-text-dim">
                 Tailor your {isJewellery ? "jewellery" : "apparel"} selection
               </p>
             </div>
@@ -900,7 +900,7 @@ export default function ShopFilters({
                 <button
                   type="button"
                   onClick={clearAllFilters}
-                  className="text-xs font-bold text-[#C59B27] hover:underline cursor-pointer"
+                  className="text-xs font-bold text-fc-accent hover:underline cursor-pointer"
                 >
                   Clear All
                 </button>
@@ -909,7 +909,7 @@ export default function ShopFilters({
                 type="button"
                 onClick={() => dialogRef.current?.close()}
                 aria-label="Close filters"
-                className="h-8 w-8 rounded-full border border-[#E7DFD5] bg-white hover:bg-[#141416] hover:text-white flex items-center justify-center text-xs font-bold cursor-pointer transition-colors"
+                className="h-8 w-8 rounded-full border border-fc-border bg-white hover:bg-fc-primary hover:text-white flex items-center justify-center text-xs font-bold cursor-pointer transition-colors"
               >
                 ✕
               </button>
@@ -918,7 +918,7 @@ export default function ShopFilters({
 
           {/* Split Body: Left Tabs | Right Options */}
           <div className="flex-1 min-h-0 grid grid-cols-[135px_1fr] sm:grid-cols-[185px_1fr]">
-            <div className="border-r border-[#E7DFD5] bg-[#FAF8F5]/70 overflow-y-auto py-2">
+            <div className="border-r border-fc-border bg-fc-bg/70 overflow-y-auto py-2">
               {(
                 [
                   { id: "category", label: "Category", active: Boolean(activeCategory) },
@@ -934,12 +934,12 @@ export default function ShopFilters({
                   onClick={() => setModalTab(tab.id)}
                   className={`w-full text-left px-4 py-3.5 text-xs font-bold flex items-center justify-between border-l-3 transition-colors cursor-pointer ${
                     modalTab === tab.id
-                      ? "bg-white text-[#141416] border-[#C59B27]"
-                      : "text-[#5A5E69] border-transparent hover:bg-white/60"
+                      ? "bg-white text-fc-text border-fc-accent"
+                      : "text-fc-text-muted border-transparent hover:bg-white/60"
                   }`}
                 >
                   <span>{tab.label}</span>
-                  {tab.active && <span className="h-2 w-2 rounded-full bg-[#C59B27]" />}
+                  {tab.active && <span className="h-2 w-2 rounded-full bg-fc-accent" />}
                 </button>
               ))}
             </div>
@@ -952,8 +952,8 @@ export default function ShopFilters({
                     onClick={() => updateParam("category", null)}
                     className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold border flex items-center justify-between cursor-pointer ${
                       !activeCategory
-                        ? "bg-[#141416] text-white border-[#141416]"
-                        : "bg-[#FAF8F5] text-[#141416] border-[#E7DFD5]"
+                        ? "bg-fc-primary text-white border-fc-primary"
+                        : "bg-fc-bg text-fc-text border-fc-border"
                     }`}
                   >
                     <span>{isJewellery ? "All Jewellery" : "All Apparel"}</span>
@@ -969,8 +969,8 @@ export default function ShopFilters({
                           onClick={() => updateParam("category", isActive ? null : cat.slug)}
                           className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold border flex items-center justify-between cursor-pointer ${
                             isActive
-                              ? "bg-[#C59B27] text-white border-[#C59B27]"
-                              : "bg-white text-[#141416] border-[#E7DFD5] hover:border-[#141416]"
+                              ? "bg-fc-accent text-white border-fc-accent"
+                              : "bg-white text-fc-text border-fc-border hover:border-fc-primary"
                           }`}
                         >
                           <span>{cat.name}</span>
@@ -987,8 +987,8 @@ export default function ShopFilters({
                                   onClick={() => updateParam("category", isSub ? null : sub.slug)}
                                   className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer ${
                                     isSub
-                                      ? "bg-[#141416] text-white border-[#141416]"
-                                      : "bg-[#FAF8F5] text-[#5A5E69] border-[#E7DFD5]"
+                                      ? "bg-fc-primary text-white border-fc-primary"
+                                      : "bg-fc-bg text-fc-text-muted border-fc-border"
                                   }`}
                                 >
                                   {sub.name}
@@ -1019,8 +1019,8 @@ export default function ShopFilters({
                           }
                           className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold border flex items-center justify-between cursor-pointer ${
                             isSelected
-                              ? "bg-[#141416] text-white border-[#141416]"
-                              : "bg-white text-[#141416] border-[#E7DFD5]"
+                              ? "bg-fc-primary text-white border-fc-primary"
+                              : "bg-white text-fc-text border-fc-border"
                           }`}
                         >
                           <span>{tier.label}</span>
@@ -1029,26 +1029,26 @@ export default function ShopFilters({
                       );
                     })}
                   </div>
-                  <form onSubmit={applyCustomPrice} className="pt-3 border-t border-[#E7DFD5] space-y-2.5">
+                  <form onSubmit={applyCustomPrice} className="pt-3 border-t border-fc-border space-y-2.5">
                     <div className="grid grid-cols-2 gap-2">
                       <input
                         type="number"
                         placeholder="Min ₹"
                         value={customMin}
                         onChange={(e) => setCustomMin(e.target.value)}
-                        className="px-3 py-2 rounded-xl border border-[#E7DFD5] text-xs bg-[#FAF8F5]"
+                        className="px-3 py-2 rounded-xl border border-fc-border text-xs bg-fc-bg"
                       />
                       <input
                         type="number"
                         placeholder="Max ₹"
                         value={customMax}
                         onChange={(e) => setCustomMax(e.target.value)}
-                        className="px-3 py-2 rounded-xl border border-[#E7DFD5] text-xs bg-[#FAF8F5]"
+                        className="px-3 py-2 rounded-xl border border-fc-border text-xs bg-fc-bg"
                       />
                     </div>
                     <button
                       type="submit"
-                      className="w-full py-2.5 rounded-full bg-[#141416] text-white text-xs font-bold uppercase cursor-pointer"
+                      className="w-full py-2.5 rounded-full bg-fc-primary text-white text-xs font-bold uppercase cursor-pointer"
                     >
                       Apply Price Range
                     </button>
@@ -1067,8 +1067,8 @@ export default function ShopFilters({
                         onClick={() => updateParam("colour", isSelected ? null : swatch.query)}
                         className={`flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold border cursor-pointer text-left ${
                           isSelected
-                            ? "bg-[#141416] text-white border-[#141416] font-bold"
-                            : "bg-[#FAF8F5] text-[#141416] border-[#E7DFD5]"
+                            ? "bg-fc-primary text-white border-fc-primary font-bold"
+                            : "bg-fc-bg text-fc-text border-fc-border"
                         }`}
                       >
                         <span
@@ -1091,14 +1091,14 @@ export default function ShopFilters({
                 <div className="space-y-3">
                   {isJewellery ? (
                     <>
-                      <div className="flex p-1 rounded-xl bg-[#FAF8F5] border border-[#E7DFD5] text-[11px] font-bold">
+                      <div className="flex p-1 rounded-xl bg-fc-bg border border-fc-border text-[11px] font-bold">
                         {(["bangles", "rings", "all"] as const).map((t) => (
                           <button
                             key={t}
                             type="button"
                             onClick={() => setJewellerySizeTab(t)}
                             className={`flex-1 py-1.5 rounded-lg capitalize cursor-pointer ${
-                              jewellerySizeTab === t ? "bg-[#141416] text-white" : "text-[#787C87]"
+                              jewellerySizeTab === t ? "bg-fc-primary text-white" : "text-fc-text-dim"
                             }`}
                           >
                             {t === "all" ? "Necklaces" : t}
@@ -1121,8 +1121,8 @@ export default function ShopFilters({
                               onClick={() => updateParam("size", isSelected ? null : queryVal)}
                               className={`px-3.5 py-2 rounded-xl text-xs font-bold border cursor-pointer ${
                                 isSelected
-                                  ? "bg-[#C59B27] text-white border-[#C59B27]"
-                                  : "bg-[#FAF8F5] text-[#141416] border-[#E7DFD5]"
+                                  ? "bg-fc-accent text-white border-fc-accent"
+                                  : "bg-fc-bg text-fc-text border-fc-border"
                               }`}
                             >
                               {sz}
@@ -1133,14 +1133,14 @@ export default function ShopFilters({
                     </>
                   ) : (
                     <>
-                      <div className="flex p-1 rounded-xl bg-[#FAF8F5] border border-[#E7DFD5] text-[11px] font-bold">
+                      <div className="flex p-1 rounded-xl bg-fc-bg border border-fc-border text-[11px] font-bold">
                         {(["standard", "waist", "kids"] as const).map((t) => (
                           <button
                             key={t}
                             type="button"
                             onClick={() => setGarmentSizeTab(t)}
                             className={`flex-1 py-1.5 rounded-lg capitalize cursor-pointer ${
-                              garmentSizeTab === t ? "bg-[#141416] text-white" : "text-[#787C87]"
+                              garmentSizeTab === t ? "bg-fc-primary text-white" : "text-fc-text-dim"
                             }`}
                           >
                             {t}
@@ -1162,8 +1162,8 @@ export default function ShopFilters({
                               onClick={() => updateParam("size", isSelected ? null : sz)}
                               className={`min-w-11 px-3.5 py-2 rounded-xl text-xs font-bold border cursor-pointer ${
                                 isSelected
-                                  ? "bg-[#141416] text-white border-[#141416]"
-                                  : "bg-[#FAF8F5] text-[#141416] border-[#E7DFD5]"
+                                  ? "bg-fc-primary text-white border-fc-primary"
+                                  : "bg-fc-bg text-fc-text border-fc-border"
                               }`}
                             >
                               {sz}
@@ -1177,32 +1177,32 @@ export default function ShopFilters({
               )}
 
               {modalTab === "offers" && (
-                <div className="space-y-3" style={{ accentColor: "#141416" }}>
-                  <label className="flex items-center gap-3 p-3.5 rounded-2xl border border-[#E7DFD5] bg-[#FAF8F5] cursor-pointer">
+                <div className="space-y-3" style={{ accentColor: "var(--fc-primary)" }}>
+                  <label className="flex items-center gap-3 p-3.5 rounded-2xl border border-fc-border bg-fc-bg cursor-pointer">
                     <input
                       type="checkbox"
                       checked={inStock}
                       onChange={(e) => updateParam("inStock", e.target.checked ? "true" : null)}
                       className="w-4 h-4 cursor-pointer"
                     />
-                    <div className="text-xs font-bold text-[#141416]">
+                    <div className="text-xs font-bold text-fc-text">
                       <span>In Stock Ready to Dispatch</span>
-                      <p className="text-[11px] font-normal text-[#787C87]">
+                      <p className="text-[11px] font-normal text-fc-text-dim">
                         Immediate 24hr doorstep fulfillment
                       </p>
                     </div>
                   </label>
 
-                  <label className="flex items-center gap-3 p-3.5 rounded-2xl border border-[#C59B27]/40 bg-[#FBF4E2]/70 cursor-pointer">
+                  <label className="flex items-center gap-3 p-3.5 rounded-2xl border border-fc-accent/40 bg-fc-badge-bg/70 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={onSale}
                       onChange={(e) => updateParam("onSale", e.target.checked ? "true" : null)}
                       className="w-4 h-4 cursor-pointer"
                     />
-                    <div className="text-xs font-bold text-[#8E6C0C]">
+                    <div className="text-xs font-bold text-fc-badge-fg">
                       <span>Special Festive Offers (% Off)</span>
-                      <p className="text-[11px] font-normal text-[#8E6C0C]/80">
+                      <p className="text-[11px] font-normal text-fc-badge-fg/80">
                         Curated promotional discounts
                       </p>
                     </div>
@@ -1213,11 +1213,11 @@ export default function ShopFilters({
           </div>
 
           {/* Modal Footer */}
-          <div className="px-5 py-3.5 border-t border-[#E7DFD5] bg-white flex items-center justify-end gap-3 shrink-0">
+          <div className="px-5 py-3.5 border-t border-fc-border bg-white flex items-center justify-end gap-3 shrink-0">
             <button
               type="button"
               onClick={() => dialogRef.current?.close()}
-              className="px-6 py-2.5 rounded-full bg-[#141416] hover:bg-[#C59B27] text-white text-xs font-bold uppercase tracking-wider cursor-pointer transition-colors"
+              className="px-6 py-2.5 rounded-full bg-fc-primary hover:bg-fc-accent text-white text-xs font-bold uppercase tracking-wider cursor-pointer transition-colors"
             >
               Apply Filters →
             </button>

@@ -177,19 +177,19 @@ export default async function HomePage() {
       {/* 👑 ROW 2: Categories Row ("Top Categories" - Styled like Shop by Occasion) */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
         <ScrollReveal direction="up" distance={20}>
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-[#E7DFD5] pb-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-[#E5DCF5] pb-4">
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-[#C59B27]">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#7C3AED]">
                 ✦ Curated Departments
               </span>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#141416]">
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#1B112B]">
                 Top Categories
               </h2>
             </div>
             <Link
               href="/categories"
               prefetch={true}
-              className="text-xs font-bold uppercase tracking-wider text-[#141416] hover:text-[#C59B27] transition-colors cursor-pointer"
+              className="text-xs font-bold uppercase tracking-wider text-[#1B112B] hover:text-[#7C3AED] transition-colors cursor-pointer"
             >
               View All Categories →
             </Link>
@@ -204,7 +204,7 @@ export default async function HomePage() {
                 key={dept.id}
                 href={`/shop?category=${dept.slug}`}
                 prefetch={true}
-                className="group relative rounded-3xl overflow-hidden border border-[#E7DFD5] aspect-[4/5] flex flex-col justify-end p-6 bg-[#141416] shadow-md transition-all duration-500 hover:shadow-2xl hover:-translate-y-2.5 luxury-card-hover cursor-pointer block w-full"
+                className="group relative rounded-3xl overflow-hidden border border-[#E5DCF5] hover:border-[#8B5CF6] aspect-[4/5] flex flex-col justify-end p-6 bg-[#1E1033] shadow-md transition-all duration-500 hover:shadow-2xl hover:-translate-y-2.5 luxury-card-hover cursor-pointer block w-full"
               >
                 <Image
                   src={catImage}
@@ -213,17 +213,17 @@ export default async function HomePage() {
                   sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
                   className="object-cover transition-transform duration-700 ease-out group-hover:scale-108"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#141416]/95 via-[#141416]/40 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#1E1033]/95 via-[#1E1033]/40 to-transparent" />
 
                 <div className="relative z-10 space-y-1">
-                  <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white text-[#141416] backdrop-blur-md shadow-xs">
+                  <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white text-[#1E1033] backdrop-blur-md shadow-xs">
                     {dept.icon} {dept.badge}
                   </span>
-                  <h3 className="font-display text-xl font-bold text-white leading-tight group-hover:text-[#C59B27] transition-colors">
+                  <h3 className="font-display text-xl font-bold text-white leading-tight group-hover:text-[#DDD6FE] transition-colors">
                     {dept.name}
                   </h3>
                   <p className="text-xs text-white/80 line-clamp-1">{dept.tagline}</p>
-                  <div className="pt-2 flex items-center gap-1 text-xs font-bold text-[#C59B27] group-hover:translate-x-1 transition-transform">
+                  <div className="pt-2 flex items-center gap-1 text-xs font-bold text-[#C4B5FD] group-hover:translate-x-1 transition-transform">
                     <span>Explore Department</span>
                     <span>→</span>
                   </div>
@@ -250,19 +250,19 @@ export default async function HomePage() {
       {/* 👑 ROW 4: Shop by Occasion Row */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
         <ScrollReveal direction="up" distance={20}>
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-[#E7DFD5] pb-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-[#E5DCF5] pb-4">
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-[#C59B27]">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#7C3AED]">
                 ✦ Curated Looks
               </span>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#141416]">
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#1B112B]">
                 Shop by Occasion
               </h2>
             </div>
             <Link
               href="/shop"
               prefetch={true}
-              className="text-xs font-bold uppercase tracking-wider text-[#141416] hover:text-[#C59B27] transition-colors cursor-pointer"
+              className="text-xs font-bold uppercase tracking-wider text-[#1B112B] hover:text-[#7C3AED] transition-colors cursor-pointer"
             >
               View All Collections →
             </Link>
@@ -275,7 +275,7 @@ export default async function HomePage() {
               key={occ.title}
               href={occ.href}
               prefetch={true}
-              className="group relative rounded-3xl overflow-hidden border border-[#E7DFD5] aspect-[4/5] flex flex-col justify-end p-6 bg-[#141416] shadow-md transition-all duration-500 hover:shadow-2xl hover:-translate-y-2.5 luxury-card-hover cursor-pointer block w-full"
+              className="group relative rounded-3xl overflow-hidden border border-[#E5DCF5] hover:border-[#8B5CF6] aspect-[4/5] flex flex-col justify-end p-6 bg-[#1E1033] shadow-md transition-all duration-500 hover:shadow-2xl hover:-translate-y-2.5 luxury-card-hover cursor-pointer block w-full"
             >
               <Image
                 src={occ.image}
@@ -284,17 +284,17 @@ export default async function HomePage() {
                 sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
                 className="object-cover transition-transform duration-700 ease-out group-hover:scale-108"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#141416]/90 via-[#141416]/30 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#1E1033]/92 via-[#1E1033]/35 to-transparent" />
 
               <div className="relative z-10 space-y-1">
-                <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white text-[#141416] backdrop-blur-md shadow-xs">
+                <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white text-[#1E1033] backdrop-blur-md shadow-xs">
                   {occ.tag}
                 </span>
-                <h3 className="font-display text-lg sm:text-xl font-bold text-white leading-tight group-hover:text-[#C59B27] transition-colors">
+                <h3 className="font-display text-lg sm:text-xl font-bold text-white leading-tight group-hover:text-[#DDD6FE] transition-colors">
                   {occ.title}
                 </h3>
                 <p className="text-xs text-white/80">{occ.subtitle}</p>
-                <div className="pt-2 flex items-center gap-1 text-xs font-bold text-[#C59B27] group-hover:translate-x-1 transition-transform">
+                <div className="pt-2 flex items-center gap-1 text-xs font-bold text-[#C4B5FD] group-hover:translate-x-1 transition-transform">
                   <span>{occ.buttonText || "Explore Outfits"}</span>
                   <span>→</span>
                 </div>
@@ -307,29 +307,29 @@ export default async function HomePage() {
       {/* 🛡️ ROW 5: Clean Assurance & Privilege Banner */}
       <ScrollReveal direction="up" distance={28}>
         <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="p-8 sm:p-12 rounded-3xl border border-[#E7DFD5] bg-white shadow-lg grid grid-cols-1 lg:grid-cols-12 gap-8 items-center luxury-card-hover">
+          <div className="p-8 sm:p-12 rounded-3xl border border-[#E5DCF5] bg-white shadow-lg grid grid-cols-1 lg:grid-cols-12 gap-8 items-center luxury-card-hover">
             <div className="lg:col-span-8 space-y-3">
-              <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-[#FBF4E2] text-[#8E6C0C] border border-[#C59B27]/40">
+              <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-[#F3E8FF] text-[#5B21B6] border border-[#8B5CF6]/40">
                 ✦ Fashion Cart Privilege
               </span>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#141416]">
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#1B112B]">
                 Experience Everyday Luxury with Complete Peace of Mind
               </h2>
-              <p className="text-xs sm:text-sm text-[#4B4E56] leading-relaxed max-w-xl">
+              <p className="text-xs sm:text-sm text-[#4E4266] leading-relaxed max-w-xl">
                 Every garment undergoes a 6-point tailoring inspection. Enjoy free express doorstep delivery, hassle-free size exchanges, Cash on Delivery, and official GST tax invoices on all orders.
               </p>
               <div className="flex flex-wrap gap-3 pt-2">
                 <Link
                   href="/shop"
                   prefetch={true}
-                  className="px-6 py-3 rounded-full text-xs font-bold uppercase tracking-wider bg-[#141416] text-white hover:bg-[#25262B] transition-colors shadow-sm cursor-pointer active:scale-95"
+                  className="px-6 py-3 rounded-full text-xs font-bold uppercase tracking-wider bg-gradient-to-r from-[#9333EA] to-[#6D28D9] text-white hover:from-[#A855F7] hover:to-[#7C3AED] transition-all shadow-sm cursor-pointer active:scale-95"
                 >
                   Join the Royal Edit →
                 </Link>
                 <Link
                   href="/contact"
                   prefetch={true}
-                  className="px-6 py-3 rounded-full border border-[#C59B27] text-xs font-bold uppercase tracking-wider text-[#141416] hover:bg-[#F4EFEA] transition-colors cursor-pointer active:scale-95"
+                  className="px-6 py-3 rounded-full border border-[#7C3AED] text-xs font-bold uppercase tracking-wider text-[#5B21B6] hover:bg-[#F3ECFE] transition-colors cursor-pointer active:scale-95"
                 >
                   Visit Indiranagar Boutique
                 </Link>
@@ -337,25 +337,25 @@ export default async function HomePage() {
             </div>
 
             <div className="lg:col-span-4 grid grid-cols-2 gap-3 text-xs">
-              <div className="p-3.5 rounded-2xl border border-[#E7DFD5] bg-[#FAF8F5] space-y-1 transition-transform duration-300 hover:scale-105">
+              <div className="p-3.5 rounded-2xl border border-[#E5DCF5] bg-[#FAF7FF] space-y-1 transition-transform duration-300 hover:scale-105">
                 <span className="text-xl">✨</span>
-                <p className="font-bold text-[#141416]">100% Genuine</p>
-                <p className="text-[10px] text-[#787C87]">Certified fabrics</p>
+                <p className="font-bold text-[#1B112B]">100% Genuine</p>
+                <p className="text-[10px] text-[#75688F]">Certified fabrics</p>
               </div>
-              <div className="p-3.5 rounded-2xl border border-[#E7DFD5] bg-[#FAF8F5] space-y-1 transition-transform duration-300 hover:scale-105">
+              <div className="p-3.5 rounded-2xl border border-[#E5DCF5] bg-[#FAF7FF] space-y-1 transition-transform duration-300 hover:scale-105">
                 <span className="text-xl">🔄</span>
-                <p className="font-bold text-[#141416]">7-Day Return</p>
-                <p className="text-[10px] text-[#787C87]">Doorstep pickup</p>
+                <p className="font-bold text-[#1B112B]">7-Day Return</p>
+                <p className="text-[10px] text-[#75688F]">Doorstep pickup</p>
               </div>
-              <div className="p-3.5 rounded-2xl border border-[#E7DFD5] bg-[#FAF8F5] space-y-1 transition-transform duration-300 hover:scale-105">
+              <div className="p-3.5 rounded-2xl border border-[#E5DCF5] bg-[#FAF7FF] space-y-1 transition-transform duration-300 hover:scale-105">
                 <span className="text-xl">🚚</span>
-                <p className="font-bold text-[#141416]">Live Tracking</p>
-                <p className="text-[10px] text-[#787C87]">Realtime AWB status</p>
+                <p className="font-bold text-[#1B112B]">Live Tracking</p>
+                <p className="text-[10px] text-[#75688F]">Realtime AWB status</p>
               </div>
-              <div className="p-3.5 rounded-2xl border border-[#E7DFD5] bg-[#FAF8F5] space-y-1 transition-transform duration-300 hover:scale-105">
+              <div className="p-3.5 rounded-2xl border border-[#E5DCF5] bg-[#FAF7FF] space-y-1 transition-transform duration-300 hover:scale-105">
                 <span className="text-xl">🧾</span>
-                <p className="font-bold text-[#141416]">Tax Invoices</p>
-                <p className="text-[10px] text-[#787C87]">Downloadable PDF</p>
+                <p className="font-bold text-[#1B112B]">Tax Invoices</p>
+                <p className="text-[10px] text-[#75688F]">Downloadable PDF</p>
               </div>
             </div>
           </div>

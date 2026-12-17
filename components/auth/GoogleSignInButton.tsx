@@ -158,10 +158,10 @@ export default function GoogleSignInButton({
           type="button"
           onClick={handleClick}
           disabled={loading}
-          className="w-full py-2.5 px-4 rounded-full border border-[#E7DFD5] bg-white hover:bg-[#F4EFEA] text-[#141416] font-bold text-xs flex items-center justify-center gap-2.5 transition-all shadow-xs disabled:opacity-60 cursor-pointer"
+          className="w-full py-2.5 px-4 rounded-full border border-fc-border bg-white hover:bg-fc-bg-subtle text-fc-text font-bold text-xs flex items-center justify-center gap-2.5 transition-all shadow-xs disabled:opacity-60 cursor-pointer"
         >
           {loading ? (
-            <span className="w-4 h-4 border-2 border-[#141416] border-t-transparent rounded-full animate-spin" />
+            <span className="w-4 h-4 border-2 border-fc-primary border-t-transparent rounded-full animate-spin" />
           ) : (
             <svg className="w-4 h-4" viewBox="0 0 24 24">
               <path
@@ -189,11 +189,11 @@ export default function GoogleSignInButton({
       {/* Google OAuth Setup Helper Modal for Admin / Developer */}
       {showConfigModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl border border-[#E7DFD5] space-y-4 text-left">
+          <div className="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl border border-fc-border space-y-4 text-left">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="text-xl">🌐</span>
-                <h3 className="font-display text-base font-bold text-[#141416]">
+                <h3 className="font-display text-base font-bold text-fc-text">
                   Google Sign-In Configuration
                 </h3>
               </div>
@@ -210,7 +210,7 @@ export default function GoogleSignInButton({
             </p>
 
             <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-2 text-slate-700 font-sans">
-              <p className="font-bold text-[#141416]">Quick 2-Minute Setup Steps:</p>
+              <p className="font-bold text-fc-text">Quick 2-Minute Setup Steps:</p>
               <ol className="list-decimal list-inside space-y-1.5 text-[11px] text-slate-600">
                 <li>Go to <strong>console.cloud.google.com</strong></li>
                 <li>Navigate to <strong>APIs &amp; Services &gt; Credentials</strong></li>
@@ -229,7 +229,7 @@ export default function GoogleSignInButton({
             <div className="flex justify-end gap-2 pt-2">
               <button
                 onClick={() => setShowConfigModal(false)}
-                className="px-5 py-2.5 rounded-full bg-[#141416] text-white text-xs font-bold hover:bg-[#25262B] transition-all"
+                className="px-5 py-2.5 rounded-full bg-fc-primary text-white text-xs font-bold hover:bg-fc-primary-hover transition-all"
               >
                 Got It, Thanks!
               </button>

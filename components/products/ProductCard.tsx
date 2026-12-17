@@ -106,7 +106,7 @@ export default function ProductCard({ product }: { product: CardProduct }) {
     <>
       <ScrollBounceCard className="w-full h-full">
         <div
-          className="group relative flex flex-col rounded-2xl bg-white border border-[#E7DFD5] p-3 sm:p-3.5 transition-all duration-300 hover:border-[#C59B27]/80 hover:shadow-lg hover:-translate-y-1 luxury-card-hover w-full h-full"
+          className="group relative flex flex-col rounded-2xl bg-white border border-fc-border p-3 sm:p-3.5 transition-all duration-300 hover:border-fc-accent/80 hover:shadow-lg hover:-translate-y-1 luxury-card-hover w-full h-full"
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
         >
@@ -114,7 +114,7 @@ export default function ProductCard({ product }: { product: CardProduct }) {
           <Link
             href={`/products/${product.slug}`}
             prefetch={true}
-            className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-[#F4EFEA] block"
+            className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-fc-bg-subtle block"
           >
             <Image
               src={isHovered && secondaryImage ? secondaryImage : primaryImage}
@@ -127,17 +127,17 @@ export default function ProductCard({ product }: { product: CardProduct }) {
             {/* Top Badges */}
             <div className="absolute left-2.5 top-2.5 flex flex-col gap-1 z-10">
               {pct && (
-                <span className="rounded-md px-2 py-0.5 text-[9px] sm:text-[10px] font-extrabold uppercase bg-[#C59B27] text-white shadow-xs tracking-wider">
+                <span className="rounded-md px-2 py-0.5 text-[9px] sm:text-[10px] font-extrabold uppercase bg-fc-accent text-white shadow-xs tracking-wider">
                   {pct}% OFF
                 </span>
               )}
               {isNew && !pct && (
-                <span className="rounded-md px-2 py-0.5 text-[9px] sm:text-[10px] font-bold uppercase bg-[#141416] text-white shadow-xs tracking-wider">
+                <span className="rounded-md px-2 py-0.5 text-[9px] sm:text-[10px] font-bold uppercase bg-fc-primary text-white shadow-xs tracking-wider">
                   New
                 </span>
               )}
               {!inStock && (
-                <span className="rounded-md bg-[#141416]/90 px-2 py-0.5 text-[9px] font-bold text-white shadow-xs tracking-wider">
+                <span className="rounded-md bg-fc-primary/90 px-2 py-0.5 text-[9px] font-bold text-white shadow-xs tracking-wider">
                   Sold Out
                 </span>
               )}
@@ -149,7 +149,7 @@ export default function ProductCard({ product }: { product: CardProduct }) {
               className={`absolute right-2.5 top-2.5 z-10 h-8 w-8 rounded-full border flex items-center justify-center backdrop-blur-md transition-all shadow-2xs cursor-pointer active:scale-90 ${
                 isWishlisted
                   ? "bg-rose-50 border-rose-300 text-rose-600 scale-105"
-                  : "bg-white/90 border-[#E7DFD5] text-[#787C87] hover:text-rose-600 hover:scale-105"
+                  : "bg-white/90 border-fc-border text-fc-text-dim hover:text-rose-600 hover:scale-105"
               }`}
               aria-label="Save to Wishlist"
             >
@@ -159,10 +159,10 @@ export default function ProductCard({ product }: { product: CardProduct }) {
             {/* Hover Size Strip Overlay */}
             {sizes.length > 0 && (
               <div className="absolute inset-x-2.5 bottom-12 hidden sm:flex items-center justify-center gap-1 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-2 group-hover:translate-y-0 z-10">
-                <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/95 backdrop-blur-md border border-[#E7DFD5] shadow-sm">
-                  <span className="text-[9px] font-bold uppercase text-[#787C87] mr-0.5">Sizes:</span>
+                <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/95 backdrop-blur-md border border-fc-border shadow-sm">
+                  <span className="text-[9px] font-bold uppercase text-fc-text-dim mr-0.5">Sizes:</span>
                   {sizes.slice(0, 5).map((s) => (
-                    <span key={s} className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#FAF8F5] text-[#141416]">
+                    <span key={s} className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-fc-bg text-fc-text">
                       {s}
                     </span>
                   ))}
@@ -178,7 +178,7 @@ export default function ProductCard({ product }: { product: CardProduct }) {
                   e.stopPropagation();
                   setQuickViewOpen(true);
                 }}
-                className="w-full py-2 px-3 rounded-lg bg-white/95 backdrop-blur-md border border-[#E7DFD5] hover:bg-[#141416] hover:text-white hover:border-[#141416] text-[#141416] font-bold text-[10px] uppercase tracking-wider shadow-md transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
+                className="w-full py-2 px-3 rounded-lg bg-white/95 backdrop-blur-md border border-fc-border hover:bg-fc-primary hover:text-white hover:border-fc-primary text-fc-text font-bold text-[10px] uppercase tracking-wider shadow-md transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
               >
                 <span>Quick View</span>
               </button>
@@ -188,44 +188,44 @@ export default function ProductCard({ product }: { product: CardProduct }) {
           {/* Product Details Info Area */}
           <div className="mt-3 flex flex-1 flex-col justify-between space-y-2 px-0.5">
             <div className="space-y-1">
-              <div className="flex items-center justify-between gap-1 text-[10px] sm:text-[11px] text-[#787C87]">
-                <span className="font-semibold uppercase tracking-wider truncate text-[#C59B27]">
+              <div className="flex items-center justify-between gap-1 text-[10px] sm:text-[11px] text-fc-text-dim">
+                <span className="font-semibold uppercase tracking-wider truncate text-fc-accent">
                   {product.brand || "Atelier Edition"}
                 </span>
-                <span className="flex items-center gap-0.5 shrink-0 font-bold text-[#141416]">
-                  <span className="text-[#C59B27]">★</span>
+                <span className="flex items-center gap-0.5 shrink-0 font-bold text-fc-text">
+                  <span className="text-fc-accent">★</span>
                   <span>{ratingVal}</span>
-                  <span className="text-[9px] text-[#787C87]">({reviewsCount})</span>
+                  <span className="text-[9px] text-fc-text-dim">({reviewsCount})</span>
                 </span>
               </div>
 
               <Link href={`/products/${product.slug}`} prefetch={true} className="block group/title">
-                <h3 className="font-display text-xs sm:text-sm font-semibold text-[#141416] group-hover/title:text-[#C59B27] transition-colors line-clamp-2 leading-snug">
+                <h3 className="font-display text-xs sm:text-sm font-semibold text-fc-text group-hover/title:text-fc-accent transition-colors line-clamp-2 leading-snug">
                   {product.name}
                 </h3>
               </Link>
             </div>
 
             {/* Pricing Section */}
-            <div className="pt-1.5 border-t border-[#E7DFD5]/60 flex flex-wrap items-baseline gap-1.5 sm:gap-2">
-              <span className="font-mono text-sm sm:text-base font-bold text-[#141416]">
+            <div className="pt-1.5 border-t border-fc-border/60 flex flex-wrap items-baseline gap-1.5 sm:gap-2">
+              <span className="font-mono text-sm sm:text-base font-bold text-fc-text">
                 {formatINR(price)}
               </span>
               {compareAt && compareAt > price && (
-                <span className="font-mono text-xs text-[#787C87] line-through">
+                <span className="font-mono text-xs text-fc-text-dim line-through">
                   {formatINR(compareAt)}
                 </span>
               )}
               {pct && (
-                <span className="text-[10px] sm:text-[11px] font-extrabold text-[#C59B27]">
+                <span className="text-[10px] sm:text-[11px] font-extrabold text-fc-accent">
                   {pct}% off
                 </span>
               )}
             </div>
 
-            <div className="flex items-center justify-between text-[9px] sm:text-[10px] text-[#787C87] font-medium pt-0.5">
+            <div className="flex items-center justify-between text-[9px] sm:text-[10px] text-fc-text-dim font-medium pt-0.5">
               <span>Free Express Delivery</span>
-              <span className="text-[#141416] font-semibold">COD Available</span>
+              <span className="text-fc-text font-semibold">COD Available</span>
             </div>
           </div>
         </div>

@@ -363,7 +363,7 @@ export default function ProductDetailClient({
         <div className="lg:col-span-5 space-y-4 lg:sticky lg:top-24">
           <div
             onClick={() => setLightboxOpen(true)}
-            className="relative aspect-[3/4] w-full overflow-hidden rounded-3xl border border-[#E7DFD5] bg-[#F4EFEA] group shadow-sm cursor-pointer transition-all duration-300 hover:shadow-xl"
+            className="relative aspect-[3/4] w-full overflow-hidden rounded-3xl border border-fc-border bg-fc-bg-subtle group shadow-sm cursor-pointer transition-all duration-300 hover:shadow-xl"
             title="Click or tap to open Fullscreen HD Studio Lookbook"
           >
             {displayImages[activeImage] ? (
@@ -418,14 +418,14 @@ export default function ProductDetailClient({
 
             {/* Floating High-Definition Zoom Indicator Badge */}
             <div className="absolute bottom-3 right-3 z-10 opacity-90 group-hover:opacity-100 transition-opacity pointer-events-none">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-[#141416]/85 backdrop-blur-md text-white border border-white/20 shadow-md">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-fc-primary/85 backdrop-blur-md text-white border border-white/20 shadow-md">
                 <span>✨</span> Fullscreen HD Lookbook
               </span>
             </div>
 
             {pct && (
               <div className="absolute top-3 left-3 z-10">
-                <span className="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wide bg-[#C59B27] text-white shadow-md">
+                <span className="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wide bg-fc-accent text-white shadow-md">
                   {pct}% OFF
                 </span>
               </div>
@@ -452,14 +452,14 @@ export default function ProductDetailClient({
                   onClick={() => setActiveImage(i)}
                   className={`relative h-20 w-16 shrink-0 overflow-hidden rounded-2xl border-2 transition-all duration-200 cursor-pointer ${
                     i === activeImage
-                      ? "border-[#C59B27] ring-4 ring-[#C59B27]/30 scale-105 shadow-md opacity-100"
+                      ? "border-fc-accent ring-4 ring-fc-accent/30 scale-105 shadow-md opacity-100"
                       : "border-slate-200 opacity-60 hover:opacity-100 hover:border-slate-400 hover:scale-102"
                   }`}
                   aria-label={`View look ${i + 1}`}
                 >
                   <Image src={img.imageUrl} alt="" fill sizes="64px" className="object-cover" />
                   {i === activeImage && (
-                    <div className="absolute bottom-1 right-1 h-2 w-2 rounded-full bg-[#C59B27] ring-1 ring-white" />
+                    <div className="absolute bottom-1 right-1 h-2 w-2 rounded-full bg-fc-accent ring-1 ring-white" />
                   )}
                 </button>
               ))}
@@ -492,15 +492,15 @@ export default function ProductDetailClient({
           {/* Header Info */}
           <div>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#C59B27]">
+              <span className="text-xs font-bold uppercase tracking-wider text-fc-accent">
                 {product.brand || "Fashion Cart Studio"}
               </span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FBF4E2] text-[#8E6C0C] border border-[#C59B27]/40">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-fc-badge-bg text-fc-badge-fg border border-fc-accent/40">
                 ✦ FC Certified Quality
               </span>
             </div>
 
-            <h1 className="font-display text-2xl sm:text-3xl font-bold leading-snug text-[#141416] mt-1.5">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold leading-snug text-fc-text mt-1.5">
               {product.name}
             </h1>
 
@@ -508,36 +508,36 @@ export default function ProductDetailClient({
             <div className="mt-2 flex items-center gap-2 text-xs">
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
                 <span>{Number(product.averageRating || 4.8).toFixed(1)}</span>
-                <span className="text-[#C59B27]">★</span>
+                <span className="text-fc-accent">★</span>
               </span>
-              <span className="text-[#787C87]">· {product.totalReviews || 28} Verified Reviews</span>
-              <span className="text-[#E7DFD5]">|</span>
+              <span className="text-fc-text-dim">· {product.totalReviews || 28} Verified Reviews</span>
+              <span className="text-fc-border">|</span>
               <span className="text-emerald-800 font-semibold">96% Recommend this</span>
             </div>
 
             {/* Price & Discounts */}
             <div className="mt-4 flex items-baseline gap-3">
-              <span className="font-mono text-3xl font-black text-[#141416]">
+              <span className="font-mono text-3xl font-black text-fc-text">
                 {formatINR(selected?.price ?? 0)}
               </span>
               {selected?.compareAtPrice && Number(selected.compareAtPrice) > Number(selected.price) && (
                 <>
-                  <span className="font-mono text-base text-[#787C87] line-through">
+                  <span className="font-mono text-base text-fc-text-dim line-through">
                     {formatINR(selected.compareAtPrice)}
                   </span>
                   {pct && (
-                    <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-[#FBF4E2] text-[#8E6C0C] border border-[#C59B27]/40">
+                    <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-fc-badge-bg text-fc-badge-fg border border-fc-accent/40">
                       {pct}% OFF
                     </span>
                   )}
                 </>
               )}
             </div>
-            <p className="text-[11px] text-[#787C87] mt-1">Inclusive of all taxes · Free express shipping on this item</p>
+            <p className="text-[11px] text-fc-text-dim mt-1">Inclusive of all taxes · Free express shipping on this item</p>
           </div>
 
           {/* Social Proof Live Viewers */}
-          <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#E7DFD5] text-xs text-[#141416] font-medium">
+          <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-fc-bg border border-fc-border text-xs text-fc-text font-medium">
             <span className="text-sm pulse-dot">✨</span>
             <span>
               <strong>Popular Choice:</strong> 14 shoppers are viewing this piece right now
@@ -546,8 +546,8 @@ export default function ProductDetailClient({
 
           {/* Colour Selection */}
           <div>
-            <div className="text-xs font-bold uppercase tracking-wider text-[#787C87]">
-              Colour / Finish: <span className="font-bold text-[#141416]">{colour}</span>
+            <div className="text-xs font-bold uppercase tracking-wider text-fc-text-dim">
+              Colour / Finish: <span className="font-bold text-fc-text">{colour}</span>
             </div>
             <div className="mt-2 flex flex-wrap gap-2">
               {colours.map((c) => (
@@ -556,11 +556,11 @@ export default function ProductDetailClient({
                   onClick={() => handleColourChange(c)}
                   className={`rounded-xl border px-3.5 py-2 text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
                     c === colour
-                      ? "border-[#141416] bg-[#141416] text-white shadow-xs scale-102"
-                      : "border-[#E7DFD5] bg-white text-[#141416] hover:border-[#C59B27]"
+                      ? "border-fc-primary bg-fc-primary text-white shadow-xs scale-102"
+                      : "border-fc-border bg-white text-fc-text hover:border-fc-accent"
                   }`}
                 >
-                  <span className={`w-2.5 h-2.5 rounded-full ${c === colour ? "bg-[#C59B27]" : "bg-[#C59B27]/60"}`} />
+                  <span className={`w-2.5 h-2.5 rounded-full ${c === colour ? "bg-fc-accent" : "bg-fc-accent/60"}`} />
                   <span>{c}</span>
                 </button>
               ))}
@@ -569,12 +569,12 @@ export default function ProductDetailClient({
 
           {/* Size Selection & Size Guide */}
           <div>
-            <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#787C87]">
-              <span>Size: <span className="font-bold text-[#141416]">{size}</span></span>
+            <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-fc-text-dim">
+              <span>Size: <span className="font-bold text-fc-text">{size}</span></span>
               <button
                 type="button"
                 onClick={() => setSizeGuideOpen(true)}
-                className="text-[#C59B27] hover:underline font-bold flex items-center gap-1 normal-case text-xs cursor-pointer"
+                className="text-fc-accent hover:underline font-bold flex items-center gap-1 normal-case text-xs cursor-pointer"
               >
                 {isJewelleryItem ? "💍 Jewellery Size Guide (Bangles, Rings)" : "📏 Size Chart & Fit Guide"}
               </button>
@@ -587,8 +587,8 @@ export default function ProductDetailClient({
                   onClick={() => setSize(v.size)}
                   className={`rounded-xl border min-w-10 px-3.5 py-2 text-xs font-semibold disabled:opacity-30 disabled:line-through transition-all cursor-pointer ${
                     v.size === size
-                      ? "border-[#141416] bg-[#141416] text-white font-bold shadow-xs scale-102"
-                      : "border-[#E7DFD5] bg-white text-[#141416] hover:border-[#C59B27]"
+                      ? "border-fc-primary bg-fc-primary text-white font-bold shadow-xs scale-102"
+                      : "border-fc-border bg-white text-fc-text hover:border-fc-accent"
                   }`}
                 >
                   {v.size}
@@ -608,24 +608,24 @@ export default function ProductDetailClient({
                 <span className="text-rose-600 font-bold">✕ Sold Out in this combination</span>
               )
             ) : (
-              <span className="text-[#787C87]">Please select colour and size</span>
+              <span className="text-fc-text-dim">Please select colour and size</span>
             )}
           </div>
 
           {/* Quantity & CTA Buttons */}
           <div className="space-y-3 pt-1">
             <div className="flex items-center gap-3">
-              <span className="text-xs font-bold uppercase text-[#787C87]">Quantity</span>
-              <div className="flex items-center border border-[#E7DFD5] rounded-xl overflow-hidden text-sm bg-white">
+              <span className="text-xs font-bold uppercase text-fc-text-dim">Quantity</span>
+              <div className="flex items-center border border-fc-border rounded-xl overflow-hidden text-sm bg-white">
                 <button
-                  className="px-3.5 py-1.5 font-bold hover:bg-[#FAF8F5] text-[#141416] cursor-pointer"
+                  className="px-3.5 py-1.5 font-bold hover:bg-fc-bg text-fc-text cursor-pointer"
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                 >
                   −
                 </button>
-                <span className="w-8 text-center font-bold text-[#141416]">{quantity}</span>
+                <span className="w-8 text-center font-bold text-fc-text">{quantity}</span>
                 <button
-                  className="px-3.5 py-1.5 font-bold hover:bg-[#FAF8F5] text-[#141416] cursor-pointer"
+                  className="px-3.5 py-1.5 font-bold hover:bg-fc-bg text-fc-text cursor-pointer"
                   onClick={() => setQuantity((q) => Math.min(selected?.stockQuantity ?? 1, q + 1))}
                 >
                   +
@@ -638,7 +638,7 @@ export default function ProductDetailClient({
                 <button
                   type="button"
                   onClick={() => router.push("/cart")}
-                  className="flex-1 rounded-full border border-[#141416] bg-[#141416] hover:bg-[#25262B] text-white py-3.5 text-xs font-black uppercase tracking-wider transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer group animate-in fade-in"
+                  className="flex-1 rounded-full border border-fc-primary bg-fc-primary hover:bg-fc-primary-hover text-white py-3.5 text-xs font-black uppercase tracking-wider transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer group animate-in fade-in"
                 >
                   <span className="text-sm">🛍️</span>
                   <span>Go to Bag →</span>
@@ -647,7 +647,7 @@ export default function ProductDetailClient({
                 <button
                   disabled={!selected || selected.stockQuantity === 0 || adding}
                   onClick={() => addToCart(false)}
-                  className="flex-1 rounded-full border-2 border-[#141416] bg-white text-[#141416] hover:bg-[#141416] hover:text-white py-3.5 text-xs font-black uppercase tracking-wider transition-all disabled:opacity-40 shadow-xs cursor-pointer"
+                  className="flex-1 rounded-full border-2 border-fc-primary bg-white text-fc-text hover:bg-fc-primary hover:text-white py-3.5 text-xs font-black uppercase tracking-wider transition-all disabled:opacity-40 shadow-xs cursor-pointer"
                 >
                   {adding ? "Adding to Bag…" : "Add to Bag"}
                 </button>
@@ -657,7 +657,7 @@ export default function ProductDetailClient({
                 type="button"
                 disabled={!product.variants.some((v) => v.stockQuantity > 0) || adding}
                 onClick={() => setBuyNowModalOpen(true)}
-                className="flex-1 rounded-full py-3.5 text-xs font-black uppercase tracking-wider shadow-md bg-[#141416] hover:bg-[#C59B27] text-white transition-all duration-200 disabled:opacity-40 cursor-pointer"
+                className="flex-1 rounded-full py-3.5 text-xs font-black uppercase tracking-wider shadow-md bg-fc-primary hover:bg-fc-accent text-white transition-all duration-200 disabled:opacity-40 cursor-pointer"
               >
                 Buy Now →
               </button>
@@ -670,7 +670,7 @@ export default function ProductDetailClient({
                 productPrice={Number(selected?.price || product.variants[0]?.price)}
                 productSku={product.slug}
                 customMessage={`Hi Fashion Cart Stylist, I am looking at "${product.name}" (${colour}/${size}) and would like assistance with sizing, fabric details, or custom order styling.`}
-                className="w-full py-3 rounded-full border border-[#25D366]/40 bg-[#25D366]/10 hover:bg-[#25D366] text-[#141416] hover:text-white font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                className="w-full py-3 rounded-full border border-[#25D366]/40 bg-[#25D366]/10 hover:bg-[#25D366] text-fc-text hover:text-white font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs"
               >
                 <span>💬</span>
                 <span>Inquire &amp; Order on WhatsApp</span>

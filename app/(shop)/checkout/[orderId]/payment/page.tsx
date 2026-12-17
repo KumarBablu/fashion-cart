@@ -178,7 +178,7 @@ export default function PaymentPage({ params }: { params: Promise<{ orderId: str
           contact: rzpData.customer?.phone || "",
         },
         theme: {
-          color: activeStore === "jewellery" ? "#C59B27" : "#0C3B2E",
+          color: activeStore === "jewellery" ? "#C59B27" : "#7C3AED",
         },
         modal: {
           ondismiss: function () {
@@ -387,8 +387,8 @@ export default function PaymentPage({ params }: { params: Promise<{ orderId: str
   if (!data) {
     return (
       <div className="mx-auto max-w-lg px-4 py-28 text-center space-y-3">
-        <div className="w-10 h-10 border-3 border-[#C59B27] border-t-transparent rounded-full animate-spin mx-auto" />
-        <p className="text-xs uppercase tracking-widest font-bold text-[#787C87]">Loading Boutique Payment Desk…</p>
+        <div className="w-10 h-10 border-3 border-fc-accent border-t-transparent rounded-full animate-spin mx-auto" />
+        <p className="text-xs uppercase tracking-widest font-bold text-fc-text-dim">Loading Boutique Payment Desk…</p>
       </div>
     );
   }
@@ -415,7 +415,7 @@ export default function PaymentPage({ params }: { params: Promise<{ orderId: str
               <span className="text-[10px] font-black uppercase tracking-wider text-rose-600">
                 Action Required
               </span>
-              <h1 className="font-display text-xl font-bold text-[#141416] dark:text-white">
+              <h1 className="font-display text-xl font-bold text-fc-text dark:text-white">
                 Payment Verification Issue
               </h1>
             </div>
@@ -441,13 +441,13 @@ export default function PaymentPage({ params }: { params: Promise<{ orderId: str
                   data.order.payment.status = "PAYMENT_PENDING";
                 }
               }}
-              className="w-full py-3 px-5 rounded-full font-bold text-xs uppercase tracking-wider bg-[#141416] text-[#C59B27] hover:bg-[#25262B] hover:text-white transition-all shadow-md text-center cursor-pointer block"
+              className="w-full py-3 px-5 rounded-full font-bold text-xs uppercase tracking-wider bg-fc-primary text-fc-accent hover:bg-fc-primary-hover hover:text-white transition-all shadow-md text-center cursor-pointer block"
             >
               🔁 Re-Submit Screenshot & UTR →
             </button>
             <Link
               href="/shop"
-              className="text-xs font-semibold text-[#787C87] hover:text-[#141416] transition-colors py-1 text-center"
+              className="text-xs font-semibold text-fc-text-dim hover:text-fc-text transition-colors py-1 text-center"
             >
               ← Back to Boutique
             </Link>
@@ -461,48 +461,48 @@ export default function PaymentPage({ params }: { params: Promise<{ orderId: str
   if (isVerified || isUnderReview) {
     return (
       <div className="mx-auto max-w-lg px-4 py-16 text-center animate-in fade-in zoom-in-95 duration-300">
-        <div className="p-7 sm:p-8 rounded-[32px] border border-[#E7DFD5] bg-white dark:bg-neutral-900 shadow-xl space-y-5 text-left">
+        <div className="p-7 sm:p-8 rounded-[32px] border border-fc-border bg-white dark:bg-neutral-900 shadow-xl space-y-5 text-left">
           
           <div className="flex items-center gap-3.5">
             <div className={`w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shadow-md shrink-0 ${
-              isVerified ? "bg-emerald-600 text-white" : "bg-[#141416] text-[#C59B27] border border-[#C59B27]/40"
+              isVerified ? "bg-emerald-600 text-white" : "bg-fc-primary text-fc-accent border border-fc-accent/40"
             }`}>
               {isVerified ? "✓" : "⏳"}
             </div>
             <div>
-              <span className={`text-[10px] font-black uppercase tracking-wider ${isVerified ? "text-emerald-700" : "text-[#C59B27]"}`}>
+              <span className={`text-[10px] font-black uppercase tracking-wider ${isVerified ? "text-emerald-700" : "text-fc-accent"}`}>
                 {isVerified ? "Confirmed & Invoiced" : "Payment Proof Received"}
               </span>
-              <h1 className="font-display text-xl sm:text-2xl font-bold text-[#141416] dark:text-white">
+              <h1 className="font-display text-xl sm:text-2xl font-bold text-fc-text dark:text-white">
                 {isVerified ? "Payment Confirmed!" : "Verification in Progress"}
               </h1>
             </div>
           </div>
 
-          <p className="text-xs text-[#5A5E69] dark:text-neutral-300 leading-relaxed">
+          <p className="text-xs text-fc-text-muted dark:text-neutral-300 leading-relaxed">
             {isVerified
               ? "Payment verified. Your order is confirmed and queued for priority dispatch."
               : "Your payment proof has been recorded. Our team will verify and confirm your order shortly."}
           </p>
 
           {/* Quick Summary Card */}
-          <div className="p-4 rounded-2xl bg-[#FAF8F5] dark:bg-neutral-800 border border-[#E7DFD5] space-y-2.5 text-xs">
+          <div className="p-4 rounded-2xl bg-fc-bg dark:bg-neutral-800 border border-fc-border space-y-2.5 text-xs">
             <div className="flex items-center justify-between">
-              <span className="text-[#787C87]">Order Reference:</span>
-              <span className="font-mono font-bold text-[#141416] dark:text-white">#{data.order.orderNumber}</span>
+              <span className="text-fc-text-dim">Order Reference:</span>
+              <span className="font-mono font-bold text-fc-text dark:text-white">#{data.order.orderNumber}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[#787C87]">Amount Paid:</span>
+              <span className="text-fc-text-dim">Amount Paid:</span>
               <span className="font-mono font-black text-emerald-600">{formatINR(data.order.total)}</span>
             </div>
             {data.order.payment?.utrNumber && (
               <div className="flex items-center justify-between">
-                <span className="text-[#787C87]">UTR Number:</span>
-                <span className="font-mono font-bold text-[#141416] dark:text-white">{data.order.payment.utrNumber}</span>
+                <span className="text-fc-text-dim">UTR Number:</span>
+                <span className="font-mono font-bold text-fc-text dark:text-white">{data.order.payment.utrNumber}</span>
               </div>
             )}
-            <div className="flex items-center justify-between pt-1 border-t border-[#E7DFD5]">
-              <span className="text-[#787C87]">Status:</span>
+            <div className="flex items-center justify-between pt-1 border-t border-fc-border">
+              <span className="text-fc-text-dim">Status:</span>
               <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
                 isVerified ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
               }`}>
@@ -512,15 +512,15 @@ export default function PaymentPage({ params }: { params: Promise<{ orderId: str
           </div>
 
           {!isVerified && (
-            <div className="flex items-center justify-between p-3 rounded-2xl bg-[#FAF6EE] border border-[#E7D6A8] text-xs text-[#5A5E69]">
+            <div className="flex items-center justify-between p-3 rounded-2xl bg-[#FAF6EE] border border-[#E7D6A8] text-xs text-fc-text-muted">
               <span>Waiting for approval?</span>
               <button
                 type="button"
                 onClick={manualCheckStatus}
                 disabled={refreshingStatus}
-                className="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#141416] text-[#C59B27] hover:bg-[#25262B] transition-all cursor-pointer shadow-xs flex items-center gap-1.5"
+                className="px-3 py-1.5 rounded-xl text-xs font-bold bg-fc-primary text-fc-accent hover:bg-fc-primary-hover transition-all cursor-pointer shadow-xs flex items-center gap-1.5"
               >
-                {refreshingStatus && <span className="w-3 h-3 border-2 border-[#C59B27] border-t-transparent rounded-full animate-spin" />}
+                {refreshingStatus && <span className="w-3 h-3 border-2 border-fc-accent border-t-transparent rounded-full animate-spin" />}
                 <span>{refreshingStatus ? "Checking…" : "🔄 Refresh"}</span>
               </button>
             </div>
@@ -529,13 +529,13 @@ export default function PaymentPage({ params }: { params: Promise<{ orderId: str
           <div className="pt-1 flex flex-col gap-2.5">
             <Link
               href={`/account/orders/${data.order.id}`}
-              className="w-full py-3 px-5 rounded-full font-bold text-xs uppercase tracking-wider bg-[#141416] text-[#C59B27] hover:bg-[#25262B] hover:text-white transition-all shadow-md text-center block"
+              className="w-full py-3 px-5 rounded-full font-bold text-xs uppercase tracking-wider bg-fc-primary text-fc-accent hover:bg-fc-primary-hover hover:text-white transition-all shadow-md text-center block"
             >
               View Order Tracking & Invoice →
             </Link>
             <Link
               href="/shop"
-              className="text-xs font-semibold text-[#787C87] hover:text-[#141416] transition-colors py-1 text-center"
+              className="text-xs font-semibold text-fc-text-dim hover:text-fc-text transition-colors py-1 text-center"
             >
               ← Back to Boutique
             </Link>
@@ -550,57 +550,57 @@ export default function PaymentPage({ params }: { params: Promise<{ orderId: str
       
       {/* Header Banner */}
       <div className="text-center space-y-1.5">
-        <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-[#FBF4E2] border border-[#C59B27]/40 text-[#8E6C0C] text-[10px] font-extrabold uppercase tracking-widest shadow-2xs">
+        <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-fc-badge-bg border border-fc-accent/40 text-fc-badge-fg text-[10px] font-extrabold uppercase tracking-widest shadow-2xs">
           <span>⚜️ Secure Boutique Payment</span>
         </div>
-        <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#141416] dark:text-white">
+        <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-fc-text dark:text-white">
           Complete Your Payment
         </h1>
-        <p className="text-xs font-semibold text-[#787C87] tracking-wider">
-          Order Reference: <strong className="font-mono text-[#141416] dark:text-white">#{data.order.orderNumber}</strong>
+        <p className="text-xs font-semibold text-fc-text-dim tracking-wider">
+          Order Reference: <strong className="font-mono text-fc-text dark:text-white">#{data.order.orderNumber}</strong>
         </p>
       </div>
 
       {/* Main Luxury Container */}
-      <div className="rounded-[32px] border border-[#E7DFD5] bg-[#FAF8F5] dark:bg-neutral-900/90 shadow-xl p-5 sm:p-8 space-y-6 relative overflow-hidden backdrop-blur-xs">
+      <div className="rounded-[32px] border border-fc-border bg-fc-bg dark:bg-neutral-900/90 shadow-xl p-5 sm:p-8 space-y-6 relative overflow-hidden backdrop-blur-xs">
         
         {/* Step Progression Bar */}
-        <div className="flex items-center justify-between p-3 sm:p-3.5 rounded-2xl bg-white dark:bg-neutral-800 border border-[#E7DFD5] text-xs">
+        <div className="flex items-center justify-between p-3 sm:p-3.5 rounded-2xl bg-white dark:bg-neutral-800 border border-fc-border text-xs">
           <div className="flex items-center gap-2">
-            <span className="w-5 h-5 rounded-full bg-[#141416] text-[#C59B27] flex items-center justify-center font-bold text-[10px]">1</span>
-            <span className="font-bold text-[#141416] dark:text-white text-[11px] sm:text-xs">Pay via UPI App / QR</span>
+            <span className="w-5 h-5 rounded-full bg-fc-primary text-fc-accent flex items-center justify-center font-bold text-[10px]">1</span>
+            <span className="font-bold text-fc-text dark:text-white text-[11px] sm:text-xs">Pay via UPI App / QR</span>
           </div>
-          <span className="text-[#C59B27] font-black text-xs">➔</span>
+          <span className="text-fc-accent font-black text-xs">➔</span>
           <div className="flex items-center gap-2">
-            <span className="w-5 h-5 rounded-full bg-[#C59B27] text-white flex items-center justify-center font-bold text-[10px]">2</span>
-            <span className="font-bold text-[#141416] dark:text-white text-[11px] sm:text-xs">Attach Screenshot to Confirm</span>
+            <span className="w-5 h-5 rounded-full bg-fc-accent text-white flex items-center justify-center font-bold text-[10px]">2</span>
+            <span className="font-bold text-fc-text dark:text-white text-[11px] sm:text-xs">Attach Screenshot to Confirm</span>
           </div>
         </div>
 
         {/* 1. BASIC ORDER DETAILS & AMOUNT SUMMARY CARD */}
-        <div className="rounded-3xl bg-white dark:bg-neutral-800/90 border border-[#E7DFD5] p-5 sm:p-6 shadow-sm space-y-4 text-left">
+        <div className="rounded-3xl bg-white dark:bg-neutral-800/90 border border-fc-border p-5 sm:p-6 shadow-sm space-y-4 text-left">
           
           {/* Header Row */}
-          <div className="flex items-center justify-between border-b border-[#E7DFD5] pb-3">
+          <div className="flex items-center justify-between border-b border-fc-border pb-3">
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-black uppercase tracking-wider text-[#787C87]">
+                <span className="text-[10px] font-black uppercase tracking-wider text-fc-text-dim">
                   Order Summary
                 </span>
                 <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-200">
                   ⏳ Payment Pending
                 </span>
               </div>
-              <p className="font-mono text-sm font-black text-[#141416] dark:text-white mt-0.5">
+              <p className="font-mono text-sm font-black text-fc-text dark:text-white mt-0.5">
                 #{data.order.orderNumber}
               </p>
             </div>
 
             <div className="text-right">
-              <span className="text-[10px] font-black uppercase tracking-wider text-[#787C87] block">
+              <span className="text-[10px] font-black uppercase tracking-wider text-fc-text-dim block">
                 Total Payable
               </span>
-              <p className="text-xl sm:text-2xl font-black text-[#C59B27] font-display">
+              <p className="text-xl sm:text-2xl font-black text-fc-accent font-display">
                 {formatINR(data.order.total)}
               </p>
             </div>
@@ -608,11 +608,11 @@ export default function PaymentPage({ params }: { params: Promise<{ orderId: str
 
           {/* Shipping Address Summary Snapshot */}
           {address && (
-            <div className="p-3 rounded-2xl bg-[#FAF8F5] dark:bg-neutral-900 border border-[#E7DFD5] text-xs text-[#5A5E69] space-y-1">
-              <p className="font-bold text-[#141416] dark:text-white flex items-center gap-1.5">
+            <div className="p-3 rounded-2xl bg-fc-bg dark:bg-neutral-900 border border-fc-border text-xs text-fc-text-muted space-y-1">
+              <p className="font-bold text-fc-text dark:text-white flex items-center gap-1.5">
                 <span>📍</span> Deliver To: {address.fullName || "Customer"} ({address.mobileNumber})
               </p>
-              <p className="text-[11px] text-[#787C87] truncate">
+              <p className="text-[11px] text-fc-text-dim truncate">
                 {[address.addressLine1, address.addressLine2, address.city, address.state, address.pinCode].filter(Boolean).join(", ")}
               </p>
             </div>
@@ -624,36 +624,36 @@ export default function PaymentPage({ params }: { params: Promise<{ orderId: str
               <button
                 type="button"
                 onClick={() => setShowOrderItems(!showOrderItems)}
-                className="w-full flex items-center justify-between text-xs font-bold text-[#141416] dark:text-white py-1 hover:text-[#C59B27] transition-colors cursor-pointer"
+                className="w-full flex items-center justify-between text-xs font-bold text-fc-text dark:text-white py-1 hover:text-fc-accent transition-colors cursor-pointer"
               >
                 <span>📦 {items.length} Item{items.length > 1 ? "s" : ""} in Order</span>
-                <span className="text-xs text-[#787C87]">{showOrderItems ? "▲ Hide Items" : "▼ View Items"}</span>
+                <span className="text-xs text-fc-text-dim">{showOrderItems ? "▲ Hide Items" : "▼ View Items"}</span>
               </button>
 
               {showOrderItems && (
-                <div className="space-y-2 pt-1 divide-y divide-[#E7DFD5] animate-in fade-in duration-200">
+                <div className="space-y-2 pt-1 divide-y divide-fc-border animate-in fade-in duration-200">
                   {items.map((item) => {
                     const imgUrl = item.product?.images?.[0]?.url;
                     return (
                       <div key={item.id} className="pt-2 flex items-center justify-between gap-3 text-xs">
                         <div className="flex items-center gap-2.5 min-w-0">
                           {imgUrl ? (
-                            <div className="relative w-10 h-10 rounded-xl overflow-hidden bg-[#FAF8F5] shrink-0 border border-[#E7DFD5]">
+                            <div className="relative w-10 h-10 rounded-xl overflow-hidden bg-fc-bg shrink-0 border border-fc-border">
                               <Image src={imgUrl} alt={item.productNameSnapshot} fill className="object-cover" />
                             </div>
                           ) : (
-                            <div className="w-10 h-10 rounded-xl bg-[#FAF8F5] shrink-0 flex items-center justify-center text-xs">
+                            <div className="w-10 h-10 rounded-xl bg-fc-bg shrink-0 flex items-center justify-center text-xs">
                               👗
                             </div>
                           )}
                           <div className="min-w-0">
-                            <p className="font-bold text-[#141416] dark:text-white truncate">{item.productNameSnapshot}</p>
-                            <p className="text-[10px] text-[#787C87]">
+                            <p className="font-bold text-fc-text dark:text-white truncate">{item.productNameSnapshot}</p>
+                            <p className="text-[10px] text-fc-text-dim">
                               Size: {item.sizeSnapshot} · Qty: {item.quantity}
                             </p>
                           </div>
                         </div>
-                        <p className="font-mono font-bold text-[#141416] dark:text-white shrink-0">
+                        <p className="font-mono font-bold text-fc-text dark:text-white shrink-0">
                           {formatINR(item.total)}
                         </p>
                       </div>
@@ -700,12 +700,12 @@ export default function PaymentPage({ params }: { params: Promise<{ orderId: str
         )}
 
         {/* 2C. INSTANT ONLINE PAYMENT AUTO-VERIFY ALTERNATIVE */}
-        <div className="p-5 rounded-3xl bg-gradient-to-br from-[#0C3B2E] to-[#175443] text-white space-y-3.5 shadow-lg border border-[#C59B27]/40 text-left">
+        <div className="p-5 rounded-3xl bg-gradient-to-br from-[#0C3B2E] to-[#175443] text-white space-y-3.5 shadow-lg border border-fc-accent/40 text-left">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <span className="text-xl">⚡</span>
               <div>
-                <p className="font-bold text-sm text-[#FBF4E2]">Instant Auto-Verification (UPI / Cards)</p>
+                <p className="font-bold text-sm text-fc-badge-bg">Instant Auto-Verification (UPI / Cards)</p>
                 <p className="text-[11px] text-[#A8C7BC]">Skip screenshot upload! Instant approval via UPI, Cards & NetBanking.</p>
               </div>
             </div>
@@ -718,7 +718,7 @@ export default function PaymentPage({ params }: { params: Promise<{ orderId: str
             type="button"
             onClick={payWithRazorpay}
             disabled={submittingRazorpay}
-            className="w-full py-3.5 px-6 rounded-full font-bold text-xs uppercase tracking-wider bg-white text-[#0C3B2E] hover:bg-[#FAF8F5] hover:scale-[1.01] active:scale-[0.99] transition-all shadow-md cursor-pointer flex items-center justify-center gap-2"
+            className="w-full py-3.5 px-6 rounded-full font-bold text-xs uppercase tracking-wider bg-white text-[#0C3B2E] hover:bg-fc-bg hover:scale-[1.01] active:scale-[0.99] transition-all shadow-md cursor-pointer flex items-center justify-center gap-2"
           >
             {submittingRazorpay ? (
               <>
@@ -745,11 +745,11 @@ export default function PaymentPage({ params }: { params: Promise<{ orderId: str
         <form
           ref={uploadFormRef}
           onSubmit={submitPayment}
-          className="space-y-5 text-left pt-3 border-t border-[#E7DFD5] dark:border-neutral-800"
+          className="space-y-5 text-left pt-3 border-t border-fc-border dark:border-neutral-800"
         >
           {/* Section Title */}
           <div className="flex items-center justify-between">
-            <span className="text-xs font-black uppercase tracking-wider text-[#141416] dark:text-white flex items-center gap-1.5">
+            <span className="text-xs font-black uppercase tracking-wider text-fc-text dark:text-white flex items-center gap-1.5">
               <span>📸</span> Confirm Your Payment Proof
             </span>
             <span className="text-[10px] font-bold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200">
@@ -760,10 +760,10 @@ export default function PaymentPage({ params }: { params: Promise<{ orderId: str
           {/* Screenshot Upload Dropzone */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="block text-xs font-extrabold text-[#141416] dark:text-white uppercase tracking-wider">
+              <label className="block text-xs font-extrabold text-fc-text dark:text-white uppercase tracking-wider">
                 1. Attach Payment Screenshot <span className="text-rose-500">*</span>
               </label>
-              <span className="text-[10px] font-semibold text-[#787C87]">PNG, JPG, WebP (Max 10MB)</span>
+              <span className="text-[10px] font-semibold text-fc-text-dim">PNG, JPG, WebP (Max 10MB)</span>
             </div>
 
             <input
@@ -783,30 +783,30 @@ export default function PaymentPage({ params }: { params: Promise<{ orderId: str
                 onDrop={handleDrop}
                 className={`p-6 sm:p-8 rounded-3xl border-2 border-dashed transition-all cursor-pointer text-center flex flex-col items-center justify-center space-y-2.5 ${
                   isDragging
-                    ? "border-[#C59B27] bg-[#FBF4E2]"
-                    : "border-[#D9D0C5] bg-white dark:bg-neutral-800/60 hover:border-[#C59B27] hover:bg-[#FAF8F5]"
+                    ? "border-fc-accent bg-fc-badge-bg"
+                    : "border-fc-border bg-white dark:bg-neutral-800/60 hover:border-fc-accent hover:bg-fc-bg"
                 }`}
               >
-                <div className="w-12 h-12 rounded-2xl bg-[#FAF8F5] dark:bg-neutral-900 border border-[#E7DFD5] flex items-center justify-center text-xl shadow-2xs">
+                <div className="w-12 h-12 rounded-2xl bg-fc-bg dark:bg-neutral-900 border border-fc-border flex items-center justify-center text-xl shadow-2xs">
                   📸
                 </div>
                 <div>
-                  <p className="text-xs sm:text-sm font-extrabold text-[#141416] dark:text-white">
+                  <p className="text-xs sm:text-sm font-extrabold text-fc-text dark:text-white">
                     Click to Upload or Drag & Drop Receipt
                   </p>
-                  <p className="text-[11px] text-[#787C87] mt-0.5">
+                  <p className="text-[11px] text-fc-text-dim mt-0.5">
                     Screenshot showing completed payment with UPI reference / UTR
                   </p>
                 </div>
               </div>
             ) : (
-              <div className="p-3.5 rounded-2xl border border-[#E7DFD5] bg-white dark:bg-neutral-800/80 flex items-center justify-between gap-3 shadow-xs">
+              <div className="p-3.5 rounded-2xl border border-fc-border bg-white dark:bg-neutral-800/80 flex items-center justify-between gap-3 shadow-xs">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="relative w-14 h-14 rounded-xl overflow-hidden border border-[#E7DFD5] shrink-0 bg-neutral-100">
+                  <div className="relative w-14 h-14 rounded-xl overflow-hidden border border-fc-border shrink-0 bg-neutral-100">
                     <Image src={previewUrl} alt="Payment Receipt Preview" fill className="object-cover" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-[#141416] dark:text-white truncate">
+                    <p className="text-xs font-bold text-fc-text dark:text-white truncate">
                       {file?.name ?? "payment-screenshot.png"}
                     </p>
                     <p className="text-[10px] text-emerald-600 font-bold flex items-center gap-1 mt-0.5">
@@ -818,7 +818,7 @@ export default function PaymentPage({ params }: { params: Promise<{ orderId: str
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="px-3 py-1.5 rounded-xl text-xs font-bold border border-[#D9D0C5] text-[#141416] hover:border-[#C59B27] transition-all cursor-pointer shrink-0"
+                  className="px-3 py-1.5 rounded-xl text-xs font-bold border border-fc-border text-fc-text hover:border-fc-accent transition-all cursor-pointer shrink-0"
                 >
                   Change File
                 </button>
@@ -830,11 +830,11 @@ export default function PaymentPage({ params }: { params: Promise<{ orderId: str
           <button
             type="submit"
             disabled={submitting || !file}
-            className="w-full py-4 px-6 rounded-full font-black text-xs uppercase tracking-widest transition-all shadow-xl flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed bg-gradient-to-r from-[#141416] to-[#25262B] text-[#C59B27] hover:brightness-110 active:scale-[0.99]"
+            className="w-full py-4 px-6 rounded-full font-black text-xs uppercase tracking-widest transition-all shadow-xl flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed bg-gradient-to-r from-fc-primary to-fc-primary-hover text-fc-accent hover:brightness-110 active:scale-[0.99]"
           >
             {submitting ? (
               <>
-                <div className="w-4 h-4 border-2 border-[#C59B27] border-t-transparent rounded-full animate-spin" />
+                <div className="w-4 h-4 border-2 border-fc-accent border-t-transparent rounded-full animate-spin" />
                 <span>Uploading Screenshot…</span>
               </>
             ) : (
@@ -856,12 +856,12 @@ export default function PaymentPage({ params }: { params: Promise<{ orderId: str
       {/* Luxury Secure Gateway Loading Overlay */}
       {paymentLoadingStage && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-neutral-900 rounded-3xl p-8 max-w-sm w-full text-center space-y-4 shadow-2xl border border-[#E7DFD5] animate-in zoom-in-95 duration-200">
+          <div className="bg-white dark:bg-neutral-900 rounded-3xl p-8 max-w-sm w-full text-center space-y-4 shadow-2xl border border-fc-border animate-in zoom-in-95 duration-200">
             <div className="relative w-14 h-14 mx-auto flex items-center justify-center">
               <div
                 className="w-14 h-14 border-3 rounded-full animate-spin"
                 style={{
-                  borderColor: searchParams.get("store") === "jewellery" ? "#C59B27" : "#0C3B2E",
+                  borderColor: searchParams.get("store") === "jewellery" ? "#C59B27" : "#7C3AED",
                   borderTopColor: "transparent",
                 }}
               />
@@ -869,12 +869,12 @@ export default function PaymentPage({ params }: { params: Promise<{ orderId: str
             </div>
 
             <div className="space-y-1.5">
-              <h3 className="font-display font-bold text-base text-[#141416] dark:text-white">
+              <h3 className="font-display font-bold text-base text-fc-text dark:text-white">
                 {paymentLoadingStage === "VERIFYING"
                   ? "Verifying Payment & Invoicing…"
                   : "Connecting Secure Gateway…"}
               </h3>
-              <p className="text-xs text-[#787C87] leading-relaxed">
+              <p className="text-xs text-fc-text-dim leading-relaxed">
                 {paymentLoadingStage === "VERIFYING"
                   ? "Payment received! Auto-confirming your order and preparing your tax invoice. Please do not refresh."
                   : "Please wait a moment while we initialize your secure encrypted checkout session…"}

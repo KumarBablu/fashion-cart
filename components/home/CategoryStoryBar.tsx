@@ -43,11 +43,11 @@ const CATEGORY_AVATARS = [
 export default function CategoryStoryBar() {
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-        <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+      <div className="flex items-center justify-between border-b border-[#E5DCF5] pb-2">
+        <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#75688F]">
           Shop by Department
         </h3>
-        <Link href="/categories" className="text-xs font-bold text-slate-700 hover:text-amber-700 transition-colors">
+        <Link href="/categories" className="text-xs font-bold text-[#1B112B] hover:text-[#7C3AED] transition-colors">
           All Categories →
         </Link>
       </div>
@@ -60,7 +60,7 @@ export default function CategoryStoryBar() {
             className="flex flex-col items-center gap-2 group shrink-0"
           >
             {/* Story Circle Avatar */}
-            <div className="relative w-18 h-18 sm:w-22 sm:h-22 rounded-full p-0.5 border-2 border-slate-200 group-hover:border-amber-600 group-hover:shadow-lg transition-all duration-300 group-hover:scale-105 bg-white">
+            <div className="relative w-18 h-18 sm:w-22 sm:h-22 rounded-full p-0.5 border-2 border-[#E5DCF5] group-hover:border-[#7C3AED] group-hover:shadow-lg transition-all duration-300 group-hover:scale-105 bg-white">
               <div className="relative w-full h-full rounded-full overflow-hidden">
                 <Image
                   src={cat.image}
@@ -70,11 +70,11 @@ export default function CategoryStoryBar() {
                   className="object-cover transition-transform duration-500 group-hover:scale-110"
                 />
               </div>
-              <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 px-2 py-0.2 rounded-full text-[8px] font-extrabold uppercase bg-slate-900 text-white shadow-xs whitespace-nowrap">
+              <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 px-2 py-0.2 rounded-full text-[8px] font-extrabold uppercase bg-[#1E1033] text-[#DDD6FE] shadow-xs whitespace-nowrap">
                 {cat.badge}
               </span>
             </div>
-            <span className="text-[11px] sm:text-xs font-semibold text-slate-800 group-hover:text-amber-700 transition-colors text-center max-w-[80px] sm:max-w-[90px] truncate">
+            <span className="text-[11px] sm:text-xs font-semibold text-[#1B112B] group-hover:text-[#7C3AED] transition-colors text-center max-w-[80px] sm:max-w-[90px] truncate">
               {cat.name}
             </span>
           </Link>

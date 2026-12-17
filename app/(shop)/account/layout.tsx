@@ -17,7 +17,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
 
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-10">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#E8E3D8]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-fc-border">
         <div className="flex items-center gap-3">
           <div className="relative h-10 w-10 overflow-hidden">
             <Image
@@ -29,9 +29,9 @@ export default async function AccountLayout({ children }: { children: React.Reac
             />
           </div>
           <div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#141416]">My Account</h1>
-            <p className="text-xs text-[#787C87] mt-0.5">
-              Welcome back, <span className="font-bold text-[#141416]">{user.name}</span> ({user.email})
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-fc-text">My Account</h1>
+            <p className="text-xs text-fc-text-dim mt-0.5">
+              Welcome back, <span className="font-bold text-fc-text">{user.name}</span> ({user.email})
             </p>
           </div>
         </div>
@@ -62,7 +62,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
           </div>
           <Link
             href="/admin/dashboard"
-            className="px-4 py-2 rounded-xl bg-[#141416] text-white text-xs font-bold hover:bg-[#25262B] transition-all shadow-sm flex items-center gap-1.5"
+            className="px-4 py-2 rounded-xl bg-fc-primary text-white text-xs font-bold hover:bg-fc-primary-hover transition-all shadow-sm flex items-center gap-1.5"
           >
             <span>🚀</span> Open Admin Console
           </Link>

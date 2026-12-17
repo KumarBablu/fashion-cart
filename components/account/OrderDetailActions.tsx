@@ -43,7 +43,7 @@ export default function OrderDetailActions({
         {!isPaid && status === "PENDING_PAYMENT" && (
           <a
             href={`/checkout/${orderId}/payment${isJewellery ? "?store=jewellery" : ""}`}
-            className="px-4 py-2 rounded-full font-bold text-xs uppercase tracking-wider bg-[#C59B27] text-white hover:bg-[#B0881E] transition-all shadow-md flex items-center gap-1.5"
+            className="px-4 py-2 rounded-full font-bold text-xs uppercase tracking-wider bg-fc-accent text-white hover:bg-fc-accent-hover transition-all shadow-md flex items-center gap-1.5"
           >
             <span>💳</span> Complete Payment Now
           </a>

@@ -171,7 +171,7 @@ export default function PromotionModal() {
       aria-modal="true"
       aria-labelledby="promo-modal-title"
     >
-      <div className="relative w-full max-w-lg overflow-hidden rounded-3xl border border-[#E7DFD5] bg-[#FAF8F5] text-[#141416] shadow-2xl animate-in zoom-in-95 duration-300 my-auto">
+      <div className="relative w-full max-w-lg overflow-hidden rounded-3xl border border-fc-border bg-fc-bg text-fc-text shadow-2xl animate-in zoom-in-95 duration-300 my-auto">
         
         {/* Close Icon Button */}
         <button
@@ -190,7 +190,7 @@ export default function PromotionModal() {
           <Link
             href={activePromo.ctaUrl || "/shop"}
             onClick={handleClose}
-            className="relative aspect-[16/9] w-full overflow-hidden bg-[#141416] block group cursor-pointer"
+            className="relative aspect-[16/9] w-full overflow-hidden bg-fc-primary block group cursor-pointer"
             title={`View ${activePromo.title}`}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -201,9 +201,9 @@ export default function PromotionModal() {
               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
               onError={() => setImageError(true)}
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#FAF8F5] via-transparent to-black/30" />
+            <div className="absolute inset-0 bg-gradient-to-t from-fc-bg via-transparent to-black/30" />
             {activePromo.badgeText && (
-              <span className="absolute top-4 left-4 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-widest bg-[#C59B27] text-white shadow-md">
+              <span className="absolute top-4 left-4 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-widest bg-fc-accent text-fc-accent-fg shadow-md">
                 ✨ {activePromo.badgeText}
               </span>
             )}
@@ -213,7 +213,7 @@ export default function PromotionModal() {
         {/* Content Body */}
         <div className="p-6 sm:p-8 space-y-4 text-center">
           {(!showImage || !activePromo.imageUrl) && activePromo.badgeText && (
-            <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#FBF4E2] border border-[#C59B27]/40 text-xs font-bold uppercase tracking-widest text-[#8E6C0C]">
+            <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-fc-badge-bg border border-fc-accent/40 text-xs font-bold uppercase tracking-widest text-fc-badge-fg">
               <span>✦ {activePromo.badgeText}</span>
             </div>
           )}
@@ -221,18 +221,18 @@ export default function PromotionModal() {
           <div className="space-y-1.5">
             <h3
               id="promo-modal-title"
-              className="font-display text-xl sm:text-2xl font-bold tracking-tight text-[#141416]"
+              className="font-display text-xl sm:text-2xl font-bold tracking-tight text-fc-text"
             >
               <Link
                 href={activePromo.ctaUrl || "/shop"}
                 onClick={handleClose}
-                className="hover:text-[#C59B27] transition-colors"
+                className="hover:text-fc-accent transition-colors"
               >
                 {activePromo.title}
               </Link>
             </h3>
             {activePromo.subtitle && (
-              <p className="text-xs sm:text-sm text-[#4B4E56] max-w-sm mx-auto leading-relaxed">
+              <p className="text-xs sm:text-sm text-fc-text-muted max-w-sm mx-auto leading-relaxed">
                 {activePromo.subtitle}
               </p>
             )}
@@ -240,15 +240,15 @@ export default function PromotionModal() {
 
           {/* Discount Coupon Box with 1-Click Copy */}
           {activePromo.discountCode && (
-            <div className="p-3.5 rounded-2xl bg-white border border-dashed border-[#C59B27] flex items-center justify-between gap-3 shadow-2xs">
+            <div className="p-3.5 rounded-2xl bg-white border border-dashed border-fc-accent flex items-center justify-between gap-3 shadow-2xs">
               <div className="text-left pl-1">
-                <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#787C87]">Use Coupon Code:</p>
-                <p className="font-mono text-base font-black text-[#141416] tracking-widest">{activePromo.discountCode}</p>
+                <p className="text-[10px] font-extrabold uppercase tracking-wider text-fc-text-dim">Use Coupon Code:</p>
+                <p className="font-mono text-base font-black text-fc-text tracking-widest">{activePromo.discountCode}</p>
               </div>
               <button
                 type="button"
                 onClick={() => handleCopy(activePromo.discountCode!)}
-                className="px-4 py-2 rounded-xl text-xs font-extrabold uppercase bg-[#141416] text-[#C59B27] hover:bg-[#25262B] transition-all cursor-pointer shadow-xs"
+                className="px-4 py-2 rounded-xl text-xs font-extrabold uppercase bg-fc-primary text-fc-highlight hover:bg-fc-primary-hover transition-all cursor-pointer shadow-xs"
               >
                 Copy Code
               </button>
@@ -260,7 +260,7 @@ export default function PromotionModal() {
             <Link
               href={activePromo.ctaUrl || "/shop"}
               onClick={handleClose}
-              className="w-full py-3.5 px-6 rounded-full text-xs font-extrabold uppercase tracking-wider bg-[#141416] text-white hover:bg-[#25262B] transition-all shadow-md text-center block"
+              className="w-full py-3.5 px-6 rounded-full text-xs font-extrabold uppercase tracking-wider bg-fc-primary text-white hover:bg-fc-primary-hover transition-all shadow-md text-center block"
             >
               {activePromo.ctaText || "Explore Boutique Collection →"}
             </Link>
@@ -268,7 +268,7 @@ export default function PromotionModal() {
             <button
               type="button"
               onClick={handleClose}
-              className="text-[11px] font-semibold text-[#787C87] hover:text-[#141416] transition-colors py-1 cursor-pointer"
+              className="text-[11px] font-semibold text-fc-text-dim hover:text-fc-text transition-colors py-1 cursor-pointer"
             >
               Maybe later · Close
             </button>

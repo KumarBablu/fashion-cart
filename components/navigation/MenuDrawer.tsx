@@ -99,7 +99,7 @@ export default function MenuDrawer({
       {/* Darkened Frosted Backdrop Overlay with Smooth Fade */}
       <div
         onClick={onClose}
-        className={`fixed inset-0 bg-[#141416]/70 backdrop-blur-xs transition-opacity duration-300 ease-out cursor-pointer ${
+        className={`fixed inset-0 bg-fc-primary/70 backdrop-blur-xs transition-opacity duration-300 ease-out cursor-pointer ${
           isOpen ? "opacity-100" : "opacity-0"
         }`}
       />
@@ -107,12 +107,12 @@ export default function MenuDrawer({
       {/* Slide-in Full-Height Luxury Drawer Panel from Left with Smooth Transform */}
       <div className="fixed inset-y-0 left-0 max-w-full flex">
         <aside
-          className={`w-[88vw] max-w-[370px] sm:max-w-[400px] h-full bg-[#FAF8F5] text-[#141416] shadow-2xl border-r border-[#E7DFD5] flex flex-col justify-between transform transition-transform duration-300 ease-out ${
+          className={`w-[88vw] max-w-[370px] sm:max-w-[400px] h-full bg-fc-bg text-fc-text shadow-2xl border-r border-fc-border flex flex-col justify-between transform transition-transform duration-300 ease-out ${
             isOpen ? "translate-x-0" : "-translate-x-full"
           }`}
         >
           {/* 1. Header Section */}
-          <div className="p-4 sm:p-5 border-b border-[#E7DFD5] bg-white flex items-center justify-between shrink-0 shadow-xs">
+          <div className="p-4 sm:p-5 border-b border-fc-border bg-white flex items-center justify-between shrink-0 shadow-xs">
             <div className="flex items-center gap-2.5 sm:gap-3">
               <div className="relative h-9 w-9 shrink-0">
                 <Image
@@ -124,10 +124,10 @@ export default function MenuDrawer({
                 />
               </div>
               <div className="flex flex-col justify-center">
-                <h2 className="font-display text-base sm:text-lg font-black text-[#141416] tracking-tight leading-none">
+                <h2 className="font-display text-base sm:text-lg font-black text-fc-text tracking-tight leading-none">
                   Fashion CART
                 </h2>
-                <p className="text-[9px] text-[#C59B27] uppercase tracking-[0.22em] font-bold mt-0.5 leading-none">
+                <p className="text-[9px] text-fc-accent uppercase tracking-[0.22em] font-bold mt-0.5 leading-none">
                   Premium Outlet
                 </p>
               </div>
@@ -135,7 +135,7 @@ export default function MenuDrawer({
 
             <button
               onClick={onClose}
-              className="w-9 h-9 rounded-full border border-[#E7DFD5] bg-[#FAF8F5] hover:bg-[#E7DFD5] text-[#141416] flex items-center justify-center transition-all cursor-pointer shadow-xs font-bold active:scale-95"
+              className="w-9 h-9 rounded-full border border-fc-border bg-fc-bg hover:bg-fc-bg-subtle text-fc-text flex items-center justify-center transition-all cursor-pointer shadow-xs font-bold active:scale-95"
               aria-label="Close menu drawer"
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -146,25 +146,25 @@ export default function MenuDrawer({
           </div>
 
           {/* Store Switcher Tab inside Mobile Menu */}
-          <div className="px-4 py-2.5 bg-[#FAF8F5] border-b border-[#E7DFD5] flex items-center justify-between shrink-0">
-            <span className="text-[10px] uppercase tracking-wider font-extrabold text-[#787C87]">
+          <div className="px-4 py-2.5 bg-fc-bg border-b border-fc-border flex items-center justify-between shrink-0">
+            <span className="text-[10px] uppercase tracking-wider font-extrabold text-fc-text-dim">
               Current House
             </span>
             <StoreSwitcherPill />
           </div>
 
           {/* 2. User Account Card / Sign In Section */}
-          <div className="p-3.5 sm:p-4 bg-white border-b border-[#E7DFD5] shrink-0">
+          <div className="p-3.5 sm:p-4 bg-white border-b border-fc-border shrink-0">
             {isLoggedIn ? (
-              <div className="p-3.5 rounded-2xl bg-[#FAF8F5] border border-[#E7DFD5] space-y-2.5">
+              <div className="p-3.5 rounded-2xl bg-fc-bg border border-fc-border space-y-2.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <span className="w-8 h-8 rounded-full bg-[#141416] text-[#C59B27] flex items-center justify-center text-xs font-bold font-mono shadow-xs border border-[#C59B27]/40">
+                    <span className="w-8 h-8 rounded-full bg-fc-primary text-fc-highlight flex items-center justify-center text-xs font-bold font-mono shadow-xs border border-fc-accent/40">
                       {userName ? userName.charAt(0).toUpperCase() : "U"}
                     </span>
                     <div>
-                      <p className="text-xs font-bold text-[#141416] truncate max-w-[150px] leading-tight">{userName || "Customer"}</p>
-                      <p className="text-[9px] text-[#C59B27] font-bold uppercase tracking-wider mt-0.5">VIP Member</p>
+                      <p className="text-xs font-bold text-fc-text truncate max-w-[150px] leading-tight">{userName || "Customer"}</p>
+                      <p className="text-[9px] text-fc-accent font-bold uppercase tracking-wider mt-0.5">VIP Member</p>
                     </div>
                   </div>
 
@@ -176,11 +176,11 @@ export default function MenuDrawer({
                   </button>
                 </div>
 
-                <div className="pt-2 border-t border-[#E7DFD5]/70 flex items-center justify-between text-xs">
+                <div className="pt-2 border-t border-fc-border/70 flex items-center justify-between text-xs">
                   <Link
                     href="/account"
                     onClick={onClose}
-                    className="font-bold text-[#141416] hover:text-[#C59B27] flex items-center gap-1 transition-colors"
+                    className="font-bold text-fc-text hover:text-fc-accent flex items-center gap-1 transition-colors"
                   >
                     <span>My Account &amp; Orders</span>
                     <span>→</span>
@@ -188,17 +188,17 @@ export default function MenuDrawer({
                   <Link
                     href="/account/wishlist"
                     onClick={onClose}
-                    className="font-semibold text-slate-500 hover:text-[#141416] transition-colors"
+                    className="font-semibold text-fc-text-dim hover:text-fc-text transition-colors"
                   >
                     Wishlist
                   </Link>
                 </div>
               </div>
             ) : (
-              <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-[#141416] to-[#25262B] text-white space-y-2.5 shadow-sm">
+              <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-fc-primary to-fc-primary-hover text-white space-y-2.5 shadow-sm">
                 <div>
                   <h4 className="font-display text-sm font-bold text-white">Welcome to Fashion Cart</h4>
-                  <p className="text-[11px] text-white/70 mt-0.5 leading-relaxed">
+                  <p className="text-[11px] text-white/75 mt-0.5 leading-relaxed">
                     Sign in to track orders, save wishlists, and unlock member discounts.
                   </p>
                 </div>
@@ -206,7 +206,7 @@ export default function MenuDrawer({
                   <Link
                     href="/login"
                     onClick={onClose}
-                    className="flex-1 text-center py-2 px-3 rounded-full text-xs font-bold bg-[#C59B27] text-white hover:bg-[#B0881E] transition-all shadow-xs"
+                    className="flex-1 text-center py-2 px-3 rounded-full text-xs font-bold bg-fc-accent text-fc-accent-fg hover:bg-fc-accent-hover transition-all shadow-xs"
                   >
                     Sign In
                   </Link>
@@ -230,23 +230,23 @@ export default function MenuDrawer({
               <Link
                 href="/shop"
                 onClick={onClose}
-                className="p-3 rounded-2xl bg-white border border-[#E7DFD5] hover:border-[#C59B27] flex items-center gap-2.5 transition-all shadow-2xs group"
+                className="p-3 rounded-2xl bg-white border border-fc-border hover:border-fc-accent flex items-center gap-2.5 transition-all shadow-2xs group"
               >
                 <span className="text-lg group-hover:scale-110 transition-transform">🛍️</span>
                 <div>
-                  <p className="text-xs font-bold text-[#141416] leading-tight">All Products</p>
-                  <p className="text-[10px] text-[#787C87]">Browse Catalog</p>
+                  <p className="text-xs font-bold text-fc-text leading-tight">All Products</p>
+                  <p className="text-[10px] text-fc-text-dim">Browse Catalog</p>
                 </div>
               </Link>
               <Link
                 href="/shop?sort=newest"
                 onClick={onClose}
-                className="p-3 rounded-2xl bg-[#FBF4E2] border border-[#C59B27]/40 hover:border-[#C59B27] flex items-center gap-2.5 transition-all shadow-2xs group"
+                className="p-3 rounded-2xl bg-fc-badge-bg border border-fc-accent/40 hover:border-fc-accent flex items-center gap-2.5 transition-all shadow-2xs group"
               >
                 <span className="text-lg group-hover:scale-110 transition-transform">✨</span>
                 <div>
-                  <p className="text-xs font-bold text-[#8E6C0C] leading-tight">New Arrivals</p>
-                  <p className="text-[10px] text-[#8E6C0C]/80">Fresh Drops</p>
+                  <p className="text-xs font-bold text-fc-badge-fg leading-tight">New Arrivals</p>
+                  <p className="text-[10px] text-fc-badge-fg/80">Fresh Drops</p>
                 </div>
               </Link>
             </div>
@@ -254,13 +254,13 @@ export default function MenuDrawer({
             {/* Department Categories (Dynamic from DB) */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between px-1 pb-1">
-                <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#787C87]">
+                <span className="text-[10px] font-extrabold uppercase tracking-widest text-fc-text-dim">
                   Departments
                 </span>
                 <Link
                   href="/categories"
                   onClick={onClose}
-                  className="text-[10px] font-bold text-[#C59B27] hover:underline"
+                  className="text-[10px] font-bold text-fc-accent hover:underline"
                 >
                   View All Hub →
                 </Link>
@@ -273,13 +273,13 @@ export default function MenuDrawer({
                 return (
                   <div
                     key={cat.id}
-                    className="rounded-2xl border border-[#E7DFD5] bg-white overflow-hidden shadow-2xs transition-all"
+                    className="rounded-2xl border border-fc-border bg-white overflow-hidden shadow-2xs transition-all"
                   >
                     <div className="flex items-center justify-between p-3">
                       <Link
                         href={`/shop?category=${cat.slug}`}
                         onClick={onClose}
-                        className="flex items-center gap-2.5 flex-1 text-xs font-bold text-[#141416] hover:text-[#C59B27] transition-colors"
+                        className="flex items-center gap-2.5 flex-1 text-xs font-bold text-fc-text hover:text-fc-accent transition-colors"
                       >
                         <span className="text-base">{getCategoryIcon(cat.name)}</span>
                         <span>{cat.name}</span>
@@ -288,7 +288,7 @@ export default function MenuDrawer({
                       {hasSubs && (
                         <button
                           onClick={() => setExpandedCat(isExpanded ? null : cat.id)}
-                          className="p-1 text-[#787C87] hover:text-[#141416] transition-colors cursor-pointer rounded-lg hover:bg-[#FAF8F5]"
+                          className="p-1 text-fc-text-dim hover:text-fc-text transition-colors cursor-pointer rounded-lg hover:bg-fc-bg"
                           aria-label={`Expand ${cat.name} subcategories`}
                         >
                           <svg
@@ -310,13 +310,13 @@ export default function MenuDrawer({
 
                     {/* Subcategories Accordion */}
                     {hasSubs && isExpanded && (
-                      <div className="bg-[#FAF8F5] border-t border-[#E7DFD5] p-2.5 pl-9 space-y-1 text-xs">
+                      <div className="bg-fc-bg border-t border-fc-border p-2.5 pl-9 space-y-1 text-xs">
                         {cat.children!.map((sub) => (
                           <Link
                             key={sub.id}
                             href={`/shop?category=${sub.slug}`}
                             onClick={onClose}
-                            className="block py-1 text-[#4B4E56] hover:text-[#C59B27] font-semibold transition-colors"
+                            className="block py-1 text-fc-text-muted hover:text-fc-accent font-semibold transition-colors"
                           >
                             • {sub.name}
                           </Link>
@@ -330,13 +330,13 @@ export default function MenuDrawer({
 
             {/* Essential Boutique Pages */}
             <div className="space-y-1 pt-1">
-              <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#787C87] px-1 block pb-1">
+              <span className="text-[10px] font-extrabold uppercase tracking-widest text-fc-text-dim px-1 block pb-1">
                 Explore &amp; Company
               </span>
               <Link
                 href="/about"
                 onClick={onClose}
-                className="flex items-center gap-2.5 p-3 rounded-2xl bg-white border border-[#E7DFD5] text-xs font-bold text-[#141416] hover:border-[#C59B27] hover:text-[#C59B27] transition-all shadow-2xs"
+                className="flex items-center gap-2.5 p-3 rounded-2xl bg-white border border-fc-border text-xs font-bold text-fc-text hover:border-fc-accent hover:text-fc-accent transition-all shadow-2xs"
               >
                 <span>🏛️</span>
                 <span>About Fashion Cart</span>
@@ -344,7 +344,7 @@ export default function MenuDrawer({
               <Link
                 href="/contact"
                 onClick={onClose}
-                className="flex items-center gap-2.5 p-3 rounded-2xl bg-white border border-[#E7DFD5] text-xs font-bold text-[#141416] hover:border-[#C59B27] hover:text-[#C59B27] transition-all shadow-2xs"
+                className="flex items-center gap-2.5 p-3 rounded-2xl bg-white border border-fc-border text-xs font-bold text-fc-text hover:border-fc-accent hover:text-fc-accent transition-all shadow-2xs"
               >
                 <span>📞</span>
                 <span>Contact Desk &amp; Concierge</span>
@@ -352,7 +352,7 @@ export default function MenuDrawer({
               <Link
                 href="/shipping-policy"
                 onClick={onClose}
-                className="flex items-center gap-2.5 p-3 rounded-2xl bg-white border border-[#E7DFD5] text-xs font-bold text-[#141416] hover:border-[#C59B27] hover:text-[#C59B27] transition-all shadow-2xs"
+                className="flex items-center gap-2.5 p-3 rounded-2xl bg-white border border-fc-border text-xs font-bold text-fc-text hover:border-fc-accent hover:text-fc-accent transition-all shadow-2xs"
               >
                 <span>🚚</span>
                 <span>Shipping &amp; Delivery Policies</span>
@@ -360,7 +360,7 @@ export default function MenuDrawer({
               <Link
                 href="/return-policy"
                 onClick={onClose}
-                className="flex items-center gap-2.5 p-3 rounded-2xl bg-white border border-[#E7DFD5] text-xs font-bold text-[#141416] hover:border-[#C59B27] hover:text-[#C59B27] transition-all shadow-2xs"
+                className="flex items-center gap-2.5 p-3 rounded-2xl bg-white border border-fc-border text-xs font-bold text-fc-text hover:border-fc-accent hover:text-fc-accent transition-all shadow-2xs"
               >
                 <span>🔄</span>
                 <span>7-Day Return &amp; Exchange Guarantee</span>
@@ -368,21 +368,21 @@ export default function MenuDrawer({
             </div>
 
             {/* Store Services & Concierge */}
-            <div className="p-3.5 rounded-2xl bg-white border border-[#E7DFD5] space-y-2 shadow-2xs">
-              <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#787C87] block">
+            <div className="p-3.5 rounded-2xl bg-white border border-fc-border space-y-2 shadow-2xs">
+              <span className="text-[10px] font-extrabold uppercase tracking-widest text-fc-text-dim block">
                 Store Concierge
               </span>
               <div className="space-y-1 text-xs font-semibold">
                 <Link
                   href="/account"
                   onClick={onClose}
-                  className="flex items-center justify-between py-1 text-[#141416] hover:text-[#C59B27] transition-colors"
+                  className="flex items-center justify-between py-1 text-fc-text hover:text-fc-accent transition-colors"
                 >
                   <span>📦 Track Live Orders &amp; Invoices</span>
                   <span>→</span>
                 </Link>
                 <WhatsAppConciergeButton
-                  className="w-full flex items-center justify-between py-1 text-[#141416] hover:text-[#C59B27] transition-colors cursor-pointer bg-transparent border-none p-0 text-left font-semibold text-xs"
+                  className="w-full flex items-center justify-between py-1 text-fc-text hover:text-fc-accent transition-colors cursor-pointer bg-transparent border-none p-0 text-left font-semibold text-xs"
                   customMessage="Hi Fashion Cart Stylist, I am exploring your catalog from the menu drawer and would like personalized styling advice."
                 >
                   <span>💬 WhatsApp Stylist Concierge</span>
@@ -394,12 +394,12 @@ export default function MenuDrawer({
           </div>
 
           {/* 5. Bottom Footer */}
-          <div className="p-3.5 border-t border-[#E7DFD5] bg-white flex items-center justify-between text-xs text-[#787C87] shrink-0">
+          <div className="p-3.5 border-t border-fc-border bg-white flex items-center justify-between text-xs text-fc-text-dim shrink-0">
             <span className="text-[11px]">Fashion Cart Premium Outlet · 2026</span>
             <Link
               href="/contact"
               onClick={onClose}
-              className="text-[11px] font-bold text-[#141416] hover:text-[#C59B27] hover:underline"
+              className="text-[11px] font-bold text-fc-text hover:text-fc-accent hover:underline"
             >
               Concierge →
             </Link>

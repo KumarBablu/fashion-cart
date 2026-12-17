@@ -1,55 +1,64 @@
 @import "tailwindcss";
 
 /*
-  Fashion Cart — Atelier Noir & Champagne Royal Gold Luxury Theme
+  Fashion Cart — Royal Aubergine, Violet & Amethyst Silk Couture Theme (Garments)
   Palette:
-  - #141416 : Obsidian Noir / Caviar Black (Brand Primary, Deep Panels & Luxury Framing)
-  - #C59B27 : Imperial Champagne Gold (Regal Action Buttons, Accents, Rating Stars & Badges)
-  - #873E4C : Parisian Rose Plum / Velvet Cashmere (Fashion Badges, Highlights & Warmth)
-  - #557A68 : Sage Laurel (Organic Fabric Badges)
-  - #FAF8F5 : Silk Alabaster (Clean Gallery Canvas Background)
+  - #1E1033 : Imperial Aubergine / Midnight Plum (Deep Panels, Headers & Luxury Framing)
+  - #7C3AED : Royal Vivid Violet (Signature Action Buttons, Accents, Badges & Interactive Focus)
+  - #9333EA / #6D28D9 : Orchid & Deep Amethyst (Gradient Highlights & Hover States)
+  - #DDD6FE / #C4B5FD : Soft Orchid Lavender (Luminous Accents on Dark Panels)
+  - #A21CAF : Mulberry Orchid Plum (Wishlist & Special Sale Highlights)
+  - #FAF7FF : Silk Lavender Alabaster (Clean Gallery Canvas Background)
   - #FFFFFF : Crisp Pure White (Card Surfaces & Floating Modules)
 */
 
-:root {
+:root,
+.theme-garments {
   --font-fraunces: 'Fraunces', Georgia, serif;
   --font-inter: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --font-sans: var(--font-inter);
   --font-display: var(--font-fraunces);
 
-  --fc-bg: #FAF8F5;
-  --fc-bg-subtle: #F4EFEA;
+  --fc-bg: #FAF7FF;
+  --fc-bg-subtle: #F3ECFE;
   --fc-surface: #FFFFFF;
-  --fc-surface-glass: rgba(255, 255, 255, 0.92);
-  --fc-border: #E7DFD5;
-  --fc-border-hover: #C59B27;
-  --fc-border-focus: #141416;
+  --fc-surface-glass: rgba(255, 255, 255, 0.93);
+  --fc-border: #E5DCF5;
+  --fc-border-hover: #8B5CF6;
+  --fc-border-focus: #5B21B6;
   
-  --fc-text: #141416;
-  --fc-text-muted: #4B4E56;
-  --fc-text-dim: #787C87;
+  --fc-text: #1B112B;
+  --fc-text-muted: #4E4266;
+  --fc-text-dim: #75688F;
   
-  --fc-primary: #141416;
-  --fc-primary-hover: #25262B;
+  --fc-primary: #1E1033;
+  --fc-primary-hover: #2E194D;
   --fc-primary-fg: #FFFFFF;
   
-  --fc-accent: #C59B27;
-  --fc-accent-hover: #B0881E;
+  --fc-accent: #7C3AED;
+  --fc-accent-hover: #6D28D9;
   --fc-accent-fg: #FFFFFF;
+  --fc-accent-light: #DDD6FE;
+  --fc-highlight: #C4B5FD;
   
-  --fc-gold: #C59B27;
-  --fc-rose: #873E4C;
-  --fc-sage: #557A68;
-  --fc-noir: #141416;
+  --fc-gold: #7C3AED;
+  --fc-rose: #A21CAF;
+  --fc-sage: #5B21B6;
+  --fc-noir: #1E1033;
   
   --fc-success: #2E7D32;
   --fc-danger: #D32F2F;
-  --fc-badge-bg: #FBF4E2;
-  --fc-badge-fg: #8E6C0C;
+  --fc-badge-bg: #F3E8FF;
+  --fc-badge-fg: #5B21B6;
+
+  --fc-progress-from: #6D28D9;
+  --fc-progress-via: #C084FC;
+  --fc-progress-to: #9333EA;
+  --fc-backdrop: rgba(30, 16, 51, 0.62);
   
-  --fc-shadow-sm: 0 1px 3px 0 rgba(20, 20, 22, 0.05);
-  --fc-shadow-md: 0 6px 20px -3px rgba(20, 20, 22, 0.08);
-  --fc-shadow-lg: 0 16px 40px -6px rgba(20, 20, 22, 0.12);
+  --fc-shadow-sm: 0 1px 3px 0 rgba(30, 16, 51, 0.05);
+  --fc-shadow-md: 0 6px 20px -3px rgba(30, 16, 51, 0.09);
+  --fc-shadow-lg: 0 16px 40px -6px rgba(30, 16, 51, 0.14);
   
   --background: var(--fc-bg);
   --foreground: var(--fc-text);
@@ -58,14 +67,27 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-dim: var(--fc-text-dim);
+  --color-accent: var(--fc-accent);
+  --color-primary: var(--fc-accent);
   --color-fc-bg: var(--fc-bg);
   --color-fc-bg-subtle: var(--fc-bg-subtle);
   --color-fc-surface: var(--fc-surface);
   --color-fc-border: var(--fc-border);
+  --color-fc-border-hover: var(--fc-border-hover);
   --color-fc-text: var(--fc-text);
   --color-fc-text-muted: var(--fc-text-muted);
+  --color-fc-text-dim: var(--fc-text-dim);
   --color-fc-primary: var(--fc-primary);
+  --color-fc-primary-hover: var(--fc-primary-hover);
+  --color-fc-primary-fg: var(--fc-primary-fg);
   --color-fc-accent: var(--fc-accent);
+  --color-fc-accent-hover: var(--fc-accent-hover);
+  --color-fc-accent-fg: var(--fc-accent-fg);
+  --color-fc-accent-light: var(--fc-accent-light);
+  --color-fc-highlight: var(--fc-highlight);
+  --color-fc-badge-bg: var(--fc-badge-bg);
+  --color-fc-badge-fg: var(--fc-badge-fg);
   --color-fc-gold: var(--fc-gold);
   --color-fc-rose: var(--fc-rose);
   --color-fc-sage: var(--fc-sage);
@@ -112,7 +134,7 @@ button:active:not(:disabled), [role="button"]:active:not(:disabled), a:active {
 
 /* Accessible Keyboard-Only Focus Ring (Clean & Minimal) */
 *:focus-visible {
-  outline: 2px solid #C59B27 !important;
+  outline: 2px solid var(--fc-accent) !important;
   outline-offset: 2px !important;
 }
 
@@ -154,61 +176,61 @@ main {
 }
 
 /* ==========================================================================
-   ATELIER NOIR & CHAMPAGNE GOLD CARDS & BUTTONS
+   ROYAL AUBERGINE & VIOLET COUTURE CARDS & BUTTONS (DEFAULT / GARMENTS)
    ========================================================================== */
 
 .glass-panel {
-  background: rgba(255, 255, 255, 0.94);
+  background: var(--fc-surface-glass);
   backdrop-filter: blur(16px) saturate(180%);
   -webkit-backdrop-filter: blur(16px) saturate(180%);
   border: 1px solid var(--fc-border);
-  box-shadow: 0 4px 20px -2px rgba(20, 20, 22, 0.06);
+  box-shadow: var(--fc-shadow-sm);
 }
 
 .glass-card, .card-theme {
-  background: #FFFFFF;
+  background: var(--fc-surface);
   border: 1px solid var(--fc-border);
   border-radius: 1.5rem;
-  box-shadow: 0 4px 16px -2px rgba(20, 20, 22, 0.05);
+  box-shadow: var(--fc-shadow-sm);
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   position: relative;
   overflow: hidden;
 }
 
 .glass-card:hover, .card-theme:hover {
-  border-color: #C59B27;
-  box-shadow: 0 12px 30px -4px rgba(20, 20, 22, 0.1);
+  border-color: var(--fc-border-hover);
+  box-shadow: var(--fc-shadow-md);
   transform: translateY(-2.5px);
 }
 
-/* Champagne Royal Gold Action Button */
+/* Royal Violet Orchid Action Button */
 .glossy-btn, .gold-btn, .btn-primary {
-  background: linear-gradient(135deg, #D4AF37 0%, #B8860B 100%);
+  background: linear-gradient(135deg, #9333EA 0%, #6D28D9 100%);
   color: #FFFFFF !important;
   font-weight: 800;
-  box-shadow: 0 4px 16px rgba(197, 155, 39, 0.35);
+  box-shadow: 0 4px 16px rgba(124, 58, 237, 0.35);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .glossy-btn:hover, .gold-btn:hover, .btn-primary:hover {
-  background: linear-gradient(135deg, #E0BF48 0%, #C59B27 100%);
-  box-shadow: 0 8px 24px rgba(197, 155, 39, 0.45);
+  background: linear-gradient(135deg, #A855F7 0%, #7C3AED 100%);
+  box-shadow: 0 8px 24px rgba(124, 58, 237, 0.48);
   transform: translateY(-1.5px) scale(1.02);
   color: #FFFFFF !important;
 }
 
-/* Noir Obsidian Luxury Button */
+/* Deep Aubergine Luxury Button */
 .forest-btn, .noir-btn {
-  background: #141416;
-  color: #FFFFFF !important;
+  background: var(--fc-primary);
+  color: var(--fc-primary-fg) !important;
   font-weight: 700;
-  box-shadow: 0 4px 16px rgba(20, 20, 22, 0.2);
+  box-shadow: 0 4px 16px rgba(30, 16, 51, 0.22);
   transition: all 0.2s ease;
 }
 
 .forest-btn:hover, .noir-btn:hover {
-  background: #25262B;
-  box-shadow: 0 8px 24px rgba(20, 20, 22, 0.3);
+  background: var(--fc-primary-hover);
+  box-shadow: 0 8px 24px rgba(30, 16, 51, 0.32);
   transform: translateY(-1.5px);
   color: #FFFFFF !important;
 }
@@ -360,8 +382,15 @@ main {
   50% { opacity: 0.5; transform: scale(1.3); }
 }
 
-/* Luxury Gold Text Gradient */
+/* Luxury Violet Text Gradient (Default / Garments) */
 .gold-gradient-text {
+  background: linear-gradient(135deg, #C4B5FD 0%, #9333EA 50%, #5B21B6 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  display: inline-block;
+}
+
+.theme-jewellery .gold-gradient-text {
   background: linear-gradient(135deg, #F3E5AB 0%, #C59B27 50%, #8E6C0C 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -376,8 +405,14 @@ main {
   --fc-bg: #FCFAF6;
   --fc-bg-subtle: #F4EFE6;
   --fc-surface: #FFFFFF;
+  --fc-surface-glass: rgba(255, 255, 255, 0.94);
   --fc-border: #E8DECE;
   --fc-border-hover: #D4AF37;
+  --fc-border-focus: #061A14;
+
+  --fc-text: #061A14;
+  --fc-text-muted: #4B4E56;
+  --fc-text-dim: #787C87;
   
   --fc-primary: #061A14;
   --fc-primary-hover: #0D2C22;
@@ -386,14 +421,24 @@ main {
   --fc-accent: #D4AF37;
   --fc-accent-hover: #B3860F;
   --fc-accent-fg: #061A14;
+  --fc-accent-light: #F3E5AB;
+  --fc-highlight: #F3E5AB;
   
   --fc-gold: #D4AF37;
   --fc-gold-light: #F3E5AB;
   --fc-emerald: #061A14;
   --fc-ruby: #7E192D;
+  --fc-rose: #7E192D;
+  --fc-sage: #557A68;
+  --fc-noir: #061A14;
   
   --fc-badge-bg: #FDF4D8;
   --fc-badge-fg: #8C6B08;
+
+  --fc-progress-from: #C59B27;
+  --fc-progress-via: #F3E5AB;
+  --fc-progress-to: #D4AF37;
+  --fc-backdrop: rgba(6, 26, 20, 0.62);
 }
 
 /* 24K Gold Sparkle Gradient Action Buttons */
@@ -475,6 +520,6 @@ dialog.fc-modal-dialog:modal {
 dialog.fc-modal-dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background: rgba(20, 20, 22, 0.6);
+  background: var(--fc-backdrop);
   backdrop-filter: blur(4px);
 }

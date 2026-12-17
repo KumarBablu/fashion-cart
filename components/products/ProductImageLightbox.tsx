@@ -216,14 +216,14 @@ export default function ProductImageLightbox({
       onWheel={handleWheel}
     >
       {/* Ambient background glow matching couture lighting */}
-      <div className="absolute inset-0 bg-radial from-[#C59B27]/10 via-transparent to-black pointer-events-none" />
+      <div className="absolute inset-0 bg-radial from-fc-accent/10 via-transparent to-black pointer-events-none" />
 
       {/* 1. Top Luxury Floating Header Action Bar */}
       <div className="relative z-30 flex items-center justify-between px-4 sm:px-8 py-4 bg-gradient-to-b from-black/90 via-black/50 to-transparent">
         {/* Title & Luxury Counter Badge */}
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 shadow-lg">
-            <span className="text-[#C59B27] text-xs">✦</span>
+            <span className="text-fc-accent text-xs">✦</span>
             <span className="text-xs font-black font-mono tracking-widest text-white">
               {currentIndex + 1} / {images.length}
             </span>
@@ -245,7 +245,7 @@ export default function ProductImageLightbox({
           {scale > 1 && (
             <button
               onClick={handleResetZoom}
-              className="px-3 h-9 rounded-full bg-[#C59B27]/20 border border-[#C59B27] text-[#E8D8A0] hover:bg-[#C59B27] hover:text-slate-950 font-bold text-xs uppercase tracking-wider transition-all shadow-md cursor-pointer animate-in zoom-in-90"
+              className="px-3 h-9 rounded-full bg-fc-accent/20 border border-fc-accent text-[#E8D8A0] hover:bg-fc-accent hover:text-slate-950 font-bold text-xs uppercase tracking-wider transition-all shadow-md cursor-pointer animate-in zoom-in-90"
               title="Reset Zoom to 100% (0)"
             >
               Reset {Math.round(scale * 100)}%
@@ -309,7 +309,7 @@ export default function ProductImageLightbox({
               e.stopPropagation();
               handlePrev();
             }}
-            className="absolute left-3 sm:left-8 z-20 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-black/60 hover:bg-[#C59B27] text-white hover:text-slate-950 border border-white/20 flex items-center justify-center text-2xl transition-all shadow-2xl hover:scale-110 cursor-pointer active:scale-95 backdrop-blur-md group"
+            className="absolute left-3 sm:left-8 z-20 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-black/60 hover:bg-fc-accent text-white hover:text-slate-950 border border-white/20 flex items-center justify-center text-2xl transition-all shadow-2xl hover:scale-110 cursor-pointer active:scale-95 backdrop-blur-md group"
             aria-label="Previous Image (Left Arrow)"
             title="Previous (Left Arrow)"
           >
@@ -346,7 +346,7 @@ export default function ProductImageLightbox({
               e.stopPropagation();
               handleNext();
             }}
-            className="absolute right-3 sm:right-8 z-20 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-black/60 hover:bg-[#C59B27] text-white hover:text-slate-950 border border-white/20 flex items-center justify-center text-2xl transition-all shadow-2xl hover:scale-110 cursor-pointer active:scale-95 backdrop-blur-md group"
+            className="absolute right-3 sm:right-8 z-20 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-black/60 hover:bg-fc-accent text-white hover:text-slate-950 border border-white/20 flex items-center justify-center text-2xl transition-all shadow-2xl hover:scale-110 cursor-pointer active:scale-95 backdrop-blur-md group"
             aria-label="Next Image (Right Arrow)"
             title="Next (Right Arrow / Space)"
           >
@@ -376,7 +376,7 @@ export default function ProductImageLightbox({
                   }}
                   className={`relative h-14 w-12 sm:h-16 sm:w-14 rounded-xl overflow-hidden shrink-0 border-2 transition-all duration-300 cursor-pointer ${
                     isActive
-                      ? "border-[#C59B27] ring-4 ring-[#C59B27]/40 scale-110 shadow-xl opacity-100"
+                      ? "border-fc-accent ring-4 ring-fc-accent/40 scale-110 shadow-xl opacity-100"
                       : "border-white/20 opacity-40 hover:opacity-90 hover:scale-105"
                   }`}
                   aria-label={`View look ${idx + 1}`}
@@ -390,7 +390,7 @@ export default function ProductImageLightbox({
                     className="object-cover"
                   />
                   {isActive && (
-                    <div className="absolute inset-0 bg-[#C59B27]/10 pointer-events-none" />
+                    <div className="absolute inset-0 bg-fc-accent/10 pointer-events-none" />
                   )}
                 </button>
               );
