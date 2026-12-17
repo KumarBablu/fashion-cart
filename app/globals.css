@@ -464,3 +464,17 @@ main {
     width: 100%;
   }
 }
+
+/* Native Modal Dialog Scroll Containment & Backdrop Styling */
+dialog.fc-modal-dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+  max-height: calc(100dvh - 2rem);
+}
+
+dialog.fc-modal-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(20, 20, 22, 0.6);
+  backdrop-filter: blur(4px);
+}

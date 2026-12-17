@@ -13,6 +13,8 @@ const SizeGuideModal = dynamic(() => import("./SizeGuideModal"), { ssr: false })
 const ProductReviews = dynamic(() => import("./ProductReviews"), { ssr: true });
 const RecentlyViewed = dynamic(() => import("./RecentlyViewed"), { ssr: false });
 const ProductImageLightbox = dynamic(() => import("./ProductImageLightbox"), { ssr: false });
+const BuyNowSizeModal = dynamic(() => import("./BuyNowSizeModal"), { ssr: false });
+import type { BuyNowVariant } from "./BuyNowSizeModal";
 
 type Variant = {
   id: string;
@@ -25,6 +27,7 @@ type Variant = {
 
 type Product = {
   id: string;
+  productId?: string | null;
   name: string;
   slug: string;
   description: string | null;
@@ -75,6 +78,8 @@ export default function ProductDetailClient({
   const [activeImage, setActiveImage] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
+  const [buyNowModalOpen, setBuyNowModalOpen] = useState(false);
+  const [buyNowLoading, setBuyNowLoading] = useState(false);
   const [adding, setAdding] = useState(false);
   const [cartVariantIds, setCartVariantIds] = useState<string[]>([]);
   const [isHoverZooming, setIsHoverZooming] = useState(false);
@@ -189,6 +194,42 @@ export default function ProductDetailClient({
 
     if (matchedIndex !== -1) {
       setActiveImage(matchedIndex);
+    }
+  }
+
+  function resolveCurrentStore(): "garments" | "jewellery" {
+    const isJewel =
+      isJewelleryItem ||
+      product.productId?.startsWith("FC-JW") ||
+      product.department === "Jewellery" ||
+      (typeof window !== "undefined" &&
+        (window.location.pathname.startsWith("/jewellery") ||
+          window.location.search.includes("store=jewellery")));
+    return isJewel ? "jewellery" : "garments";
+  }
+
+  async function handleConfirmBuyNow(chosenVariant: BuyNowVariant, chosenQty: number) {
+    const currentStore = resolveCurrentStore();
+    setColour(chosenVariant.colour);
+    setSize(chosenVariant.size);
+    setQuantity(chosenQty);
+
+    const checkoutUrl = `/checkout?direct=true&variantId=${chosenVariant.id}&quantity=${chosenQty}&store=${currentStore}`;
+    setBuyNowLoading(true);
+    try {
+      const meRes = await fetch("/api/auth/me");
+      const meData = meRes.ok ? await meRes.json().catch(() => null) : null;
+      setBuyNowModalOpen(false);
+      if (!meData?.user) {
+        router.push(`/login?next=${encodeURIComponent(checkoutUrl)}`);
+        return;
+      }
+      router.push(checkoutUrl);
+    } catch {
+      setBuyNowModalOpen(false);
+      router.push(checkoutUrl);
+    } finally {
+      setBuyNowLoading(false);
     }
   }
 
@@ -613,8 +654,9 @@ export default function ProductDetailClient({
               )}
 
               <button
-                disabled={!selected || selected.stockQuantity === 0 || adding}
-                onClick={() => addToCart(true)}
+                type="button"
+                disabled={!product.variants.some((v) => v.stockQuantity > 0) || adding}
+                onClick={() => setBuyNowModalOpen(true)}
                 className="flex-1 rounded-full py-3.5 text-xs font-black uppercase tracking-wider shadow-md bg-[#141416] hover:bg-[#C59B27] text-white transition-all duration-200 disabled:opacity-40 cursor-pointer"
               >
                 Buy Now →
@@ -908,6 +950,28 @@ export default function ProductDetailClient({
           initialIndex={activeImage}
           productName={product.name}
           onClose={() => setLightboxOpen(false)}
+        />
+      )}
+
+      {/* Buy Now Size & Quantity Picker Dialog */}
+      {buyNowModalOpen && (
+        <BuyNowSizeModal
+          isOpen={buyNowModalOpen}
+          product={{
+            id: product.id,
+            name: product.name,
+            slug: product.slug,
+            brand: product.brand,
+            images: displayImages,
+            variants: product.variants,
+          }}
+          initialColour={colour}
+          initialSize={size}
+          initialQuantity={quantity}
+          loading={buyNowLoading}
+          onClose={() => setBuyNowModalOpen(false)}
+          onConfirm={handleConfirmBuyNow}
+          onOpenSizeGuide={() => setSizeGuideOpen(true)}
         />
       )}
     </div>

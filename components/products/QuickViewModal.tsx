@@ -8,6 +8,7 @@ import { formatINR, discountPercent } from "@/lib/format";
 import { useToast } from "@/components/providers/ToastProvider";
 import { useRouter } from "next/navigation";
 import ProductImageLightbox from "./ProductImageLightbox";
+import BuyNowSizeModal, { type BuyNowVariant } from "./BuyNowSizeModal";
 import { normalizeImageUrl } from "@/lib/utils/imageUrl";
 
 type Variant = {
@@ -21,6 +22,8 @@ type Variant = {
 
 type QuickViewProduct = {
   id: string;
+  productId?: string | null;
+  department?: string | null;
   name: string;
   slug: string;
   brand?: string | null;
@@ -47,6 +50,8 @@ export default function QuickViewModal({
   const [quantity, setQuantity] = useState<number>(1);
   const [activeImage, setActiveImage] = useState<number>(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [buyNowModalOpen, setBuyNowModalOpen] = useState(false);
+  const [buyNowLoading, setBuyNowLoading] = useState(false);
   const [adding, setAdding] = useState(false);
   const [cartVariantIds, setCartVariantIds] = useState<string[]>([]);
   const [mounted, setMounted] = useState(false);
@@ -139,6 +144,36 @@ export default function QuickViewModal({
 
     if (matchedIndex !== -1) {
       setActiveImage(matchedIndex);
+    }
+  }
+
+  async function handleConfirmBuyNow(chosenVariant: BuyNowVariant, chosenQty: number) {
+    const isJewel =
+      product?.productId?.startsWith("FC-JW") ||
+      product?.department === "Jewellery" ||
+      (typeof window !== "undefined" &&
+        (window.location.pathname.startsWith("/jewellery") ||
+          window.location.search.includes("store=jewellery")));
+    const currentStore = isJewel ? "jewellery" : "garments";
+    const checkoutUrl = `/checkout?direct=true&variantId=${chosenVariant.id}&quantity=${chosenQty}&store=${currentStore}`;
+
+    setBuyNowLoading(true);
+    try {
+      const meRes = await fetch("/api/auth/me");
+      const meData = meRes.ok ? await meRes.json().catch(() => null) : null;
+      setBuyNowModalOpen(false);
+      onClose();
+      if (!meData?.user) {
+        router.push(`/login?next=${encodeURIComponent(checkoutUrl)}`);
+        return;
+      }
+      router.push(checkoutUrl);
+    } catch {
+      setBuyNowModalOpen(false);
+      onClose();
+      router.push(checkoutUrl);
+    } finally {
+      setBuyNowLoading(false);
     }
   }
 
@@ -381,8 +416,9 @@ export default function QuickViewModal({
                   )}
 
                   <button
-                    onClick={() => handleAddToCart(true)}
-                    disabled={adding || !selectedVariant || selectedVariant.stockQuantity === 0}
+                    type="button"
+                    onClick={() => setBuyNowModalOpen(true)}
+                    disabled={adding || !product.variants.some((v) => v.stockQuantity > 0)}
                     className="flex-1 py-3 px-4 rounded-full text-xs font-extrabold uppercase tracking-wider bg-[#C59B27] text-white hover:bg-[#B0881E] transition-all disabled:opacity-50 cursor-pointer shadow-sm"
                   >
                     Buy Now ⚡
@@ -410,6 +446,27 @@ export default function QuickViewModal({
         productName={product.name}
         onClose={() => setLightboxOpen(false)}
       />
+
+      {/* Buy Now Size & Quantity Picker */}
+      {buyNowModalOpen && (
+        <BuyNowSizeModal
+          isOpen={buyNowModalOpen}
+          product={{
+            id: product.id,
+            name: product.name,
+            slug: product.slug,
+            brand: product.brand,
+            images: displayImages,
+            variants: product.variants,
+          }}
+          initialColour={colour}
+          initialSize={size}
+          initialQuantity={quantity}
+          loading={buyNowLoading}
+          onClose={() => setBuyNowModalOpen(false)}
+          onConfirm={handleConfirmBuyNow}
+        />
+      )}
     </>
   );
 
