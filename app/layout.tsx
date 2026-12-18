@@ -90,6 +90,9 @@ export const metadata: Metadata = {
     description: "Explore curated artisanal kurtis, pure mulberry silk sarees, bespoke French linen shirts, and imperial jewellery at Fashion CART.",
     images: ["/og-image.png"],
   },
+  verification: {
+    google: "iSDIENsuQtDpM-FxklCFLWgIVejnlKvKEdFLYFUcUAQ",
+  },
 };
 
 export const viewport: Viewport = {
