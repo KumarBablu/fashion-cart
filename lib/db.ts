@@ -1,5 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 
+export type StoreType = "garments" | "jewellery";
+
 // Global cache for PrismaClient instances across development hot reload and serverless invocations
 const globalForPrisma = globalThis as unknown as {
   prisma?: PrismaClient;

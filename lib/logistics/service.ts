@@ -371,7 +371,7 @@ export async function processLogisticsWebhook(
       : []),
   ]);
 
-  await recomputeOrderFinanceLedger(store, shipment.orderId, undefined, db).catch((err) =>
+  await recomputeOrderFinanceLedger(targetStore, shipment.orderId, undefined, db).catch((err) =>
     console.error("Finance ledger sync after webhook failed:", err)
   );
 

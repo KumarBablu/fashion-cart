@@ -56,6 +56,11 @@ export async function createOrder(
     unitPrice: Prisma.Decimal;
     quantity: number;
     total: Prisma.Decimal;
+    unitCostSnapshot: Prisma.Decimal;
+    costTotal: Prisma.Decimal;
+    gstRateSnapshot: Prisma.Decimal;
+    gstAmount: Prisma.Decimal;
+    packagingTotal: Prisma.Decimal;
   }> = [];
 
   let activeCart: any = null;
