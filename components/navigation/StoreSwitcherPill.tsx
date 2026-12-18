@@ -48,9 +48,11 @@ async function fetchStoreStatuses(): Promise<StoreStatusMap | null> {
 export default function StoreSwitcherPill({
   className = "",
   onSwitch,
+  showSingleBadge = false,
 }: {
   className?: string;
   onSwitch?: (store: StoreKey) => void;
+  showSingleBadge?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname() || "/";
@@ -117,7 +119,16 @@ export default function StoreSwitcherPill({
   const isGarmentsActive = storeStatuses.garments.isActive;
   const isJewelleryActive = storeStatuses.jewellery.isActive;
 
-  if (!isGarmentsActive || !isJewelleryActive) return null;
+  if (!isGarmentsActive || !isJewelleryActive) {
+    if (!showSingleBadge) return null;
+    const onlyJewellery = isJewelleryActive && !isGarmentsActive;
+    return (
+      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-fc-badge-bg text-fc-badge-fg border border-fc-accent/30">
+        <span>{onlyJewellery ? "💍" : "👗"}</span>
+        <span>{onlyJewellery ? "Jewellery House" : "Garments House"}</span>
+      </span>
+    );
+  }
 
   function handleSelectStore(target: StoreKey) {
     setActiveStore(target);
@@ -141,7 +152,7 @@ export default function StoreSwitcherPill({
     <div
       className={`inline-flex items-center p-1 rounded-full border shadow-2xs backdrop-blur-lg transition-all duration-300 select-none ${
         isJewellery
-          ? "bg-[#061A14]/90 border-[#D4AF37]/40 shadow-[0_2px_12px_rgba(212,175,55,0.15)]"
+          ? "bg-gradient-to-r from-[#1E232E] via-[#262C3A] to-[#1E232E] border-[#C5A059]/45 shadow-[0_2px_14px_rgba(197,160,89,0.18)]"
           : "bg-[#FCFBF8]/95 border-[#E5DFD5] shadow-[0_2px_10px_rgba(17,29,50,0.06)]"
       } ${className}`}
       role="group"
@@ -154,7 +165,7 @@ export default function StoreSwitcherPill({
         className={`flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-full transition-all duration-200 cursor-pointer outline-none focus:outline-none ${
           !isJewellery
             ? "bg-[#111D32] text-white shadow-sm scale-[1.02]"
-            : "text-[#C59B27] hover:text-white hover:bg-white/10"
+            : "text-[#CFD4DE] hover:text-white hover:bg-white/10"
         }`}
       >
         <span>👗</span>
@@ -167,7 +178,7 @@ export default function StoreSwitcherPill({
         aria-pressed={isJewellery}
         className={`flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-full transition-all duration-200 cursor-pointer outline-none focus:outline-none ${
           isJewellery
-            ? "bg-gradient-to-r from-[#D4AF37] to-[#B8860B] text-[#061A14] shadow-sm font-extrabold scale-[1.02]"
+            ? "bg-gradient-to-r from-[#E6D2A2] via-[#C5A059] to-[#D8DCE6] text-[#181B22] shadow-sm font-extrabold scale-[1.02]"
             : "text-[#6E778A] hover:text-[#111D32] hover:bg-[#F4F0EA]"
         }`}
       >

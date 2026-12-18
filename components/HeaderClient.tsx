@@ -136,7 +136,7 @@ export default function HeaderClient({
     };
   }, [hasActiveSession, refreshCartCount, refreshWishlistCount]);
 
-  const activeCategories = isJewellery && jewelleryCategories?.length ? jewelleryCategories : categories;
+  const activeCategories = isJewellery ? (jewelleryCategories ?? []) : (categories ?? []);
 
   return (
     <div className="flex h-16 sm:h-18 items-center justify-between gap-2 sm:gap-4 w-full max-w-full">
@@ -163,7 +163,7 @@ export default function HeaderClient({
 
         {/* Official Brand Logo & Monogram */}
         <Link
-          href="/"
+          href={isJewellery ? "/jewellery" : "/"}
           prefetch={true}
           className="flex items-center gap-2 sm:gap-2.5 group shrink-0"
           aria-label="Fashion Cart Homepage"

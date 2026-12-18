@@ -84,6 +84,10 @@ export default function MenuDrawer({
 
   function getCategoryIcon(name: string) {
     const n = name.toLowerCase();
+    if (n.includes("necklace") || n.includes("choker") || n.includes("bridal")) return "📿";
+    if (n.includes("earring") || n.includes("jhumka")) return "✨";
+    if (n.includes("bangle") || n.includes("kada")) return "💫";
+    if (n.includes("ring") || n.includes("solitaire")) return "💍";
     if (n.includes("women")) return "👗";
     if (n.includes("men")) return "👔";
     if (n.includes("kid")) return "👶";
@@ -155,7 +159,7 @@ export default function MenuDrawer({
             <span className="text-[10px] uppercase tracking-wider font-extrabold text-fc-text-dim">
               Current House
             </span>
-            <StoreSwitcherPill onSwitch={() => onClose()} />
+            <StoreSwitcherPill onSwitch={() => onClose()} showSingleBadge />
           </div>
 
           {/* 2. User Account Card / Sign In Section */}
