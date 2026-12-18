@@ -64,7 +64,7 @@ const SORT_OPTIONS = [
   { value: "discount", label: "Biggest Discounts" },
 ];
 
-type DropdownKey = "category" | "price" | "colour" | "size" | "sort" | null;
+type DropdownId = string | null; // e.g., "dept:<slug>", "price", "colour", "size", "sort"
 type ModalTab = "category" | "price" | "colour" | "size" | "offers";
 
 export default function ShopFilters({
@@ -85,8 +85,9 @@ export default function ShopFilters({
 
   const barRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const [openDropdown, setOpenDropdown] = useState<DropdownKey>(null);
+  const [openDropdown, setOpenDropdown] = useState<DropdownId>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalTab, setModalTab] = useState<ModalTab>("category");
 
@@ -102,6 +103,12 @@ export default function ShopFilters({
     setCustomMin(searchParams.get("minPrice") || "");
     setCustomMax(searchParams.get("maxPrice") || "");
   }, [searchParams]);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (!openDropdown) return;
@@ -159,33 +166,55 @@ export default function ShopFilters({
     };
   }, []);
 
-  function updateParam(key: string, value: string | null) {
+  function cancelHoverClose() {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }
+
+  function openOnHover(id: Exclude<DropdownId, null>) {
+    cancelHoverClose();
+    setOpenDropdown(id);
+  }
+
+  function scheduleHoverClose() {
+    cancelHoverClose();
+    closeTimerRef.current = setTimeout(() => {
+      setOpenDropdown(null);
+    }, 140);
+  }
+
+  function applyQueryUpdates(updates: Record<string, string | null>) {
     const params = new URLSearchParams(searchParams.toString());
-    if (value === null || value === "") params.delete(key);
-    else params.set(key, value);
-    if (key === "category") {
-      params.delete("subcategory");
+    for (const [k, v] of Object.entries(updates)) {
+      if (v === null || v === "") params.delete(k);
+      else params.set(k, v);
+      if (k === "category") {
+        params.delete("subcategory");
+      }
     }
     params.delete("page");
+    setOpenDropdown(null);
     router.push(`${pathname}?${params.toString()}`);
   }
 
-  function updatePriceTier(min: number | null, max: number | null) {
-    const params = new URLSearchParams(searchParams.toString());
-    if (min === null) params.delete("minPrice");
-    else params.set("minPrice", min.toString());
+  function updateParam(key: string, value: string | null) {
+    applyQueryUpdates({ [key]: value });
+  }
 
-    if (max === null) params.delete("maxPrice");
-    else params.set("maxPrice", max.toString());
-
-    params.delete("page");
-    router.push(`${pathname}?${params.toString()}`);
+  function updatePriceTier(min: number | null, max: number | null, extraCategorySlug?: string) {
+    const updates: Record<string, string | null> = {
+      minPrice: min === null ? null : min.toString(),
+      maxPrice: max === null ? null : max.toString(),
+    };
+    if (extraCategorySlug) updates.category = extraCategorySlug;
+    applyQueryUpdates(updates);
   }
 
   function applyCustomPrice(e: React.FormEvent) {
     e.preventDefault();
     updatePriceTier(customMin ? Number(customMin) : null, customMax ? Number(customMax) : null);
-    setOpenDropdown(null);
   }
 
   function clearAllFilters() {
@@ -198,14 +227,10 @@ export default function ShopFilters({
     router.push(qs ? `${pathname}?${qs}` : pathname);
   }
 
-  function handleFilterTrigger(key: Exclude<DropdownKey, null>) {
-    if (typeof window !== "undefined" && window.innerWidth < 768 && key !== "sort") {
-      setModalTab(key);
-      setModalOpen(true);
-      setOpenDropdown(null);
-      return;
-    }
-    setOpenDropdown((prev) => (prev === key ? null : key));
+  function handleMobileFilterTrigger(key: ModalTab) {
+    setModalTab(key);
+    setModalOpen(true);
+    setOpenDropdown(null);
   }
 
   const topLevel = categories.filter((c) => !c.parentId);
@@ -231,9 +256,6 @@ export default function ShopFilters({
   const activeParentCategory = activeCategoryObj?.parentId
     ? categories.find((c) => c.id === activeCategoryObj.parentId)
     : activeCategoryObj;
-  const subCategoriesForActive = activeParentCategory
-    ? categories.filter((c) => c.parentId === activeParentCategory.id)
-    : [];
 
   const colorSwatches = isJewellery ? JEWELLERY_COLOR_SWATCHES : GARMENT_COLOR_SWATCHES;
   const priceTiers = isJewellery ? JEWELLERY_PRICE_TIERS : GARMENT_PRICE_TIERS;
@@ -244,338 +266,590 @@ export default function ShopFilters({
       ? `${activeMinPrice ? formatINR(Number(activeMinPrice)) : "₹0"} – ${activeMaxPrice ? formatINR(Number(activeMaxPrice)) : "Up"}`
       : "Price";
 
+  const activeHoverDeptSlug = openDropdown?.startsWith("dept:") ? openDropdown.slice(5) : null;
+  const activeHoverDept = activeHoverDeptSlug ? topLevel.find((d) => d.slug === activeHoverDeptSlug) : null;
+  const activeHoverSubcats = activeHoverDept
+    ? categories.filter((s) => s.parentId === activeHoverDept.id)
+    : [];
+
   return (
-    <section ref={barRef} aria-label="Product Filters and Sorting" className="w-full space-y-3.5">
-      {/* 1. CLEAN EDITORIAL DEPARTMENT TABS */}
-      <div className="flex items-center gap-6 overflow-x-auto no-scrollbar border-b border-fc-border">
-        <button
-          type="button"
-          onClick={() => updateParam("category", null)}
-          className={`shrink-0 pb-3 text-xs tracking-wide uppercase transition-all border-b-2 cursor-pointer ${
-            !activeCategory
-              ? "border-fc-primary text-fc-text font-extrabold"
-              : "border-transparent text-fc-text-dim hover:text-fc-text font-semibold"
-          }`}
-        >
-          {isJewellery ? "All Jewellery" : "All Apparel"}
-        </button>
-
-        {topLevel.map((cat) => {
-          const isCatOrChildActive =
-            activeCategory === cat.slug || activeParentCategory?.id === cat.id;
-
-          return (
+    <section
+      ref={barRef}
+      aria-label="Product Filters and Sorting"
+      className="w-full space-y-3"
+      onMouseLeave={scheduleHoverClose}
+    >
+      {/* =====================================================================
+          1. DESKTOP: FLIPKART-STYLE CLEAN HORIZONTAL BAR + HOVER MEGA-MENUS
+         ===================================================================== */}
+      <div className="hidden md:block relative z-30">
+        <div className="flex items-center justify-between gap-2 bg-white border border-fc-border rounded-xl shadow-[0_2px_10px_rgba(17,29,50,0.04)] px-4">
+          {/* Left & Center: Aligned Department + Filter Triggers */}
+          <div className="flex items-center flex-wrap gap-1 lg:gap-1.5 min-w-0">
+            {/* All Apparel / Jewellery */}
             <button
-              key={cat.id}
               type="button"
-              onClick={() => updateParam("category", activeCategory === cat.slug ? null : cat.slug)}
-              className={`shrink-0 pb-3 text-xs tracking-wide uppercase transition-all border-b-2 cursor-pointer ${
-                isCatOrChildActive
-                  ? "border-fc-accent text-fc-text font-extrabold"
-                  : "border-transparent text-fc-text-dim hover:text-fc-text font-semibold"
+              onMouseEnter={scheduleHoverClose}
+              onClick={() => updateParam("category", null)}
+              className={`relative px-3 py-3.5 text-[13px] tracking-tight whitespace-nowrap transition-colors cursor-pointer flex items-center gap-1 ${
+                !activeCategory
+                  ? "text-fc-accent font-bold"
+                  : "text-fc-text hover:text-fc-accent font-semibold"
               }`}
             >
-              {cat.name}
+              <span>{isJewellery ? "All Jewellery" : "All Apparel"}</span>
+              {!activeCategory && (
+                <span className="absolute bottom-0 inset-x-3 h-0.5 rounded-full bg-fc-accent" />
+              )}
             </button>
-          );
-        })}
 
-        {/* Subcategory pills inline when a department is selected */}
-        {subCategoriesForActive.length > 0 && (
-          <div className="flex items-center gap-2 pb-2.5 pl-2 border-l border-fc-border">
-            {subCategoriesForActive.map((sub) => {
-              const isSubActive = activeCategory === sub.slug;
+            {/* Top-Level Departments with Hover Mega-Dropdown */}
+            {topLevel.map((cat) => {
+              const dropdownKey = `dept:${cat.slug}`;
+              const isHovered = openDropdown === dropdownKey;
+              const isCatOrChildActive =
+                activeCategory === cat.slug || activeParentCategory?.id === cat.id;
+
               return (
                 <button
-                  key={sub.id}
+                  key={cat.id}
                   type="button"
+                  aria-expanded={isHovered}
+                  aria-haspopup="true"
+                  onMouseEnter={() => openOnHover(dropdownKey)}
+                  onFocus={() => openOnHover(dropdownKey)}
                   onClick={() =>
-                    updateParam("category", isSubActive ? activeParentCategory?.slug || null : sub.slug)
+                    updateParam("category", activeCategory === cat.slug ? null : cat.slug)
                   }
-                  className={`shrink-0 px-3 py-1 rounded-full text-[11px] font-semibold transition-all border cursor-pointer ${
-                    isSubActive
-                      ? "bg-fc-primary text-white border-fc-primary"
-                      : "bg-white text-fc-text-muted border-fc-border hover:border-fc-primary hover:text-fc-text"
+                  className={`relative px-3 py-3.5 text-[13px] whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                    isHovered || isCatOrChildActive
+                      ? "text-fc-accent font-bold"
+                      : "text-fc-text hover:text-fc-accent font-semibold"
                   }`}
                 >
-                  {sub.name}
+                  <span>{cat.name}</span>
+                  <ChevronDownIcon rotated={isHovered} />
+                  {isCatOrChildActive && (
+                    <span className="absolute bottom-0 inset-x-3 h-0.5 rounded-full bg-fc-accent" />
+                  )}
                 </button>
               );
             })}
-          </div>
-        )}
-      </div>
 
-      {/* 2. SLEEK HORIZONTAL FILTER & SORT TOOLBAR */}
-      <div className="relative flex flex-wrap items-center justify-between gap-2.5">
-        {/* Left: Clean Minimal Filter Triggers */}
-        <div className="flex items-center gap-2 overflow-x-auto md:overflow-visible no-scrollbar flex-1 min-w-0 py-0.5">
-          {/* All Filters Trigger */}
-          <button
-            type="button"
-            onClick={() => {
-              setOpenDropdown(null);
-              setModalOpen(true);
-            }}
-            className={`shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold border transition-all cursor-pointer ${
-              hasActiveFilters
-                ? "bg-fc-primary text-white border-fc-primary shadow-xs"
-                : "bg-white text-fc-text border-fc-border hover:border-fc-primary"
-            }`}
-          >
-            <SlidersIcon />
-            <span>Filters</span>
-            {activeFilterCount > 0 && (
-              <span className="h-4 min-w-4 px-1 rounded-full bg-fc-accent text-white text-[10px] font-black flex items-center justify-center">
-                {activeFilterCount}
-              </span>
-            )}
-          </button>
+            <span className="h-5 w-px bg-fc-border mx-1.5 shrink-0" aria-hidden="true" />
 
-          {/* Category Dropdown */}
-          <div className="relative shrink-0">
-            <button
-              type="button"
-              aria-expanded={openDropdown === "category"}
-              onClick={() => handleFilterTrigger("category")}
-              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
-                activeCategory || openDropdown === "category"
-                  ? "bg-fc-badge-bg text-fc-badge-fg border-fc-accent font-bold"
-                  : "bg-white text-fc-text border-fc-border hover:border-fc-primary"
-              }`}
+            {/* Price Hover Dropdown */}
+            <div
+              className="relative"
+              onMouseEnter={() => openOnHover("price")}
+              onMouseLeave={scheduleHoverClose}
             >
-              <span>{activeCategoryObj ? activeCategoryObj.name : "Category"}</span>
-              <ChevronDownIcon rotated={openDropdown === "category"} />
-            </button>
+              <button
+                type="button"
+                aria-expanded={openDropdown === "price"}
+                aria-haspopup="true"
+                onClick={() => setOpenDropdown((prev) => (prev === "price" ? null : "price"))}
+                className={`px-3 py-3.5 text-[13px] whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                  openDropdown === "price" || activeMinPrice || activeMaxPrice
+                    ? "text-fc-accent font-bold"
+                    : "text-fc-text hover:text-fc-accent font-semibold"
+                }`}
+              >
+                <span>{priceSummaryLabel}</span>
+                <ChevronDownIcon rotated={openDropdown === "price"} />
+              </button>
 
-            {openDropdown === "category" && (
-              <div className="hidden md:block absolute left-0 top-[calc(100%+8px)] z-50 w-72 rounded-2xl border border-fc-border bg-white p-4 shadow-[0_16px_40px_-8px_rgba(20,20,22,0.14)] space-y-2.5 animate-in fade-in zoom-in-95 duration-150">
-                <div className="flex items-center justify-between pb-2 border-b border-fc-border">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-fc-text-dim">
-                    {isJewellery ? "Jewellery Categories" : "Apparel Categories"}
-                  </span>
-                  {activeCategory && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        updateParam("category", null);
-                        setOpenDropdown(null);
-                      }}
-                      className="text-[11px] font-bold text-fc-accent hover:underline cursor-pointer"
-                    >
-                      Reset
-                    </button>
-                  )}
-                </div>
-                <div className="max-h-72 overflow-y-auto space-y-1.5 pr-1">
-                  {topLevel.map((cat) => {
-                    const children = categories.filter((s) => s.parentId === cat.id);
-                    const isActive = activeCategory === cat.slug;
-                    return (
-                      <div key={cat.id} className="space-y-1">
+              {openDropdown === "price" && (
+                <div
+                  onMouseEnter={cancelHoverClose}
+                  className="absolute left-0 top-full pt-1.5 z-50 w-72 animate-in fade-in zoom-in-95 duration-150"
+                >
+                  <div className="rounded-xl border border-fc-border bg-white p-4 shadow-[0_18px_40px_-8px_rgba(17,29,50,0.16)] space-y-3">
+                    <div className="flex items-center justify-between pb-2 border-b border-fc-border">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-fc-text-dim">
+                        Price Range
+                      </span>
+                      {(activeMinPrice || activeMaxPrice) && (
                         <button
                           type="button"
-                          onClick={() => {
-                            updateParam("category", isActive ? null : cat.slug);
-                            setOpenDropdown(null);
-                          }}
-                          className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between cursor-pointer transition-colors ${
-                            isActive
-                              ? "bg-fc-primary text-white"
-                              : "hover:bg-fc-bg text-fc-text"
+                          onClick={() => updatePriceTier(null, null)}
+                          className="text-[11px] font-bold text-fc-accent hover:underline cursor-pointer"
+                        >
+                          Reset
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="space-y-1">
+                      {priceTiers.map((tier) => {
+                        const isSelected =
+                          (tier.min === null ? !activeMinPrice : activeMinPrice === tier.min.toString()) &&
+                          (tier.max === null ? !activeMaxPrice : activeMaxPrice === tier.max.toString());
+                        return (
+                          <button
+                            key={tier.label}
+                            type="button"
+                            onClick={() =>
+                              updatePriceTier(isSelected ? null : tier.min, isSelected ? null : tier.max)
+                            }
+                            className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-between cursor-pointer transition-colors ${
+                              isSelected
+                                ? "bg-fc-primary text-white font-bold"
+                                : "text-fc-text-muted hover:bg-fc-bg hover:text-fc-accent"
+                            }`}
+                          >
+                            <span>{tier.label}</span>
+                            {isSelected && <CheckIcon />}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <form onSubmit={applyCustomPrice} className="pt-2.5 border-t border-fc-border space-y-2">
+                      <div className="grid grid-cols-2 gap-2">
+                        <input
+                          type="number"
+                          placeholder="Min ₹"
+                          aria-label="Minimum price"
+                          value={customMin}
+                          onChange={(e) => setCustomMin(e.target.value)}
+                          className="px-3 py-1.5 rounded-lg border border-fc-border text-xs bg-fc-bg focus:bg-white outline-none focus:border-fc-accent"
+                        />
+                        <input
+                          type="number"
+                          placeholder="Max ₹"
+                          aria-label="Maximum price"
+                          value={customMax}
+                          onChange={(e) => setCustomMax(e.target.value)}
+                          className="px-3 py-1.5 rounded-lg border border-fc-border text-xs bg-fc-bg focus:bg-white outline-none focus:border-fc-accent"
+                        />
+                      </div>
+                      <button
+                        type="submit"
+                        className="w-full py-2 rounded-lg bg-fc-primary hover:bg-fc-accent text-white text-[11px] font-bold uppercase tracking-wider cursor-pointer transition-colors"
+                      >
+                        Apply Price
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Colour Hover Dropdown */}
+            <div
+              className="relative"
+              onMouseEnter={() => openOnHover("colour")}
+              onMouseLeave={scheduleHoverClose}
+            >
+              <button
+                type="button"
+                aria-expanded={openDropdown === "colour"}
+                aria-haspopup="true"
+                onClick={() => setOpenDropdown((prev) => (prev === "colour" ? null : "colour"))}
+                className={`px-3 py-3.5 text-[13px] whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                  openDropdown === "colour" || activeColour
+                    ? "text-fc-accent font-bold"
+                    : "text-fc-text hover:text-fc-accent font-semibold"
+                }`}
+              >
+                {activeColour && (
+                  <span
+                    className="w-2.5 h-2.5 rounded-full border border-black/20 shrink-0"
+                    style={{
+                      background:
+                        colorSwatches.find((c) => c.query === activeColour)?.bg || "var(--fc-accent)",
+                    }}
+                  />
+                )}
+                <span>{activeColour ? activeColour : "Colour"}</span>
+                <ChevronDownIcon rotated={openDropdown === "colour"} />
+              </button>
+
+              {openDropdown === "colour" && (
+                <div
+                  onMouseEnter={cancelHoverClose}
+                  className="absolute left-0 top-full pt-1.5 z-50 w-80 animate-in fade-in zoom-in-95 duration-150"
+                >
+                  <div className="rounded-xl border border-fc-border bg-white p-4 shadow-[0_18px_40px_-8px_rgba(17,29,50,0.16)] space-y-3">
+                    <div className="flex items-center justify-between pb-2 border-b border-fc-border">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-fc-text-dim">
+                        {isJewellery ? "Plating & Tone" : "Colour Palette"}
+                      </span>
+                      {activeColour && (
+                        <button
+                          type="button"
+                          onClick={() => updateParam("colour", null)}
+                          className="text-[11px] font-bold text-fc-accent hover:underline cursor-pointer"
+                        >
+                          Reset
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {colorSwatches.map((swatch) => {
+                        const isSelected = activeColour === swatch.query;
+                        return (
+                          <button
+                            key={swatch.label}
+                            type="button"
+                            onClick={() => updateParam("colour", isSelected ? null : swatch.query)}
+                            className={`flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-semibold cursor-pointer text-left transition-colors ${
+                              isSelected
+                                ? "bg-fc-primary text-white font-bold"
+                                : "text-fc-text hover:bg-fc-bg hover:text-fc-accent"
+                            }`}
+                          >
+                            <span
+                              className="w-3.5 h-3.5 rounded-full shrink-0"
+                              style={{
+                                background: swatch.bg,
+                                border: swatch.border
+                                  ? `1px solid ${swatch.border}`
+                                  : "1px solid rgba(0,0,0,0.15)",
+                              }}
+                            />
+                            <span className="truncate text-[11px]">{swatch.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Size Hover Dropdown */}
+            <div
+              className="relative"
+              onMouseEnter={() => openOnHover("size")}
+              onMouseLeave={scheduleHoverClose}
+            >
+              <button
+                type="button"
+                aria-expanded={openDropdown === "size"}
+                aria-haspopup="true"
+                onClick={() => setOpenDropdown((prev) => (prev === "size" ? null : "size"))}
+                className={`px-3 py-3.5 text-[13px] whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                  openDropdown === "size" || activeSize
+                    ? "text-fc-accent font-bold"
+                    : "text-fc-text hover:text-fc-accent font-semibold"
+                }`}
+              >
+                <span>{activeSize ? `Size: ${activeSize}` : "Size"}</span>
+                <ChevronDownIcon rotated={openDropdown === "size"} />
+              </button>
+
+              {openDropdown === "size" && (
+                <div
+                  onMouseEnter={cancelHoverClose}
+                  className="absolute left-0 top-full pt-1.5 z-50 w-72 animate-in fade-in zoom-in-95 duration-150"
+                >
+                  <div className="rounded-xl border border-fc-border bg-white p-4 shadow-[0_18px_40px_-8px_rgba(17,29,50,0.16)] space-y-3">
+                    <div className="flex items-center justify-between pb-2 border-b border-fc-border">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-fc-text-dim">
+                        {isJewellery ? "Jewellery Size" : "Select Size"}
+                      </span>
+                      {activeSize && (
+                        <button
+                          type="button"
+                          onClick={() => updateParam("size", null)}
+                          className="text-[11px] font-bold text-fc-accent hover:underline cursor-pointer"
+                        >
+                          Reset
+                        </button>
+                      )}
+                    </div>
+
+                    {isJewellery ? (
+                      <>
+                        <div className="flex p-1 rounded-lg bg-fc-bg border border-fc-border text-[10px] font-bold">
+                          {(["bangles", "rings", "all"] as const).map((t) => (
+                            <button
+                              key={t}
+                              type="button"
+                              onClick={() => setJewellerySizeTab(t)}
+                              className={`flex-1 py-1.5 rounded-md capitalize cursor-pointer ${
+                                jewellerySizeTab === t ? "bg-fc-primary text-white" : "text-fc-text-dim"
+                              }`}
+                            >
+                              {t === "all" ? "Necklaces" : t}
+                            </button>
+                          ))}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {(jewellerySizeTab === "bangles"
+                            ? BANGLE_SIZES
+                            : jewellerySizeTab === "rings"
+                            ? RING_SIZES
+                            : NECKLACE_SIZES
+                          ).map((sz) => {
+                            const queryVal = sz.split(" ")[0];
+                            const isSelected = activeSize === queryVal || activeSize === sz;
+                            return (
+                              <button
+                                key={sz}
+                                type="button"
+                                onClick={() => updateParam("size", isSelected ? null : queryVal)}
+                                className={`px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${
+                                  isSelected
+                                    ? "bg-fc-accent text-white border-fc-accent"
+                                    : "bg-fc-bg text-fc-text border-fc-border hover:border-fc-accent"
+                                }`}
+                              >
+                                {sz}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="flex p-1 rounded-lg bg-fc-bg border border-fc-border text-[10px] font-bold">
+                          {(["standard", "waist", "kids"] as const).map((t) => (
+                            <button
+                              key={t}
+                              type="button"
+                              onClick={() => setGarmentSizeTab(t)}
+                              className={`flex-1 py-1.5 rounded-md capitalize cursor-pointer ${
+                                garmentSizeTab === t ? "bg-fc-primary text-white" : "text-fc-text-dim"
+                              }`}
+                            >
+                              {t}
+                            </button>
+                          ))}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {(garmentSizeTab === "standard"
+                            ? STANDARD_GARMENT_SIZES
+                            : garmentSizeTab === "waist"
+                            ? WAIST_SIZES
+                            : KIDS_SIZES
+                          ).map((sz) => {
+                            const isSelected = activeSize === sz;
+                            return (
+                              <button
+                                key={sz}
+                                type="button"
+                                onClick={() => updateParam("size", isSelected ? null : sz)}
+                                className={`min-w-10 px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${
+                                  isSelected
+                                    ? "bg-fc-primary text-white border-fc-primary"
+                                    : "bg-fc-bg text-fc-text border-fc-border hover:border-fc-accent"
+                                }`}
+                              >
+                                {sz}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Quick Offer & Stock Toggles */}
+            <button
+              type="button"
+              aria-pressed={onSale}
+              onMouseEnter={scheduleHoverClose}
+              onClick={() => updateParam("onSale", onSale ? null : "true")}
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+                onSale
+                  ? "bg-fc-accent text-white border-fc-accent font-bold"
+                  : "bg-fc-bg/70 text-fc-text border-fc-border hover:border-fc-accent hover:text-fc-accent"
+              }`}
+            >
+              <span className={`w-1.5 h-1.5 rounded-full ${onSale ? "bg-white" : "bg-fc-accent"}`} />
+              <span>On Sale</span>
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={inStock}
+              onMouseEnter={scheduleHoverClose}
+              onClick={() => updateParam("inStock", inStock ? null : "true")}
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+                inStock
+                  ? "bg-emerald-700 text-white border-emerald-700 font-bold"
+                  : "bg-fc-bg/70 text-fc-text border-fc-border hover:border-emerald-700 hover:text-emerald-700"
+              }`}
+            >
+              <span className={`w-1.5 h-1.5 rounded-full ${inStock ? "bg-white" : "bg-emerald-600"}`} />
+              <span>In Stock</span>
+            </button>
+          </div>
+
+          {/* Right Group: All Filters Modal Trigger + Hover Sort Dropdown */}
+          <div className="flex items-center gap-2 shrink-0 pl-3 border-l border-fc-border">
+            <button
+              type="button"
+              onMouseEnter={scheduleHoverClose}
+              onClick={() => {
+                setOpenDropdown(null);
+                setModalOpen(true);
+              }}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
+                hasActiveFilters
+                  ? "bg-fc-primary text-white border-fc-primary"
+                  : "bg-fc-bg text-fc-text border-fc-border hover:border-fc-primary"
+              }`}
+            >
+              <SlidersIcon />
+              <span>Filters</span>
+              {activeFilterCount > 0 && (
+                <span className="h-4 min-w-4 px-1 rounded-full bg-fc-accent text-white text-[10px] font-black flex items-center justify-center">
+                  {activeFilterCount}
+                </span>
+              )}
+            </button>
+
+            <div
+              className="relative"
+              onMouseEnter={() => openOnHover("sort")}
+              onMouseLeave={scheduleHoverClose}
+            >
+              <button
+                type="button"
+                aria-expanded={openDropdown === "sort"}
+                aria-haspopup="true"
+                onClick={() => setOpenDropdown((prev) => (prev === "sort" ? null : "sort"))}
+                className="inline-flex items-center gap-1.5 px-3 py-3.5 text-[13px] whitespace-nowrap font-semibold text-fc-text hover:text-fc-accent cursor-pointer transition-colors"
+              >
+                <SortIcon />
+                <span className="text-fc-text-dim font-normal">Sort:</span>
+                <span className="font-bold">{currentSortObj.label}</span>
+                <ChevronDownIcon rotated={openDropdown === "sort"} />
+              </button>
+
+              {openDropdown === "sort" && (
+                <div
+                  onMouseEnter={cancelHoverClose}
+                  className="absolute right-0 top-full pt-1.5 z-50 w-52 animate-in fade-in zoom-in-95 duration-150"
+                >
+                  <div className="rounded-xl border border-fc-border bg-white p-2 shadow-[0_18px_40px_-8px_rgba(17,29,50,0.16)] space-y-1">
+                    {SORT_OPTIONS.map((opt) => {
+                      const isSel = currentSort === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => updateParam("sort", opt.value === "newest" ? null : opt.value)}
+                          className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-between cursor-pointer transition-colors ${
+                            isSel
+                              ? "bg-fc-primary text-white font-bold"
+                              : "text-fc-text hover:bg-fc-bg hover:text-fc-accent"
                           }`}
                         >
-                          <span>{cat.name}</span>
-                          {isActive && <CheckIcon />}
+                          <span>{opt.label}</span>
+                          {isSel && <CheckIcon />}
                         </button>
-                        {children.length > 0 && (
-                          <div className="pl-3 flex flex-wrap gap-1.5 py-0.5">
-                            {children.map((sub) => {
-                              const isSub = activeCategory === sub.slug;
-                              return (
-                                <button
-                                  key={sub.id}
-                                  type="button"
-                                  onClick={() => {
-                                    updateParam("category", isSub ? null : sub.slug);
-                                    setOpenDropdown(null);
-                                  }}
-                                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer transition-colors ${
-                                    isSub
-                                      ? "bg-fc-accent text-white border-fc-accent"
-                                      : "bg-fc-bg text-fc-text-muted border-fc-border hover:border-fc-primary"
-                                  }`}
-                                >
-                                  {sub.name}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Price Dropdown */}
-          <div className="relative shrink-0">
-            <button
-              type="button"
-              aria-expanded={openDropdown === "price"}
-              onClick={() => handleFilterTrigger("price")}
-              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
-                activeMinPrice || activeMaxPrice || openDropdown === "price"
-                  ? "bg-fc-badge-bg text-fc-badge-fg border-fc-accent font-bold"
-                  : "bg-white text-fc-text border-fc-border hover:border-fc-primary"
-              }`}
-            >
-              <span>{priceSummaryLabel}</span>
-              <ChevronDownIcon rotated={openDropdown === "price"} />
-            </button>
-
-            {openDropdown === "price" && (
-              <div className="hidden md:block absolute left-0 top-[calc(100%+8px)] z-50 w-72 rounded-2xl border border-fc-border bg-white p-4 shadow-[0_16px_40px_-8px_rgba(20,20,22,0.14)] space-y-3 animate-in fade-in zoom-in-95 duration-150">
-                <div className="flex items-center justify-between pb-2 border-b border-fc-border">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-fc-text-dim">
-                    Price Range
-                  </span>
-                  {(activeMinPrice || activeMaxPrice) && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        updatePriceTier(null, null);
-                        setOpenDropdown(null);
-                      }}
-                      className="text-[11px] font-bold text-fc-accent hover:underline cursor-pointer"
-                    >
-                      Reset
-                    </button>
-                  )}
-                </div>
-
-                <div className="space-y-1.5">
-                  {priceTiers.map((tier) => {
-                    const isSelected =
-                      (tier.min === null ? !activeMinPrice : activeMinPrice === tier.min.toString()) &&
-                      (tier.max === null ? !activeMaxPrice : activeMaxPrice === tier.max.toString());
-                    return (
-                      <button
-                        key={tier.label}
-                        type="button"
-                        onClick={() => {
-                          updatePriceTier(isSelected ? null : tier.min, isSelected ? null : tier.max);
-                          setOpenDropdown(null);
-                        }}
-                        className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between border cursor-pointer transition-colors ${
-                          isSelected
-                            ? "bg-fc-primary text-white border-fc-primary font-bold"
-                            : "bg-fc-bg/70 text-fc-text-muted border-fc-border hover:border-fc-primary"
-                        }`}
-                      >
-                        <span>{tier.label}</span>
-                        {isSelected && <CheckIcon />}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <form onSubmit={applyCustomPrice} className="pt-2 border-t border-fc-border space-y-2">
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      type="number"
-                      placeholder="Min ₹"
-                      aria-label="Minimum price"
-                      value={customMin}
-                      onChange={(e) => setCustomMin(e.target.value)}
-                      className="px-3 py-1.5 rounded-xl border border-fc-border text-xs bg-fc-bg focus:bg-white outline-none focus:border-fc-primary"
-                    />
-                    <input
-                      type="number"
-                      placeholder="Max ₹"
-                      aria-label="Maximum price"
-                      value={customMax}
-                      onChange={(e) => setCustomMax(e.target.value)}
-                      className="px-3 py-1.5 rounded-xl border border-fc-border text-xs bg-fc-bg focus:bg-white outline-none focus:border-fc-primary"
-                    />
+                      );
+                    })}
                   </div>
-                  <button
-                    type="submit"
-                    className="w-full py-2 rounded-full bg-fc-primary hover:bg-fc-accent text-white text-[11px] font-bold uppercase tracking-wider cursor-pointer transition-colors"
-                  >
-                    Apply Price
-                  </button>
-                </form>
-              </div>
-            )}
-          </div>
-
-          {/* Colour Dropdown */}
-          <div className="relative shrink-0">
-            <button
-              type="button"
-              aria-expanded={openDropdown === "colour"}
-              onClick={() => handleFilterTrigger("colour")}
-              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
-                activeColour || openDropdown === "colour"
-                  ? "bg-fc-badge-bg text-fc-badge-fg border-fc-accent font-bold"
-                  : "bg-white text-fc-text border-fc-border hover:border-fc-primary"
-              }`}
-            >
-              {activeColour && (
-                <span
-                  className="w-2.5 h-2.5 rounded-full border border-black/20"
-                  style={{
-                    background:
-                      colorSwatches.find((c) => c.query === activeColour)?.bg || "var(--fc-accent)",
-                  }}
-                />
-              )}
-              <span>{activeColour ? activeColour : "Colour"}</span>
-              <ChevronDownIcon rotated={openDropdown === "colour"} />
-            </button>
-
-            {openDropdown === "colour" && (
-              <div className="hidden md:block absolute left-0 top-[calc(100%+8px)] z-50 w-80 rounded-2xl border border-fc-border bg-white p-4 shadow-[0_16px_40px_-8px_rgba(20,20,22,0.14)] space-y-3 animate-in fade-in zoom-in-95 duration-150">
-                <div className="flex items-center justify-between pb-2 border-b border-fc-border">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-fc-text-dim">
-                    {isJewellery ? "Plating & Tone" : "Colour Palette"}
-                  </span>
-                  {activeColour && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        updateParam("colour", null);
-                        setOpenDropdown(null);
-                      }}
-                      className="text-[11px] font-bold text-fc-accent hover:underline cursor-pointer"
-                    >
-                      Reset
-                    </button>
-                  )}
                 </div>
+              )}
+            </div>
+          </div>
+        </div>
 
-                <div className="grid grid-cols-2 gap-2">
-                  {colorSwatches.map((swatch) => {
-                    const isSelected = activeColour === swatch.query;
-                    return (
+        {/* FULL-WIDTH FLIPKART-STYLE ALIGNED DEPARTMENT MEGA-MENU ON HOVER */}
+        {activeHoverDept && (
+          <div
+            onMouseEnter={cancelHoverClose}
+            onMouseLeave={scheduleHoverClose}
+            className="absolute left-0 right-0 top-full pt-1.5 z-50 animate-in fade-in duration-150"
+          >
+            <div className="rounded-xl border border-fc-border bg-white shadow-[0_24px_48px_-12px_rgba(17,29,50,0.2)] overflow-hidden grid grid-cols-5 divide-x divide-fc-border">
+              {/* Column 1: Department & Subcategories */}
+              <div className="p-5 bg-white space-y-2.5">
+                <button
+                  type="button"
+                  onClick={() => updateParam("category", activeHoverDept.slug)}
+                  className="text-xs font-extrabold text-fc-text hover:text-fc-accent flex items-center gap-1 cursor-pointer"
+                >
+                  <span>{activeHoverDept.name} Collection</span>
+                  <span className="text-fc-accent text-[10px]">▸</span>
+                </button>
+                <ul className="space-y-1.5 pt-1">
+                  {activeHoverSubcats.length > 0 ? (
+                    activeHoverSubcats.map((sub) => {
+                      const isSub = activeCategory === sub.slug;
+                      return (
+                        <li key={sub.id}>
+                          <button
+                            type="button"
+                            onClick={() => updateParam("category", sub.slug)}
+                            className={`text-left w-full text-[13px] transition-colors cursor-pointer ${
+                              isSub
+                                ? "font-bold text-fc-accent"
+                                : "text-fc-text-muted hover:text-fc-accent font-medium"
+                            }`}
+                          >
+                            {sub.name}
+                          </button>
+                        </li>
+                      );
+                    })
+                  ) : (
+                    <li>
                       <button
-                        key={swatch.label}
                         type="button"
-                        onClick={() => {
-                          updateParam("colour", isSelected ? null : swatch.query);
-                          setOpenDropdown(null);
-                        }}
-                        className={`flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold border cursor-pointer text-left transition-colors ${
-                          isSelected
-                            ? "bg-fc-primary text-white border-fc-primary font-bold"
-                            : "bg-fc-bg/70 text-fc-text border-fc-border hover:border-fc-primary"
-                        }`}
+                        onClick={() => updateParam("category", activeHoverDept.slug)}
+                        className="text-[13px] text-fc-text-muted hover:text-fc-accent font-medium cursor-pointer"
+                      >
+                        View All {activeHoverDept.name}
+                      </button>
+                    </li>
+                  )}
+                </ul>
+              </div>
+
+              {/* Column 2: Shop by Price */}
+              <div className="p-5 bg-fc-bg/55 space-y-2.5">
+                <p className="text-xs font-extrabold text-fc-text flex items-center gap-1">
+                  <span>Shop by Price</span>
+                  <span className="text-fc-accent text-[10px]">▸</span>
+                </p>
+                <ul className="space-y-1.5 pt-1">
+                  {priceTiers.map((tier) => (
+                    <li key={tier.label}>
+                      <button
+                        type="button"
+                        onClick={() => updatePriceTier(tier.min, tier.max, activeHoverDept.slug)}
+                        className="text-left w-full text-[13px] text-fc-text-muted hover:text-fc-accent font-medium transition-colors cursor-pointer"
+                      >
+                        {tier.label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* Column 3: Shop by Colour / Tone */}
+              <div className="p-5 bg-white space-y-2.5">
+                <p className="text-xs font-extrabold text-fc-text flex items-center gap-1">
+                  <span>{isJewellery ? "Plating & Tone" : "Colour Edit"}</span>
+                  <span className="text-fc-accent text-[10px]">▸</span>
+                </p>
+                <ul className="space-y-1.5 pt-1">
+                  {colorSwatches.slice(0, 8).map((swatch) => (
+                    <li key={swatch.label}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          applyQueryUpdates({
+                            category: activeHoverDept.slug,
+                            colour: swatch.query,
+                          })
+                        }
+                        className="w-full text-left text-[13px] text-fc-text-muted hover:text-fc-accent font-medium transition-colors flex items-center gap-2 cursor-pointer"
                       >
                         <span
-                          className="w-3.5 h-3.5 rounded-full shrink-0"
+                          className="w-2.5 h-2.5 rounded-full shrink-0"
                           style={{
                             background: swatch.bg,
                             border: swatch.border
@@ -583,205 +857,231 @@ export default function ShopFilters({
                               : "1px solid rgba(0,0,0,0.15)",
                           }}
                         />
-                        <span className="truncate text-[11px]">{swatch.label}</span>
+                        <span className="truncate">{swatch.label}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* Column 4: Shop by Size */}
+              <div className="p-5 bg-fc-bg/55 space-y-2.5">
+                <p className="text-xs font-extrabold text-fc-text flex items-center gap-1">
+                  <span>Size &amp; Fit</span>
+                  <span className="text-fc-accent text-[10px]">▸</span>
+                </p>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {(isJewellery
+                    ? [...BANGLE_SIZES.slice(0, 3), ...RING_SIZES.slice(0, 4)]
+                    : activeHoverDept.slug.toLowerCase().includes("kid")
+                    ? KIDS_SIZES
+                    : [...STANDARD_GARMENT_SIZES, ...WAIST_SIZES.slice(0, 4)]
+                  ).map((sz) => {
+                    const qVal = isJewellery ? sz.split(" ")[0] : sz;
+                    return (
+                      <button
+                        key={sz}
+                        type="button"
+                        onClick={() =>
+                          applyQueryUpdates({
+                            category: activeHoverDept.slug,
+                            size: qVal,
+                          })
+                        }
+                        className="px-2.5 py-1 rounded-md border border-fc-border bg-white hover:border-fc-accent hover:text-fc-accent text-[11px] font-semibold text-fc-text transition-colors cursor-pointer"
+                      >
+                        {sz}
                       </button>
                     );
                   })}
                 </div>
               </div>
-            )}
-          </div>
 
-          {/* Size Dropdown */}
-          <div className="relative shrink-0">
-            <button
-              type="button"
-              aria-expanded={openDropdown === "size"}
-              onClick={() => handleFilterTrigger("size")}
-              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
-                activeSize || openDropdown === "size"
-                  ? "bg-fc-badge-bg text-fc-badge-fg border-fc-accent font-bold"
-                  : "bg-white text-fc-text border-fc-border hover:border-fc-primary"
-              }`}
-            >
-              <span>{activeSize ? `Size: ${activeSize}` : "Size"}</span>
-              <ChevronDownIcon rotated={openDropdown === "size"} />
-            </button>
-
-            {openDropdown === "size" && (
-              <div className="hidden md:block absolute left-0 top-[calc(100%+8px)] z-50 w-72 rounded-2xl border border-fc-border bg-white p-4 shadow-[0_16px_40px_-8px_rgba(20,20,22,0.14)] space-y-3 animate-in fade-in zoom-in-95 duration-150">
-                <div className="flex items-center justify-between pb-2 border-b border-fc-border">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-fc-text-dim">
-                    {isJewellery ? "Jewellery Size" : "Select Size"}
-                  </span>
-                  {activeSize && (
+              {/* Column 5: Featured & Quick Links */}
+              <div className="p-5 bg-white space-y-2.5">
+                <p className="text-xs font-extrabold text-fc-text flex items-center gap-1">
+                  <span>Featured</span>
+                  <span className="text-fc-accent text-[10px]">▸</span>
+                </p>
+                <ul className="space-y-1.5 pt-1">
+                  <li>
                     <button
                       type="button"
-                      onClick={() => {
-                        updateParam("size", null);
-                        setOpenDropdown(null);
-                      }}
-                      className="text-[11px] font-bold text-fc-accent hover:underline cursor-pointer"
+                      onClick={() =>
+                        applyQueryUpdates({
+                          category: activeHoverDept.slug,
+                          sort: null,
+                        })
+                      }
+                      className="text-left w-full text-[13px] text-fc-text-muted hover:text-fc-accent font-medium cursor-pointer"
                     >
-                      Reset
+                      New Season Drops
                     </button>
-                  )}
-                </div>
-
-                {isJewellery ? (
-                  <>
-                    <div className="flex p-1 rounded-xl bg-fc-bg border border-fc-border text-[10px] font-bold">
-                      {(["bangles", "rings", "all"] as const).map((t) => (
-                        <button
-                          key={t}
-                          type="button"
-                          onClick={() => setJewellerySizeTab(t)}
-                          className={`flex-1 py-1.5 rounded-lg capitalize cursor-pointer ${
-                            jewellerySizeTab === t ? "bg-fc-primary text-white" : "text-fc-text-dim"
-                          }`}
-                        >
-                          {t === "all" ? "Necklaces" : t}
-                        </button>
-                      ))}
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {(jewellerySizeTab === "bangles"
-                        ? BANGLE_SIZES
-                        : jewellerySizeTab === "rings"
-                        ? RING_SIZES
-                        : NECKLACE_SIZES
-                      ).map((sz) => {
-                        const queryVal = sz.split(" ")[0];
-                        const isSelected = activeSize === queryVal || activeSize === sz;
-                        return (
-                          <button
-                            key={sz}
-                            type="button"
-                            onClick={() => {
-                              updateParam("size", isSelected ? null : queryVal);
-                              setOpenDropdown(null);
-                            }}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer ${
-                              isSelected
-                                ? "bg-fc-accent text-white border-fc-accent"
-                                : "bg-fc-bg text-fc-text border-fc-border hover:border-fc-primary"
-                            }`}
-                          >
-                            {sz}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="flex p-1 rounded-xl bg-fc-bg border border-fc-border text-[10px] font-bold">
-                      {(["standard", "waist", "kids"] as const).map((t) => (
-                        <button
-                          key={t}
-                          type="button"
-                          onClick={() => setGarmentSizeTab(t)}
-                          className={`flex-1 py-1.5 rounded-lg capitalize cursor-pointer ${
-                            garmentSizeTab === t ? "bg-fc-primary text-white" : "text-fc-text-dim"
-                          }`}
-                        >
-                          {t}
-                        </button>
-                      ))}
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {(garmentSizeTab === "standard"
-                        ? STANDARD_GARMENT_SIZES
-                        : garmentSizeTab === "waist"
-                        ? WAIST_SIZES
-                        : KIDS_SIZES
-                      ).map((sz) => {
-                        const isSelected = activeSize === sz;
-                        return (
-                          <button
-                            key={sz}
-                            type="button"
-                            onClick={() => {
-                              updateParam("size", isSelected ? null : sz);
-                              setOpenDropdown(null);
-                            }}
-                            className={`min-w-10 px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer ${
-                              isSelected
-                                ? "bg-fc-primary text-white border-fc-primary"
-                                : "bg-fc-bg text-fc-text border-fc-border hover:border-fc-primary"
-                            }`}
-                          >
-                            {sz}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </>
-                )}
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        applyQueryUpdates({
+                          category: activeHoverDept.slug,
+                          onSale: "true",
+                        })
+                      }
+                      className="text-left w-full text-[13px] text-fc-accent font-semibold hover:underline cursor-pointer"
+                    >
+                      Special Offers (% Off)
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        applyQueryUpdates({
+                          category: activeHoverDept.slug,
+                          inStock: "true",
+                        })
+                      }
+                      className="text-left w-full text-[13px] text-fc-text-muted hover:text-fc-accent font-medium cursor-pointer"
+                    >
+                      Ready to Ship (In Stock)
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        applyQueryUpdates({
+                          category: activeHoverDept.slug,
+                          sort: "discount",
+                        })
+                      }
+                      className="text-left w-full text-[13px] text-fc-text-muted hover:text-fc-accent font-medium cursor-pointer"
+                    >
+                      Biggest Discounts
+                    </button>
+                  </li>
+                  <li className="pt-2 border-t border-fc-border">
+                    <button
+                      type="button"
+                      onClick={() => updateParam("category", activeHoverDept.slug)}
+                      className="text-xs font-extrabold text-fc-primary hover:text-fc-accent cursor-pointer"
+                    >
+                      Explore All {activeHoverDept.name} →
+                    </button>
+                  </li>
+                </ul>
               </div>
-            )}
+            </div>
           </div>
+        )}
+      </div>
 
-          {/* 1-Click Quick Toggle Pills */}
+      {/* =====================================================================
+          2. MOBILE: COMPACT HORIZONTAL SCROLLABLE FILTER & SORT STRIP
+         ===================================================================== */}
+      <div className="flex md:hidden items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+        <button
+          type="button"
+          onClick={() => handleMobileFilterTrigger("category")}
+          className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold border transition-all cursor-pointer ${
+            hasActiveFilters
+              ? "bg-fc-primary text-white border-fc-primary"
+              : "bg-white text-fc-text border-fc-border"
+          }`}
+        >
+          <SlidersIcon />
+          <span>Filters</span>
+          {activeFilterCount > 0 && (
+            <span className="h-4 min-w-4 px-1 rounded-full bg-fc-accent text-white text-[10px] font-black flex items-center justify-center">
+              {activeFilterCount}
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => handleMobileFilterTrigger("category")}
+          className={`shrink-0 inline-flex items-center gap-1 px-3.5 py-2 rounded-full text-xs font-semibold border cursor-pointer ${
+            activeCategory
+              ? "bg-fc-badge-bg text-fc-badge-fg border-fc-accent font-bold"
+              : "bg-white text-fc-text border-fc-border"
+          }`}
+        >
+          <span>{activeCategoryObj ? activeCategoryObj.name : "Category"}</span>
+          <ChevronDownIcon />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => handleMobileFilterTrigger("price")}
+          className={`shrink-0 inline-flex items-center gap-1 px-3.5 py-2 rounded-full text-xs font-semibold border cursor-pointer ${
+            activeMinPrice || activeMaxPrice
+              ? "bg-fc-badge-bg text-fc-badge-fg border-fc-accent font-bold"
+              : "bg-white text-fc-text border-fc-border"
+          }`}
+        >
+          <span>{priceSummaryLabel}</span>
+          <ChevronDownIcon />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => handleMobileFilterTrigger("colour")}
+          className={`shrink-0 inline-flex items-center gap-1 px-3.5 py-2 rounded-full text-xs font-semibold border cursor-pointer ${
+            activeColour
+              ? "bg-fc-badge-bg text-fc-badge-fg border-fc-accent font-bold"
+              : "bg-white text-fc-text border-fc-border"
+          }`}
+        >
+          <span>{activeColour || "Colour"}</span>
+          <ChevronDownIcon />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => handleMobileFilterTrigger("size")}
+          className={`shrink-0 inline-flex items-center gap-1 px-3.5 py-2 rounded-full text-xs font-semibold border cursor-pointer ${
+            activeSize
+              ? "bg-fc-badge-bg text-fc-badge-fg border-fc-accent font-bold"
+              : "bg-white text-fc-text border-fc-border"
+          }`}
+        >
+          <span>{activeSize ? `Size: ${activeSize}` : "Size"}</span>
+          <ChevronDownIcon />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => updateParam("onSale", onSale ? null : "true")}
+          className={`shrink-0 px-3.5 py-2 rounded-full text-xs font-semibold border cursor-pointer ${
+            onSale
+              ? "bg-fc-accent text-white border-fc-accent font-bold"
+              : "bg-white text-fc-text border-fc-border"
+          }`}
+        >
+          On Sale
+        </button>
+
+        <div className="relative shrink-0">
           <button
             type="button"
-            aria-pressed={onSale}
-            onClick={() => updateParam("onSale", onSale ? null : "true")}
-            className={`shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
-              onSale
-                ? "bg-fc-accent text-white border-fc-accent font-bold shadow-2xs"
-                : "bg-white text-fc-text border-fc-border hover:border-fc-accent"
-            }`}
-          >
-            <span className={`w-1.5 h-1.5 rounded-full ${onSale ? "bg-white" : "bg-fc-accent"}`} />
-            <span>On Sale</span>
-          </button>
-
-          <button
-            type="button"
-            aria-pressed={inStock}
-            onClick={() => updateParam("inStock", inStock ? null : "true")}
-            className={`shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
-              inStock
-                ? "bg-emerald-700 text-white border-emerald-700 font-bold shadow-2xs"
-                : "bg-white text-fc-text border-fc-border hover:border-emerald-700"
-            }`}
-          >
-            <span className={`w-1.5 h-1.5 rounded-full ${inStock ? "bg-white" : "bg-emerald-600"}`} />
-            <span>In Stock</span>
-          </button>
-        </div>
-
-        {/* Right: Clean Sort Dropdown (No Product Count Clutter) */}
-        <div className="relative shrink-0 ml-auto">
-          <button
-            type="button"
-            aria-expanded={openDropdown === "sort"}
             onClick={() => setOpenDropdown((prev) => (prev === "sort" ? null : "sort"))}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-fc-border bg-white hover:border-fc-primary text-xs font-semibold text-fc-text cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-fc-border bg-white text-xs font-semibold text-fc-text cursor-pointer"
           >
             <SortIcon />
-            <span className="text-fc-text-dim">Sort:</span>
-            <span className="font-bold">{currentSortObj.label}</span>
-            <ChevronDownIcon rotated={openDropdown === "sort"} />
+            <span>{currentSortObj.label}</span>
           </button>
-
           {openDropdown === "sort" && (
-            <div className="absolute right-0 top-[calc(100%+8px)] z-50 w-52 rounded-2xl border border-fc-border bg-white p-2 shadow-[0_16px_40px_-8px_rgba(20,20,22,0.14)] space-y-1 animate-in fade-in zoom-in-95 duration-150">
+            <div className="absolute right-0 top-[calc(100%+6px)] z-50 w-48 rounded-xl border border-fc-border bg-white p-1.5 shadow-xl space-y-1">
               {SORT_OPTIONS.map((opt) => {
                 const isSel = currentSort === opt.value;
                 return (
                   <button
                     key={opt.value}
                     type="button"
-                    onClick={() => {
-                      updateParam("sort", opt.value === "newest" ? null : opt.value);
-                      setOpenDropdown(null);
-                    }}
-                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between cursor-pointer transition-colors ${
-                      isSel
-                        ? "bg-fc-primary text-white font-bold"
-                        : "text-fc-text hover:bg-fc-bg"
+                    onClick={() => updateParam("sort", opt.value === "newest" ? null : opt.value)}
+                    className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-between cursor-pointer ${
+                      isSel ? "bg-fc-primary text-white font-bold" : "text-fc-text"
                     }`}
                   >
                     <span>{opt.label}</span>
@@ -794,14 +1094,16 @@ export default function ShopFilters({
         </div>
       </div>
 
-      {/* 3. ACTIVE REFINEMENTS CHIP STRIP */}
+      {/* =====================================================================
+          3. ACTIVE REFINEMENTS CHIP STRIP (ONLY WHEN FILTERS APPLIED)
+         ===================================================================== */}
       {hasActiveFilters && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 pt-0.5">
           {activeCategoryObj && (
             <button
               type="button"
               onClick={() => updateParam("category", null)}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-white text-fc-text border border-fc-border hover:border-fc-primary cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-white text-fc-text border border-fc-border hover:border-fc-accent cursor-pointer"
             >
               <span>{activeCategoryObj.name}</span>
               <span className="text-fc-text-dim hover:text-rose-600">×</span>
@@ -812,7 +1114,7 @@ export default function ShopFilters({
             <button
               type="button"
               onClick={() => updateParam("colour", null)}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-white text-fc-text border border-fc-border hover:border-fc-primary cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-white text-fc-text border border-fc-border hover:border-fc-accent cursor-pointer"
             >
               <span>Colour: {activeColour}</span>
               <span className="text-fc-text-dim hover:text-rose-600">×</span>
@@ -823,7 +1125,7 @@ export default function ShopFilters({
             <button
               type="button"
               onClick={() => updateParam("size", null)}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-white text-fc-text border border-fc-border hover:border-fc-primary cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-white text-fc-text border border-fc-border hover:border-fc-accent cursor-pointer"
             >
               <span>Size: {activeSize}</span>
               <span className="text-fc-text-dim hover:text-rose-600">×</span>
@@ -834,7 +1136,7 @@ export default function ShopFilters({
             <button
               type="button"
               onClick={() => updatePriceTier(null, null)}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-white text-fc-text border border-fc-border hover:border-fc-primary cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-white text-fc-text border border-fc-border hover:border-fc-accent cursor-pointer"
             >
               <span>{priceSummaryLabel}</span>
               <span className="text-fc-text-dim hover:text-rose-600">×</span>
@@ -866,14 +1168,16 @@ export default function ShopFilters({
           <button
             type="button"
             onClick={clearAllFilters}
-            className="text-xs font-bold text-fc-badge-fg hover:text-fc-text hover:underline ml-1 cursor-pointer"
+            className="text-xs font-bold text-fc-badge-fg hover:text-fc-accent hover:underline ml-1 cursor-pointer"
           >
             Clear All
           </button>
         </div>
       )}
 
-      {/* 4. SPLIT-PANE "ALL FILTERS" NATIVE DIALOG */}
+      {/* =====================================================================
+          4. SPLIT-PANE "ALL FILTERS" NATIVE DIALOG (MOBILE + DESKTOP FULL)
+         ===================================================================== */}
       <dialog
         ref={dialogRef}
         aria-labelledby="all-filters-title"
@@ -1255,12 +1559,12 @@ function SortIcon() {
 function ChevronDownIcon({ rotated }: { rotated?: boolean }) {
   return (
     <svg
-      width="12"
-      height="12"
+      width="11"
+      height="11"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2.2"
+      strokeWidth="2.3"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
