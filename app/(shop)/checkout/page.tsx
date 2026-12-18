@@ -227,7 +227,7 @@ export default function CheckoutPage() {
       const nextStore = customEvent.detail?.store;
       if ((nextStore === "jewellery" || nextStore === "garments") && !isDirectBuy) {
         setAppliedCoupon(null);
-        setCouponCodeInput("");
+        setCouponInput("");
         loadAll(undefined, undefined, nextStore);
       }
     };
