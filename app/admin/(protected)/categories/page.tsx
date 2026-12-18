@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { useToast } from "@/components/providers/ToastProvider";
 
@@ -35,7 +35,7 @@ function slugify(s: string) {
     .replace(/(^-|-$)/g, "");
 }
 
-export default function AdminCategoriesPage() {
+function AdminCategoriesContent() {
   const searchParams = useSearchParams();
   const store = searchParams.get("store") || (typeof window !== "undefined" && sessionStorage.getItem("fc_admin_active_store")) || "garments";
 
@@ -796,5 +796,13 @@ export default function AdminCategoriesPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function AdminCategoriesPage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-xs">Loading categories…</div>}>
+      <AdminCategoriesContent />
+    </Suspense>
   );
 }

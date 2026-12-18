@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, Suspense } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
@@ -17,7 +17,7 @@ type CartItem = {
   variant: { id: string; colour: string; size: string; price: string | number; stockQuantity: number };
 };
 
-export default function CartPage() {
+function CartContent() {
   const [items, setItems] = useState<CartItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loggedOut, setLoggedOut] = useState(false);
@@ -469,5 +469,13 @@ export default function CartPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function CartPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen" />}>
+      <CartContent />
+    </Suspense>
   );
 }

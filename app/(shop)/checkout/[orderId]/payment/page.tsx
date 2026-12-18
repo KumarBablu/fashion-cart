@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -62,7 +62,7 @@ type OrderData = {
   } | null;
 };
 
-export default function PaymentPage({ params }: { params: Promise<{ orderId: string }> }) {
+function PaymentContent({ params }: { params: Promise<{ orderId: string }> }) {
   const [orderId, setOrderId] = useState<string | null>(null);
   const [data, setData] = useState<OrderData | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -906,5 +906,13 @@ export default function PaymentPage({ params }: { params: Promise<{ orderId: str
         </div>
       )}
     </div>
+  );
+}
+
+export default function PaymentPage({ params }: { params: Promise<{ orderId: string }> }) {
+  return (
+    <Suspense fallback={<div className="min-h-screen" />}>
+      <PaymentContent params={params} />
+    </Suspense>
   );
 }
