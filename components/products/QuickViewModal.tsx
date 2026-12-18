@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import ProductImageLightbox from "./ProductImageLightbox";
 import BuyNowSizeModal, { type BuyNowVariant } from "./BuyNowSizeModal";
 import { normalizeImageUrl } from "@/lib/utils/imageUrl";
+import { trackAddToCart } from "@/lib/pixel";
 
 type Variant = {
   id: string;
@@ -204,6 +205,12 @@ export default function QuickViewModal({
       }
 
       if (res.ok) {
+        trackAddToCart({
+          contentId: product?.id || selectedVariant.id,
+          contentName: product?.name || "Product",
+          value: Number(selectedVariant.price),
+          quantity,
+        });
         window.dispatchEvent(new CustomEvent("cart-updated"));
         if (goToCheckout) {
           onClose();

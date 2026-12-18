@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { formatINR } from "@/lib/format";
 import { useToast } from "@/components/providers/ToastProvider";
+import { trackAddToCart } from "@/lib/pixel";
 
 type WishlistItem = {
   id: string;
@@ -66,6 +67,16 @@ export default function WishlistPage() {
       });
 
       if (res.ok) {
+        const matchedItem = items?.find((i) => i.id === wishId);
+        const matchedVariant = matchedItem?.product.variants.find((v) => v.id === variantId);
+        if (matchedItem && matchedVariant) {
+          trackAddToCart({
+            contentId: matchedItem.product.id,
+            contentName: matchedItem.product.name,
+            value: Number(matchedVariant.price),
+            quantity: 1,
+          });
+        }
         success("Added to Cart! 🛍️", `Item moved to your ${itemStore === "jewellery" ? "Jewellery" : "Garments"} shopping bag.`);
         window.dispatchEvent(new CustomEvent("cart-updated"));
         await remove(wishId);

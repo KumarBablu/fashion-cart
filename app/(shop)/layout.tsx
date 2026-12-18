@@ -6,12 +6,16 @@ import FloatingOfferBadge from "@/components/promotions/FloatingOfferBadge";
 import ScrollToTopOnNavigation from "@/components/navigation/ScrollToTopOnNavigation";
 import BackToTopButton from "@/components/navigation/BackToTopButton";
 import ShopThemeWrapper from "@/components/providers/ShopThemeWrapper";
+import MetaPixel from "@/components/analytics/MetaPixel";
 import { Suspense } from "react";
 
 export default function ShopLayout({ children }: { children: React.ReactNode }) {
   return (
     <Suspense fallback={<div className="theme-garments flex min-h-full flex-col flex-1">{children}</div>}>
       <ShopThemeWrapper>
+        <Suspense fallback={null}>
+          <MetaPixel />
+        </Suspense>
         <Suspense fallback={null}>
           <ScrollToTopOnNavigation />
         </Suspense>

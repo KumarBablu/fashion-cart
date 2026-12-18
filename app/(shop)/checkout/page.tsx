@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { formatINR, discountPercent } from "@/lib/format";
 import { normalizeImageUrl } from "@/lib/utils/imageUrl";
 import { useToast } from "@/components/providers/ToastProvider";
+import { trackInitiateCheckout, trackPurchase } from "@/lib/pixel";
 import type { BuyNowProductInfo, BuyNowVariant } from "@/components/products/BuyNowSizeModal";
 
 const BuyNowSizeModal = dynamic(() => import("@/components/products/BuyNowSizeModal"), { ssr: false });
@@ -342,6 +343,17 @@ export default function CheckoutPage() {
   const totalSavings = productDiscount + discount;
   const totalUnits = items.reduce((acc, i) => acc + i.quantity, 0);
 
+  const hasTrackedCheckout = useRef(false);
+  useEffect(() => {
+    if (hasTrackedCheckout.current || items.length === 0) return;
+    hasTrackedCheckout.current = true;
+    trackInitiateCheckout({
+      contentIds: items.map((i) => i.product.id || i.variant.id || i.id),
+      numItems: totalUnits,
+      value: subtotal,
+    });
+  }, [items, totalUnits, subtotal]);
+
   const activeAddressObj = addresses?.find((a) => a.id === selectedAddress) || null;
 
   async function applyCouponCode(codeToApply: string) {
@@ -524,6 +536,12 @@ export default function CheckoutPage() {
             const verifyData = await verifyRes.json();
 
             if (verifyRes.ok && verifyData.success) {
+              trackPurchase({
+                orderId: data.orderId,
+                contentIds: items.map((i) => i.product.id || i.variant.id || i.id),
+                numItems: totalUnits,
+                value: total,
+              });
               window.dispatchEvent(new CustomEvent("cart-updated"));
               success(
                 "Payment Verified! 🎉",
@@ -600,6 +618,12 @@ export default function CheckoutPage() {
       if (paymentMethod === "MANUAL_UPI") {
         router.push(`/checkout/${data.order.id}/payment${store === "jewellery" ? "?store=jewellery" : ""}`);
       } else {
+        trackPurchase({
+          orderId: data.order.id,
+          contentIds: items.map((i) => i.product.id || i.variant.id || i.id),
+          numItems: totalUnits,
+          value: Number(data.order.total ?? total),
+        });
         success(
           "Order Confirmed! 🚚",
           `Order #${data.order.orderNumber} placed successfully.`

@@ -8,6 +8,7 @@ import { formatINR } from "@/lib/format";
 import { useToast } from "@/components/providers/ToastProvider";
 import WhatsAppConciergeButton from "@/components/ui/WhatsAppConciergeButton";
 import DynamicUpiQr from "@/components/payments/DynamicUpiQr";
+import { trackPurchase } from "@/lib/pixel";
 
 type OrderItemData = {
   id: string;
@@ -210,6 +211,11 @@ export default function PaymentPage({ params }: { params: Promise<{ orderId: str
             setPaymentLoadingStage(null);
 
             if (verifyRes.ok && verifyData.success) {
+              trackPurchase({
+                orderId,
+                numItems: data.order.items?.reduce((sum, i) => sum + i.quantity, 0),
+                value: Number(data.order.total),
+              });
               success("Payment Verified! 🎉", "Your order has been officially confirmed.");
               fetch(`/api/orders/${orderId}`).then((r) => r.json()).then(setData);
             } else {
@@ -247,6 +253,18 @@ export default function PaymentPage({ params }: { params: Promise<{ orderId: str
       .then((r) => r.json())
       .then(setData);
   }, [orderId]);
+
+  // Track Purchase once a manual UPI order becomes verified by admin
+  useEffect(() => {
+    if (!orderId || !data?.order) return;
+    const paid = data.order.payment?.status === "VERIFIED" || data.order.status === "CONFIRMED";
+    if (!paid) return;
+    trackPurchase({
+      orderId,
+      numItems: data.order.items?.reduce((sum, i) => sum + i.quantity, 0),
+      value: Number(data.order.total),
+    });
+  }, [orderId, data]);
 
   // Real-time live polling for Admin Payment Approval (every 3 seconds)
   useEffect(() => {

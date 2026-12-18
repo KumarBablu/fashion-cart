@@ -8,6 +8,7 @@ import { formatINR, discountPercent } from "@/lib/format";
 import { useToast } from "@/components/providers/ToastProvider";
 import WhatsAppConciergeButton from "@/components/ui/WhatsAppConciergeButton";
 import { normalizeImageUrl } from "@/lib/utils/imageUrl";
+import { trackViewContent, trackAddToCart } from "@/lib/pixel";
 
 const SizeGuideModal = dynamic(() => import("./SizeGuideModal"), { ssr: false });
 const ProductReviews = dynamic(() => import("./ProductReviews"), { ssr: true });
@@ -91,6 +92,17 @@ export default function ProductDetailClient({
     document.cookie = `fc_store=${store}; path=/; max-age=31536000; SameSite=Lax`;
     window.dispatchEvent(new CustomEvent("store-switched", { detail: { store } }));
   }, [isJewelleryItem]);
+
+  useEffect(() => {
+    const firstPrice = Number(product.variants[0]?.price || 0);
+    trackViewContent({
+      contentId: product.id,
+      contentName: product.name,
+      contentCategory: product.categoryPath || product.subcategory || (isJewelleryItem ? "Jewellery" : "Garments"),
+      value: firstPrice,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product.id]);
 
   function handleImageHoverMove(e: React.MouseEvent<HTMLDivElement>) {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -259,6 +271,12 @@ export default function ProductDetailClient({
       }
 
       if (res.ok) {
+        trackAddToCart({
+          contentId: product.id,
+          contentName: product.name,
+          value: Number(selected.price),
+          quantity,
+        });
         window.dispatchEvent(new CustomEvent("cart-updated"));
         if (redirectToCheckout) {
           router.push(`/checkout?direct=true&variantId=${selected.id}&quantity=${quantity}&store=${currentStore}`);
