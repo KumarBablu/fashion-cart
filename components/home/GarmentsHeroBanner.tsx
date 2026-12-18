@@ -249,20 +249,6 @@ export default function GarmentsHeroBanner({
                   </p>
                 </div>
 
-                {/* Quick Category Pills with Glow */}
-                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                  {s.pills.map((pill) => (
-                    <Link
-                      key={pill.name}
-                      href={pill.href}
-                      prefetch={true}
-                      className="px-3 py-1 rounded-full border border-[#E6C4AD]/45 bg-[#111D32]/75 backdrop-blur-md hover:bg-[#A45D3D] hover:border-[#E6C4AD] text-[#FCFBF8] hover:text-white text-[11px] font-semibold transition-all duration-200 shadow-sm active:scale-95 cursor-pointer"
-                    >
-                      {pill.name}
-                    </Link>
-                  ))}
-                </div>
-
                 {/* Action Buttons */}
                 <div className="flex flex-wrap items-center gap-3 pt-1.5">
                   <Link

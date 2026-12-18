@@ -249,20 +249,6 @@ export default function JewelleryHeroBanner({
                   </p>
                 </div>
 
-                {/* Quick Category Pills with Glow */}
-                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                  {s.pills.map((pill) => (
-                    <Link
-                      key={pill.name}
-                      href={pill.href}
-                      prefetch={true}
-                      className="px-3 py-1 rounded-full border border-[#D4AF37]/50 bg-[#061A14]/70 backdrop-blur-md hover:bg-[#D4AF37] text-[#F3E5AB] hover:text-[#061A14] text-[11px] font-semibold transition-all duration-200 shadow-sm active:scale-95 cursor-pointer"
-                    >
-                      {pill.name}
-                    </Link>
-                  ))}
-                </div>
-
                 {/* Action Buttons */}
                 <div className="flex flex-wrap items-center gap-3 pt-1.5">
                   <Link
