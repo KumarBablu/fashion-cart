@@ -5,6 +5,7 @@ import { ICourierProvider, CourierRateOption, CreateShipmentResult, ShipmentLife
 import { generateShippingLabelPdf } from "./label-generator";
 import { sendOrderShippedEmail } from "@/lib/email/service";
 import { sendMobileSms, formatOrderShippedSms } from "@/lib/notifications/sms";
+import { recomputeOrderFinanceLedger } from "@/lib/finance/ledger";
 
 /**
  * Returns the configured logistics adapter based on active settings.
@@ -263,6 +264,10 @@ export async function fulfillOrder(
     },
   });
 
+  await recomputeOrderFinanceLedger(store, order.id, undefined, db).catch((err) =>
+    console.error("Finance ledger sync after fulfill failed:", err)
+  );
+
   return {
     success: true,
     shipment,
@@ -365,6 +370,10 @@ export async function processLogisticsWebhook(
         ]
       : []),
   ]);
+
+  await recomputeOrderFinanceLedger(store, shipment.orderId, undefined, db).catch((err) =>
+    console.error("Finance ledger sync after webhook failed:", err)
+  );
 
   // Trigger automated customer notifications on status transition
   if (orderStatusUpdate === "SHIPPED") {

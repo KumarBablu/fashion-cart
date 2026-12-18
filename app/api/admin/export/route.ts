@@ -520,6 +520,81 @@ export async function GET(req: NextRequest) {
         });
       }
 
+      case "finance-pnl": {
+        const storesToExport: ("garments" | "jewellery")[] =
+          storeParam === "all" ? ["garments", "jewellery"] : [activeStore];
+
+        const headers = [
+          "Store",
+          "OrderNumber",
+          "OrderDate",
+          "OrderStatus",
+          "PaymentMethod",
+          "UnitsSold",
+          "GrossSales_INR",
+          "Discount_INR",
+          "NetSellingRevenue_INR",
+          "ProductCost_COGS_INR",
+          "GST_Collected_INR",
+          "ShippingCharged_INR",
+          "ActualShippingCost_INR",
+          "GatewayFee_INR",
+          "CODFee_INR",
+          "PackagingCost_INR",
+          "OtherCharges_INR",
+          "OtherChargesNotes",
+          "GrossProfit_INR",
+          "NetProfit_INR",
+          "ProfitMargin_% ",
+          "CostConfigured",
+        ];
+
+        const rows: (string | number | boolean | null | undefined)[][] = [];
+        for (const s of storesToExport) {
+          const storeDb = getDb(s);
+          const ledgers = await storeDb.orderFinanceLedger.findMany({
+            orderBy: { createdAt: "desc" },
+            include: { order: { select: { orderNumber: true, createdAt: true } } },
+          });
+
+          for (const l of ledgers) {
+            rows.push([
+              s === "jewellery" ? "Jewellery" : "Garments",
+              l.order.orderNumber,
+              new Date(l.order.createdAt).toISOString(),
+              l.orderStatusSnapshot,
+              l.paymentMethodSnapshot,
+              l.unitsSold,
+              Number(l.grossSales),
+              Number(l.discountTotal),
+              Number(l.netSellingRevenue),
+              Number(l.productCostTotal),
+              Number(l.gstCollected),
+              Number(l.shippingCharged),
+              Number(l.actualShippingCost),
+              Number(l.gatewayFee),
+              Number(l.codFee),
+              Number(l.packagingCost),
+              Number(l.otherCharges),
+              l.otherChargesNotes || "",
+              Number(l.grossProfit),
+              Number(l.netProfit),
+              Number(l.marginPercent),
+              l.isCostConfigured ? "Yes" : "Missing Cost",
+            ]);
+          }
+        }
+
+        const csv = convertToCsv(headers, rows);
+        const filenameSlug = storeParam === "all" ? "all-stores" : activeStore;
+        return new NextResponse(csv, {
+          headers: {
+            "Content-Type": "text/csv; charset=utf-8",
+            "Content-Disposition": `attachment; filename="fashion-cart-${filenameSlug}-profit-pnl-${timestamp}.csv"`,
+          },
+        });
+      }
+
       default: {
         return NextResponse.json({ error: `Unknown export type: ${type}` }, { status: 400 });
       }

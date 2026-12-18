@@ -123,6 +123,9 @@ export const variantSchema = z.object({
   price: z.number().positive(),
   compareAtPrice: z.number().positive().optional().nullable(),
   discountPercent: z.number().min(0).max(100).optional().nullable(),
+  costPrice: z.number().min(0).optional().nullable(),
+  gstRate: z.number().min(0).max(28).optional().nullable(),
+  packagingCost: z.number().min(0).optional().nullable(),
   stockQuantity: z.number().int().min(0),
   isActive: z.boolean().optional(),
 });

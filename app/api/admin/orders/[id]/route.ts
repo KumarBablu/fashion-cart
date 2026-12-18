@@ -4,6 +4,7 @@ import { getCurrentAdmin } from "@/lib/auth/session";
 import { restockVariant } from "@/lib/inventory";
 import { sendOrderDeliveredEmail, sendOrderShippedEmail, sendOrderCancelledEmail } from "@/lib/email/service";
 import { initiateGatewayRefund } from "@/lib/payments/refunds";
+import { recomputeOrderFinanceLedger } from "@/lib/finance/ledger";
 import { z } from "zod";
 
 const statusSchema = z.object({
@@ -59,6 +60,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
   }
 
+  let store: "garments" | "jewellery" = "garments";
   let db = getDb("garments");
   let current = await db.order.findUnique({
     where: { id },
@@ -72,6 +74,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       include: { items: true, user: true, payment: true },
     });
     if (current) {
+      store = "jewellery";
       db = jwDb;
     }
   }
@@ -165,6 +168,10 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       include: { user: true, items: true, payment: true },
     });
   });
+
+  await recomputeOrderFinanceLedger(store, id, undefined, db).catch((err) =>
+    console.error("Finance ledger sync after admin order status failed:", err)
+  );
 
   // Dispatch customer notification emails asynchronously in background
   if (parsed.data.status === "DELIVERED" && current.status !== "DELIVERED") {

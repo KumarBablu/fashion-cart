@@ -260,10 +260,13 @@ model ProductVariant {
   sku            String   @unique
   colour         String
   size           String
-  price          Decimal  @db.Decimal(10, 2)
-  compareAtPrice Decimal? @db.Decimal(10, 2)
+  price           Decimal  @db.Decimal(10, 2)
+  compareAtPrice  Decimal? @db.Decimal(10, 2)
   discountPercent Decimal? @db.Decimal(5, 2)
-  stockQuantity  Int      @default(0)
+  costPrice       Decimal? @db.Decimal(10, 2)
+  gstRate         Decimal? @db.Decimal(5, 2)
+  packagingCost   Decimal? @db.Decimal(10, 2)
+  stockQuantity   Int      @default(0)
   isActive       Boolean  @default(true)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
@@ -488,6 +491,7 @@ model Order {
   payment       Payment?
   invoice       Invoice?
   shipment      Shipment?
+  financeLedger OrderFinanceLedger?
   inventoryTxns InventoryTransaction[]
 
   @@index([userId])
@@ -511,8 +515,47 @@ model OrderItem {
   quantity            Int
   unitPrice           Decimal         @db.Decimal(10, 2)
   total               Decimal         @db.Decimal(10, 2)
+  unitCostSnapshot    Decimal         @default(0) @db.Decimal(10, 2)
+  costTotal           Decimal         @default(0) @db.Decimal(10, 2)
+  gstRateSnapshot     Decimal         @default(0) @db.Decimal(5, 2)
+  gstAmount           Decimal         @default(0) @db.Decimal(10, 2)
+  packagingTotal      Decimal         @default(0) @db.Decimal(10, 2)
+  netProfitSnapshot   Decimal         @default(0) @db.Decimal(10, 2)
 
   @@index([orderId])
+}
+
+model OrderFinanceLedger {
+  id                    String   @id @default(cuid())
+  orderId               String   @unique
+  order                 Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  store                 String   @default("garments")
+  orderStatusSnapshot   String
+  paymentMethodSnapshot String
+  isCancelledOrRefunded Boolean  @default(false)
+  isCostConfigured      Boolean  @default(false)
+  unitsSold             Int      @default(0)
+  grossSales            Decimal  @default(0) @db.Decimal(12, 2)
+  discountTotal         Decimal  @default(0) @db.Decimal(12, 2)
+  netSellingRevenue     Decimal  @default(0) @db.Decimal(12, 2)
+  shippingCharged       Decimal  @default(0) @db.Decimal(12, 2)
+  totalOrderCollected   Decimal  @default(0) @db.Decimal(12, 2)
+  productCostTotal      Decimal  @default(0) @db.Decimal(12, 2)
+  gstCollected          Decimal  @default(0) @db.Decimal(12, 2)
+  actualShippingCost    Decimal  @default(0) @db.Decimal(12, 2)
+  gatewayFee            Decimal  @default(0) @db.Decimal(12, 2)
+  codFee                Decimal  @default(0) @db.Decimal(12, 2)
+  packagingCost         Decimal  @default(0) @db.Decimal(12, 2)
+  otherCharges          Decimal  @default(0) @db.Decimal(12, 2)
+  otherChargesNotes     String?
+  grossProfit           Decimal  @default(0) @db.Decimal(12, 2)
+  netProfit             Decimal  @default(0) @db.Decimal(12, 2)
+  marginPercent         Decimal  @default(0) @db.Decimal(7, 2)
+  shippingCostOverridden Boolean @default(false)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@index([store, isCancelledOrRefunded, createdAt(sort: Desc)])
 }
 
 // ============================================================

@@ -117,10 +117,14 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
         </h2>
         <VariantManager
           productId={product.id}
+          store={activeStore}
           variants={product.variants.map((v) => ({
             ...v,
             price: Number(v.price),
             compareAtPrice: v.compareAtPrice ? Number(v.compareAtPrice) : null,
+            costPrice: v.costPrice !== null && v.costPrice !== undefined ? Number(v.costPrice) : null,
+            gstRate: v.gstRate !== null && v.gstRate !== undefined ? Number(v.gstRate) : null,
+            packagingCost: v.packagingCost !== null && v.packagingCost !== undefined ? Number(v.packagingCost) : null,
           }))}
         />
       </div>

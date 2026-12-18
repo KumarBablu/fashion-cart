@@ -4,6 +4,7 @@ import { getCurrentAdmin } from "@/lib/auth/session";
 import { generateInvoiceBufferForOrder } from "@/lib/invoice/generate";
 import { sendPaymentVerifiedEmail } from "@/lib/email/service";
 import { sendMobileSms, formatPaymentVerifiedSms } from "@/lib/notifications/sms";
+import { recomputeOrderFinanceLedger } from "@/lib/finance/ledger";
 
 /**
  * Multi-Store Admin Endpoint: Moving payment to VERIFIED and order to CONFIRMED.
@@ -78,6 +79,10 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
 
     return verifiedPayment;
   });
+
+  await recomputeOrderFinanceLedger(store, payment.orderId, undefined, db).catch((err) =>
+    console.error("Failed to sync finance ledger after manual payment approval:", err)
+  );
 
   // Background invoice generation and notifications
   void (async () => {

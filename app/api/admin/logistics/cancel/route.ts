@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentAdmin } from "@/lib/auth/session";
 import { getDb } from "@/lib/db";
 import { getLogisticsProvider } from "@/lib/logistics/service";
+import { recomputeOrderFinanceLedger } from "@/lib/finance/ledger";
 
 export async function POST(req: NextRequest) {
   const admin = await getCurrentAdmin();
@@ -34,6 +35,10 @@ export async function POST(req: NextRequest) {
         statusDescription: "Shipment cancelled by admin",
       },
     });
+
+    await recomputeOrderFinanceLedger(store === "jewellery" ? "jewellery" : "garments", orderId, undefined, db).catch((err) =>
+      console.error("Finance ledger sync after logistics cancel failed:", err)
+    );
 
     return NextResponse.json({ success: true, message: "Shipment cancelled successfully" });
   } catch (err: any) {

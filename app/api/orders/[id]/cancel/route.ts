@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { incrementStock } from "@/lib/inventory";
 import { sendOrderCancelledEmail } from "@/lib/email/service";
 import { initiateGatewayRefund } from "@/lib/payments/refunds";
+import { recomputeOrderFinanceLedger } from "@/lib/finance/ledger";
 
 export async function POST(
   req: NextRequest,
@@ -160,6 +161,10 @@ export async function POST(
 
       return updated;
     });
+
+    await recomputeOrderFinanceLedger(store, order.id, undefined, db).catch((err) =>
+      console.error("Finance ledger sync after customer cancel failed:", err)
+    );
 
     // 4. Dispatch Customer Cancellation Confirmation Email
     sendOrderCancelledEmail(updatedOrder, reason).catch((err) => {

@@ -5,6 +5,7 @@ import { verifyRazorpaySignature } from "@/lib/payments/razorpay";
 import { generateInvoiceBufferForOrder } from "@/lib/invoice/generate";
 import { sendOrderPlacedEmail, sendPaymentVerifiedEmail } from "@/lib/email/service";
 import { sendMobileSms, formatOrderPlacedSms, formatPaymentVerifiedSms } from "@/lib/notifications/sms";
+import { recomputeOrderFinanceLedger } from "@/lib/finance/ledger";
 
 export async function POST(req: NextRequest) {
   try {
@@ -187,6 +188,10 @@ export async function POST(req: NextRequest) {
         });
       }
     });
+
+    await recomputeOrderFinanceLedger(store, order.id, undefined, db).catch((err) =>
+      console.error("Failed to sync finance ledger after Razorpay verify:", err)
+    );
 
     // 5. Background tasks: PDF Tax Invoice generation and Customer Notifications
     void (async () => {

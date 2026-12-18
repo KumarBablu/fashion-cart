@@ -1,6 +1,7 @@
 import { getDb } from "@/lib/db";
 import { Prisma } from "@prisma/client";
 import { generateOrderNumber } from "@/lib/order-number";
+import { recomputeOrderFinanceLedger, resolveDefaultGstRate, extractInclusiveGst, round2 } from "@/lib/finance/ledger";
 import { decrementStock, InsufficientStockError } from "@/lib/inventory";
 import { generateInvoiceBufferForOrder } from "@/lib/invoice/generate";
 import { sendOrderPlacedEmail, sendPaymentVerifiedEmail } from "@/lib/email/service";
@@ -86,6 +87,14 @@ export async function createOrder(
     }
 
     const unitPrice = new Prisma.Decimal(directVariant.price);
+    const unitCostNum = Number(directVariant.costPrice || 0);
+    const gstRateNum = resolveDefaultGstRate(
+      store,
+      Number(directVariant.price),
+      directVariant.gstRate !== null && directVariant.gstRate !== undefined ? Number(directVariant.gstRate) : null
+    );
+    const pkgUnitNum = Number(directVariant.packagingCost || 0);
+    const lineTotalNum = Number(directVariant.price) * buyQty;
     lineItems = [
       {
         productId: directVariant.productId,
@@ -97,6 +106,11 @@ export async function createOrder(
         unitPrice,
         quantity: buyQty,
         total: unitPrice.mul(buyQty),
+        unitCostSnapshot: new Prisma.Decimal(round2(unitCostNum)),
+        costTotal: new Prisma.Decimal(round2(unitCostNum * buyQty)),
+        gstRateSnapshot: new Prisma.Decimal(gstRateNum),
+        gstAmount: new Prisma.Decimal(extractInclusiveGst(lineTotalNum, gstRateNum)),
+        packagingTotal: new Prisma.Decimal(round2(pkgUnitNum * buyQty)),
       },
     ];
   } else {
@@ -149,6 +163,14 @@ export async function createOrder(
     lineItems = cartItems.map((item: any) => {
       const unitPrice = new Prisma.Decimal(item.variant.price);
       const total = unitPrice.mul(item.quantity);
+      const unitCostNum = Number(item.variant.costPrice || 0);
+      const gstRateNum = resolveDefaultGstRate(
+        store,
+        Number(item.variant.price),
+        item.variant.gstRate !== null && item.variant.gstRate !== undefined ? Number(item.variant.gstRate) : null
+      );
+      const pkgUnitNum = Number(item.variant.packagingCost || 0);
+      const lineTotalNum = Number(item.variant.price) * item.quantity;
       return {
         productId: item.productId,
         variantId: item.variantId,
@@ -159,6 +181,11 @@ export async function createOrder(
         unitPrice,
         quantity: item.quantity,
         total,
+        unitCostSnapshot: new Prisma.Decimal(round2(unitCostNum)),
+        costTotal: new Prisma.Decimal(round2(unitCostNum * item.quantity)),
+        gstRateSnapshot: new Prisma.Decimal(gstRateNum),
+        gstAmount: new Prisma.Decimal(extractInclusiveGst(lineTotalNum, gstRateNum)),
+        packagingTotal: new Prisma.Decimal(round2(pkgUnitNum * item.quantity)),
       };
     });
   }
@@ -379,6 +406,11 @@ export async function createOrder(
       }
 
       return createdOrder;
+    });
+
+    // Persist initial OrderFinanceLedger P&L breakdown in this store DB
+    await recomputeOrderFinanceLedger(store, order.id, undefined, db).catch((ledgerErr) => {
+      console.error("Failed to create initial finance ledger row:", ledgerErr);
     });
 
     // Dispatch background notifications asynchronously ONLY for confirmed orders

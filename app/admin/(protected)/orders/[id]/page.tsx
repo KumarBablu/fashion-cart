@@ -27,6 +27,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
       },
       payment: true,
       invoice: true,
+      financeLedger: true,
       shipment: {
         include: {
           activities: { orderBy: { timestamp: "desc" } },
@@ -50,6 +51,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
         },
         payment: true,
         invoice: true,
+        financeLedger: true,
         shipment: {
           include: {
             activities: { orderBy: { timestamp: "desc" } },
@@ -85,6 +87,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
             },
             payment: true,
             invoice: true,
+            financeLedger: true,
             shipment: {
               include: {
                 activities: { orderBy: { timestamp: "desc" } },
@@ -308,6 +311,42 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
             <span className="text-primary text-base">{formatINR(order.total)}</span>
           </div>
         </div>
+
+        {/* Order Profit & Loss Breakdown */}
+        {order.financeLedger && (
+          <div className="mt-4 pt-4 border-t grid grid-cols-2 sm:grid-cols-6 gap-3 text-xs" style={{ borderColor: "var(--fc-border)" }}>
+            <div>
+              <p className="text-[10px] font-bold uppercase text-dim">Product Cost (COGS)</p>
+              <p className="font-bold mt-0.5">{formatINR(order.financeLedger.productCostTotal)}</p>
+            </div>
+            <div>
+              <p className="text-[10px] font-bold uppercase text-dim">GST Output Tax</p>
+              <p className="font-bold mt-0.5">{formatINR(order.financeLedger.gstCollected)}</p>
+            </div>
+            <div>
+              <p className="text-[10px] font-bold uppercase text-dim">Courier Paid</p>
+              <p className="font-bold mt-0.5">{formatINR(order.financeLedger.actualShippingCost)}</p>
+            </div>
+            <div>
+              <p className="text-[10px] font-bold uppercase text-dim">Gateway + COD</p>
+              <p className="font-bold mt-0.5">
+                {formatINR(Number(order.financeLedger.gatewayFee) + Number(order.financeLedger.codFee))}
+              </p>
+            </div>
+            <div>
+              <p className="text-[10px] font-bold uppercase text-dim">Pkg &amp; Other</p>
+              <p className="font-bold mt-0.5">
+                {formatINR(Number(order.financeLedger.packagingCost) + Number(order.financeLedger.otherCharges))}
+              </p>
+            </div>
+            <div>
+              <p className="text-[10px] font-bold uppercase text-dim">Net Profit ({Number(order.financeLedger.marginPercent).toFixed(1)}%)</p>
+              <p className={`font-extrabold mt-0.5 ${Number(order.financeLedger.netProfit) >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
+                {formatINR(order.financeLedger.netProfit)}
+              </p>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Address & Payment Row */}
