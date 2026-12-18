@@ -39,6 +39,14 @@ export default function WishlistPage() {
 
   useEffect(() => {
     load();
+    const handleStoreSwitched = (e: Event) => {
+      const customEvent = e as CustomEvent<{ store?: "garments" | "jewellery" }>;
+      if (customEvent.detail?.store === "jewellery" || customEvent.detail?.store === "garments") {
+        setActiveTab(customEvent.detail.store);
+      }
+    };
+    window.addEventListener("store-switched", handleStoreSwitched);
+    return () => window.removeEventListener("store-switched", handleStoreSwitched);
   }, [load]);
 
   async function remove(id: string) {

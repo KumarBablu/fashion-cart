@@ -5,9 +5,10 @@ import HeaderClient from "./HeaderClient";
 import PromotionBanner from "@/components/promotions/PromotionBanner";
 
 export default async function Header() {
-  const [user, categories] = await Promise.all([
+  const [user, garmentCategories, jewelleryCategories] = await Promise.all([
     getCurrentUser(),
     getCachedCategories("garments"),
+    getCachedCategories("jewellery"),
   ]);
 
   return (
@@ -19,7 +20,8 @@ export default async function Header() {
             <HeaderClient
               isLoggedIn={!!user}
               userName={user?.name}
-              categories={categories as any}
+              categories={garmentCategories as any}
+              jewelleryCategories={jewelleryCategories as any}
             />
           </Suspense>
         </div>

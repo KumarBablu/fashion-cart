@@ -3,10 +3,12 @@
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useSearchParams } from "next/navigation";
 import { formatINR } from "@/lib/format";
 import { useToast } from "@/components/providers/ToastProvider";
 import CouponDrawer from "@/components/checkout/CouponDrawer";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
+import { resolveClientStore, type StoreKey } from "@/lib/utils/storeContext";
 
 type CartItem = {
   id: string;
@@ -33,21 +35,16 @@ export default function CartPage() {
 
   const FREE_SHIPPING_THRESHOLD = 999;
 
-  function getActiveStore(): "garments" | "jewellery" {
-    if (typeof window === "undefined") return "garments";
-    const urlParams = new URLSearchParams(window.location.search);
-    const storeParam = urlParams.get("store");
-    if (storeParam === "jewellery") return "jewellery";
-    if (storeParam === "garments") return "garments";
-    const match = document.cookie.match(/(?:^|;\s*)fc_store=([^;]+)/);
-    if (match && match[1] === "jewellery") return "jewellery";
-    const saved = sessionStorage.getItem("fc_active_store");
-    if (saved === "jewellery") return "jewellery";
-    return "garments";
+  const searchParams = useSearchParams();
+  const storeParam = searchParams?.get("store");
+
+  function getActiveStore(): StoreKey {
+    if (typeof window === "undefined") return storeParam === "jewellery" ? "jewellery" : "garments";
+    return resolveClientStore(window.location.pathname, searchParams);
   }
 
-  const load = useCallback(async () => {
-    const active = getActiveStore();
+  const load = useCallback(async (storeOverride?: StoreKey) => {
+    const active = storeOverride ?? getActiveStore();
     setStore(active);
     try {
       const res = await fetch(`/api/cart?store=${active}`);
@@ -60,10 +57,23 @@ export default function CartPage() {
     } catch {
       setError("Unable to load shopping cart.");
     }
-  }, []);
+  }, [storeParam]);
 
   useEffect(() => {
     load();
+  }, [load]);
+
+  useEffect(() => {
+    const handleStoreSwitched = (e: Event) => {
+      const customEvent = e as CustomEvent<{ store?: StoreKey }>;
+      const nextStore = customEvent.detail?.store;
+      if (nextStore === "jewellery" || nextStore === "garments") {
+        setAppliedCoupon(null);
+        load(nextStore);
+      }
+    };
+    window.addEventListener("store-switched", handleStoreSwitched);
+    return () => window.removeEventListener("store-switched", handleStoreSwitched);
   }, [load]);
 
   async function updateQty(id: string, quantity: number) {

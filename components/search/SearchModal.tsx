@@ -4,8 +4,9 @@ import { useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter, usePathname } from "next/navigation";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { formatINR } from "@/lib/format";
+import { resolveClientStore, type StoreKey } from "@/lib/utils/storeContext";
 
 type SearchResult = {
   id: string;
@@ -42,21 +43,38 @@ export default function SearchModal({
   isOpen: boolean;
   onClose: () => void;
 }) {
-  const pathname = usePathname();
+  const pathname = usePathname() || "/";
+  const searchParams = useSearchParams();
   const [mounted, setMounted] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
+  const [activeStore, setActiveStore] = useState<StoreKey>(() =>
+    resolveClientStore(pathname, searchParams)
+  );
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const isJewellery = pathname?.startsWith("/jewellery") || (typeof document !== "undefined" && document.cookie.includes("fc_store=jewellery"));
-  const activeStore = isJewellery ? "jewellery" : "garments";
+  const isJewellery = activeStore === "jewellery";
   const chips = isJewellery ? JEWELLERY_CHIPS : GARMENTS_CHIPS;
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    const sync = () => {
+      setActiveStore(resolveClientStore(pathname, searchParams));
+    };
+    sync();
+    const handleStoreSwitched = (e: Event) => {
+      const customEvent = e as CustomEvent<{ store?: StoreKey }>;
+      if (customEvent.detail?.store) setActiveStore(customEvent.detail.store);
+      else sync();
+    };
+    window.addEventListener("store-switched", handleStoreSwitched);
+    return () => window.removeEventListener("store-switched", handleStoreSwitched);
+  }, [pathname, searchParams, isOpen]);
 
   useEffect(() => {
     if (isOpen) {
@@ -113,7 +131,9 @@ export default function SearchModal({
   function handleFullSearch(e?: React.FormEvent) {
     if (e) e.preventDefault();
     if (query.trim()) {
-      const targetPath = isJewellery ? `/jewellery?q=${encodeURIComponent(query.trim())}` : `/shop?q=${encodeURIComponent(query.trim())}`;
+      const targetPath = isJewellery
+        ? `/shop?store=jewellery&q=${encodeURIComponent(query.trim())}`
+        : `/shop?q=${encodeURIComponent(query.trim())}`;
       router.push(targetPath);
       onClose();
     }

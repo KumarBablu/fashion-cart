@@ -47,13 +47,23 @@ const DEFAULT_METADATA = {
   highlights: ["Quality Assured Fabrics", "Easy Returns & Exchanges", "Fast Express Shipping", "GST Tax Invoiced"],
 };
 
-export default async function CategoriesPage() {
-  const categories = await getCachedDetailedCategories("garments");
+export default async function CategoriesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ store?: string }>;
+}) {
+  const sp = await searchParams;
+  const store = sp?.store === "jewellery" ? "jewellery" : "garments";
+  const isJewellery = store === "jewellery";
+  const storeParam = isJewellery ? "?store=jewellery" : "";
+  const storeAppend = isJewellery ? "&store=jewellery" : "";
+
+  const categories = await getCachedDetailedCategories(store);
 
   const totalCategories = categories.reduce((acc: number, cat: any) => acc + 1 + (cat.children?.length || 0), 0);
 
   return (
-    <div className="space-y-16 pb-20">
+    <div className={`space-y-16 pb-20 ${isJewellery ? "theme-jewellery" : "theme-garments"}`}>
       
       {/* 🌟 Directory Hero Banner */}
       <section className="bg-gradient-to-b from-fc-bg-subtle via-fc-bg to-fc-bg-subtle border-b border-fc-border py-8 sm:py-12">
@@ -62,22 +72,25 @@ export default async function CategoriesPage() {
           <Breadcrumbs
             items={[
               { label: "Home", href: "/" },
-              { label: "Shop", href: "/shop" },
+              { label: isJewellery ? "Jewellery" : "Garments", href: isJewellery ? "/jewellery" : "/garments" },
+              { label: "Shop", href: `/shop${storeParam}` },
               { label: "Department Hub" },
             ]}
             className="mb-3"
           />
 
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-fc-badge-bg border border-fc-accent/40 text-xs font-bold uppercase tracking-wider text-fc-badge-fg">
-            <span>✦ Department Directory</span>
+            <span>✦ {isJewellery ? "Jewellery Directory" : "Department Directory"}</span>
           </div>
 
           <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-fc-text leading-tight">
-            Curated Fashion Departments
+            {isJewellery ? "Imperial Jewellery Collections" : "Curated Fashion Departments"}
           </h1>
 
           <p className="text-sm sm:text-base text-fc-text-muted max-w-2xl leading-relaxed">
-            Browse through our complete apparel catalog organized by department. From luxury ethnic kurtis and silk sarees to tailored French linen shirts and everyday essentials.
+            {isJewellery
+              ? "Browse our complete collection of 24K micro-plated Kundan bridal sets, Polki chokers, antique temple jhumkas, and radiant CZ solitaires."
+              : "Browse through our complete apparel catalog organized by department. From luxury ethnic kurtis and silk sarees to tailored French linen shirts and everyday essentials."}
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-2 text-xs font-semibold text-fc-text-dim">
@@ -88,7 +101,7 @@ export default async function CategoriesPage() {
               🏷️ {totalCategories} Specialized Categories
             </span>
             <span className="px-3 py-1 rounded-lg bg-white border border-fc-accent/50 shadow-xs text-fc-text">
-              ✓ 100% Certified Pure Fabrics
+              ✓ {isJewellery ? "Anti-Tarnish 24K Plating" : "100% Certified Pure Fabrics"}
             </span>
           </div>
         </div>
@@ -97,7 +110,19 @@ export default async function CategoriesPage() {
       {/* 👑 Detailed Department Showcase Sections */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-14">
         {categories.map((cat: any, idx: number) => {
-          const meta = DEPARTMENT_METADATA[cat.slug.toLowerCase()] || DEFAULT_METADATA;
+          const fallbackMeta = isJewellery
+            ? {
+                heroImage:
+                  cat.imageUrl ||
+                  "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=1200&auto=format&fit=crop&q=85",
+                tagline: "24K Micron Gold Plated Artistry",
+                description:
+                  "Handcrafted Kundan, Polki, Temple & CZ fine artificial jewellery finished with skin-friendly anti-tarnish lustre.",
+                badge: "Imperial Jewels",
+                highlights: ["24K Micron Gold Plating", "Skin-Friendly Alloy", "Velvet Gift Box", "All-India Express Delivery"],
+              }
+            : DEFAULT_METADATA;
+          const meta = DEPARTMENT_METADATA[cat.slug.toLowerCase()] || fallbackMeta;
           const allSubProducts = (cat.children || []).flatMap((sub: any) => sub.products || []);
           const sampleProducts = cat.products?.length > 0 ? cat.products : allSubProducts;
 
@@ -112,7 +137,7 @@ export default async function CategoriesPage() {
                 {/* Visual Editorial Image */}
                 <div className="lg:col-span-4 relative aspect-[4/3] rounded-2xl overflow-hidden shadow-md border border-fc-border">
                   <Image
-                    src={meta.heroImage}
+                    src={cat.imageUrl || meta.heroImage}
                     alt={cat.name}
                     fill
                     sizes="(min-width: 1024px) 33vw, 100vw"
@@ -161,7 +186,7 @@ export default async function CategoriesPage() {
 
                   <div className="pt-2">
                     <Link
-                      href={`/shop?category=${cat.slug}`}
+                      href={`/shop?category=${cat.slug}${storeAppend}`}
                       className="inline-flex items-center gap-2 px-6 py-3 rounded-full font-bold text-xs uppercase tracking-wider bg-fc-primary text-white hover:bg-fc-primary-hover transition-colors shadow-xs"
                     >
                       <span>Explore All {cat.name} Styles</span>
@@ -184,7 +209,7 @@ export default async function CategoriesPage() {
                       {(cat.children || []).map((sub: any) => (
                         <Link
                           key={sub.id}
-                          href={`/shop?category=${sub.slug}`}
+                          href={`/shop?category=${sub.slug}${storeAppend}`}
                           className="group p-3.5 rounded-2xl border border-fc-border bg-fc-bg hover:bg-white hover:border-fc-primary hover:shadow-md transition-all flex items-center justify-between"
                         >
                           <div>
@@ -212,7 +237,7 @@ export default async function CategoriesPage() {
                         Top Rated in {cat.name}:
                       </h4>
                       <Link
-                        href={`/shop?category=${cat.slug}`}
+                        href={`/shop?category=${cat.slug}${storeAppend}`}
                         className="text-xs font-semibold text-fc-accent hover:underline"
                       >
                         View More →
@@ -393,7 +418,7 @@ export default async function CategoriesPage() {
           </p>
           <div className="pt-1 flex justify-center gap-3">
             <Link
-              href="/shop"
+              href={`/shop${storeParam}`}
               className="px-6 py-3 rounded-full text-xs font-bold uppercase bg-fc-primary text-white hover:bg-fc-primary-hover transition-colors shadow-sm"
             >
               Browse Complete Catalog

@@ -143,8 +143,8 @@ export default function CheckoutPage() {
     return "garments";
   }
 
-  const loadAll = useCallback(async (overrideVariantId?: string | null, overrideQty?: number) => {
-    const activeStore = getActiveStore();
+  const loadAll = useCallback(async (overrideVariantId?: string | null, overrideQty?: number, storeOverride?: "garments" | "jewellery") => {
+    const activeStore = storeOverride ?? getActiveStore();
     setStore(activeStore);
 
     let direct = false;
@@ -219,6 +219,20 @@ export default function CheckoutPage() {
   useEffect(() => {
     loadAll();
   }, [loadAll]);
+
+  useEffect(() => {
+    const handleStoreSwitched = (e: Event) => {
+      const customEvent = e as CustomEvent<{ store?: "garments" | "jewellery" }>;
+      const nextStore = customEvent.detail?.store;
+      if ((nextStore === "jewellery" || nextStore === "garments") && !isDirectBuy) {
+        setAppliedCoupon(null);
+        setCouponCodeInput("");
+        loadAll(undefined, undefined, nextStore);
+      }
+    };
+    window.addEventListener("store-switched", handleStoreSwitched);
+    return () => window.removeEventListener("store-switched", handleStoreSwitched);
+  }, [loadAll, isDirectBuy]);
 
   // Load Razorpay script dynamically
   useEffect(() => {

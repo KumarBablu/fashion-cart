@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { formatINR } from "@/lib/format";
 import { useToast } from "@/components/providers/ToastProvider";
+import { resolveClientStore, type StoreKey } from "@/lib/utils/storeContext";
 
 type CartItem = {
   id: string;
@@ -39,23 +40,15 @@ export default function CartDrawer({
     setMounted(true);
   }, []);
 
-  function getActiveStore(): "garments" | "jewellery" {
+  function getActiveStore(): StoreKey {
     if (typeof window === "undefined") return "garments";
-    const path = window.location.pathname;
-    const search = window.location.search;
-    if (search.includes("store=jewellery") || path.startsWith("/jewellery")) return "jewellery";
-    if (search.includes("store=garments") || path.startsWith("/garments") || path === "/") return "garments";
-    const match = document.cookie.match(/(?:^|;\s*)fc_store=([^;]+)/);
-    if (match && match[1] === "jewellery") return "jewellery";
-    if (match && match[1] === "garments") return "garments";
-    const saved = sessionStorage.getItem("fc_active_store");
-    if (saved === "jewellery") return "jewellery";
-    return "garments";
+    const sp = new URLSearchParams(window.location.search);
+    return resolveClientStore(window.location.pathname, sp);
   }
 
-  async function loadCart() {
+  async function loadCart(storeOverride?: StoreKey) {
     setLoading(true);
-    const active = getActiveStore();
+    const active = storeOverride ?? getActiveStore();
     setStore(active);
     try {
       const res = await fetch(`/api/cart?store=${active}`);
@@ -77,6 +70,19 @@ export default function CartDrawer({
       setLoading(false);
     }
   }
+
+  useEffect(() => {
+    const handleStoreSwitched = (e: Event) => {
+      const customEvent = e as CustomEvent<{ store?: StoreKey }>;
+      const nextStore = customEvent.detail?.store;
+      if (nextStore === "jewellery" || nextStore === "garments") {
+        setStore(nextStore);
+        if (isOpen) loadCart(nextStore);
+      }
+    };
+    window.addEventListener("store-switched", handleStoreSwitched);
+    return () => window.removeEventListener("store-switched", handleStoreSwitched);
+  }, [isOpen]);
 
   useEffect(() => {
     if (isOpen) {
@@ -312,17 +318,22 @@ export default function CartDrawer({
                   🛍️
                 </div>
                 <div className="space-y-1.5">
-                  <h3 className="font-display text-xl font-bold text-fc-text">Your shopping bag is empty</h3>
+                  <h3 className="font-display text-xl font-bold text-fc-text">
+                    Your {store === "jewellery" ? "Jewellery" : "Garments"} bag is empty
+                  </h3>
                   <p className="text-xs text-fc-text-dim max-w-xs mx-auto leading-relaxed">
-                    Discover handcrafted mulberry silk sarees, bespoke linen shirts, and royal velvet apparel curated for distinction.
+                    {store === "jewellery"
+                      ? "Discover 24K micron gold plated Kundan chokers, Polki sets, and antique temple jhumkas."
+                      : "Discover handcrafted mulberry silk sarees, bespoke linen shirts, and royal velvet apparel curated for distinction."}
                   </p>
                 </div>
-                <button
+                <Link
+                  href={store === "jewellery" ? "/jewellery" : "/garments"}
                   onClick={onClose}
-                  className="px-6 py-3 rounded-full text-xs font-bold uppercase tracking-wider bg-fc-primary text-white hover:bg-fc-primary-hover transition-all shadow-md cursor-pointer active:scale-95"
+                  className="inline-block px-6 py-3 rounded-full text-xs font-bold uppercase tracking-wider bg-fc-primary text-white hover:bg-fc-primary-hover transition-all shadow-md cursor-pointer active:scale-95"
                 >
-                  Explore Signature Collection →
-                </button>
+                  Explore {store === "jewellery" ? "Jewellery Collection" : "Garments Collection"} →
+                </Link>
               </div>
             ) : (
               <div className="space-y-3.5 divide-y divide-fc-border/70">

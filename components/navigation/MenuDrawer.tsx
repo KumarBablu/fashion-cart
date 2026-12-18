@@ -26,13 +26,18 @@ export default function MenuDrawer({
   isLoggedIn = false,
   userName,
   categories = [],
+  activeStore = "garments",
 }: {
   isOpen: boolean;
   onClose: () => void;
   isLoggedIn?: boolean;
   userName?: string;
   categories?: HeaderCategory[];
+  activeStore?: "garments" | "jewellery";
 }) {
+  const isJewellery = activeStore === "jewellery";
+  const storeParam = isJewellery ? "?store=jewellery" : "";
+  const storeAppend = isJewellery ? "&store=jewellery" : "";
   const [mounted, setMounted] = useState(false);
   const [expandedCat, setExpandedCat] = useState<string | null>(null);
 
@@ -150,7 +155,7 @@ export default function MenuDrawer({
             <span className="text-[10px] uppercase tracking-wider font-extrabold text-fc-text-dim">
               Current House
             </span>
-            <StoreSwitcherPill />
+            <StoreSwitcherPill onSwitch={() => onClose()} />
           </div>
 
           {/* 2. User Account Card / Sign In Section */}
@@ -228,18 +233,20 @@ export default function MenuDrawer({
             {/* Quick Actions Strip */}
             <div className="grid grid-cols-2 gap-2">
               <Link
-                href="/shop"
+                href={`/shop${storeParam}`}
                 onClick={onClose}
                 className="p-3 rounded-2xl bg-white border border-fc-border hover:border-fc-accent flex items-center gap-2.5 transition-all shadow-2xs group"
               >
-                <span className="text-lg group-hover:scale-110 transition-transform">🛍️</span>
+                <span className="text-lg group-hover:scale-110 transition-transform">{isJewellery ? "💍" : "🛍️"}</span>
                 <div>
-                  <p className="text-xs font-bold text-fc-text leading-tight">All Products</p>
+                  <p className="text-xs font-bold text-fc-text leading-tight">
+                    {isJewellery ? "All Jewellery" : "All Products"}
+                  </p>
                   <p className="text-[10px] text-fc-text-dim">Browse Catalog</p>
                 </div>
               </Link>
               <Link
-                href="/shop?sort=newest"
+                href={`/shop?sort=newest${storeAppend}`}
                 onClick={onClose}
                 className="p-3 rounded-2xl bg-fc-badge-bg border border-fc-accent/40 hover:border-fc-accent flex items-center gap-2.5 transition-all shadow-2xs group"
               >
@@ -255,10 +262,10 @@ export default function MenuDrawer({
             <div className="space-y-1.5">
               <div className="flex items-center justify-between px-1 pb-1">
                 <span className="text-[10px] font-extrabold uppercase tracking-widest text-fc-text-dim">
-                  Departments
+                  {isJewellery ? "Jewellery Categories" : "Departments"}
                 </span>
                 <Link
-                  href="/categories"
+                  href={`/categories${storeParam}`}
                   onClick={onClose}
                   className="text-[10px] font-bold text-fc-accent hover:underline"
                 >
@@ -277,7 +284,7 @@ export default function MenuDrawer({
                   >
                     <div className="flex items-center justify-between p-3">
                       <Link
-                        href={`/shop?category=${cat.slug}`}
+                        href={`/shop?category=${cat.slug}${storeAppend}`}
                         onClick={onClose}
                         className="flex items-center gap-2.5 flex-1 text-xs font-bold text-fc-text hover:text-fc-accent transition-colors"
                       >
@@ -314,7 +321,7 @@ export default function MenuDrawer({
                         {cat.children!.map((sub) => (
                           <Link
                             key={sub.id}
-                            href={`/shop?category=${sub.slug}`}
+                            href={`/shop?category=${sub.slug}${storeAppend}`}
                             onClick={onClose}
                             className="block py-1 text-fc-text-muted hover:text-fc-accent font-semibold transition-colors"
                           >

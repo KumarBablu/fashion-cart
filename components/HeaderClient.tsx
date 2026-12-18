@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useSearchParams } from "next/navigation";
 import StoreSwitcherPill from "@/components/navigation/StoreSwitcherPill";
+import { resolveClientStore, type StoreKey } from "@/lib/utils/storeContext";
 
 // Dynamically import heavy drawers/modals so initial page load bundle is lean
 const MenuDrawer = dynamic(() => import("@/components/navigation/MenuDrawer"), { ssr: false });
@@ -24,14 +25,19 @@ export default function HeaderClient({
   isLoggedIn,
   userName,
   categories,
+  jewelleryCategories,
 }: {
   isLoggedIn: boolean;
   userName?: string | null;
   categories?: HeaderCategory[];
+  jewelleryCategories?: HeaderCategory[];
 }) {
-  const pathname = usePathname();
+  const pathname = usePathname() || "/";
   const searchParams = useSearchParams();
-  const isJewellery = pathname.startsWith("/jewellery") || searchParams?.get("store") === "jewellery";
+  const [activeStore, setActiveStore] = useState<StoreKey>(() =>
+    resolveClientStore(pathname, searchParams)
+  );
+  const isJewellery = activeStore === "jewellery";
 
   const [menuDrawerOpen, setMenuDrawerOpen] = useState(false);
   const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
@@ -44,46 +50,25 @@ export default function HeaderClient({
     setHasActiveSession(isLoggedIn);
   }, [isLoggedIn]);
 
-  function getActiveStore(): "garments" | "jewellery" {
-    if (typeof window === "undefined") return "garments";
-    const path = window.location.pathname;
-    const search = window.location.search;
+  const refreshCartCount = useCallback(
+    (storeOverride?: StoreKey) => {
+      if (!isLoggedIn) return;
+      const targetStore = storeOverride ?? resolveClientStore(pathname, searchParams);
+      fetch(`/api/cart?store=${targetStore}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data?.totalCount !== undefined) {
+            setCartCount(data.totalCount);
+          } else if (data?.cart?.items) {
+            setCartCount(data.cart.items.reduce((n: number, i: { quantity: number }) => n + i.quantity, 0));
+          }
+        })
+        .catch(() => {});
+    },
+    [isLoggedIn, pathname, searchParams]
+  );
 
-    if (search.includes("store=jewellery") || path.startsWith("/jewellery")) return "jewellery";
-    if (search.includes("store=garments") || path.startsWith("/garments") || path === "/") return "garments";
-
-    const orderStore = document.querySelector("[data-order-store]")?.getAttribute("data-order-store");
-    if (orderStore === "jewellery") return "jewellery";
-    if (orderStore === "garments") return "garments";
-
-    const prodStore = document.querySelector("[data-product-store]")?.getAttribute("data-product-store");
-    if (prodStore === "jewellery") return "jewellery";
-    if (prodStore === "garments") return "garments";
-
-    const cookieMatch = document.cookie.match(/(?:^|;\s*)fc_store=([^;]+)/);
-    if (cookieMatch && cookieMatch[1] === "jewellery") return "jewellery";
-    if (cookieMatch && cookieMatch[1] === "garments") return "garments";
-
-    const saved = sessionStorage.getItem("fc_active_store");
-    if (saved === "jewellery") return "jewellery";
-    return "garments";
-  }
-
-  function refreshCartCount() {
-    if (!isLoggedIn) return;
-    fetch(`/api/cart?all=true`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (data?.totalCount !== undefined) {
-          setCartCount(data.totalCount);
-        } else if (data?.cart?.items) {
-          setCartCount(data.cart.items.reduce((n: number, i: { quantity: number }) => n + i.quantity, 0));
-        }
-      })
-      .catch(() => {});
-  }
-
-  function refreshWishlistCount() {
+  const refreshWishlistCount = useCallback(() => {
     if (!isLoggedIn) return;
     fetch("/api/wishlist")
       .then((r) => (r.ok ? r.json() : null))
@@ -93,7 +78,32 @@ export default function HeaderClient({
         }
       })
       .catch(() => {});
-  }
+  }, [isLoggedIn]);
+
+  useEffect(() => {
+    const resolved = resolveClientStore(pathname, searchParams);
+    setActiveStore(resolved);
+
+    const mainEl = document.querySelector("main");
+    let observer: MutationObserver | null = null;
+    if (mainEl && (pathname.startsWith("/products") || pathname.startsWith("/account/orders"))) {
+      observer = new MutationObserver(() => {
+        const nextStore = resolveClientStore(pathname, searchParams);
+        setActiveStore(nextStore);
+        refreshCartCount(nextStore);
+      });
+      observer.observe(mainEl, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["data-product-store", "data-order-store"],
+      });
+    }
+
+    return () => {
+      observer?.disconnect();
+    };
+  }, [pathname, searchParams, refreshCartCount]);
 
   useEffect(() => {
     if (hasActiveSession) {
@@ -103,8 +113,15 @@ export default function HeaderClient({
 
     const handleCartUpdate = () => refreshCartCount();
     const handleWishlistUpdate = () => refreshWishlistCount();
-    const handleStoreSwitched = () => {
-      refreshCartCount();
+    const handleStoreSwitched = (e: Event) => {
+      const customEvent = e as CustomEvent<{ store?: StoreKey }>;
+      const nextStore = customEvent.detail?.store;
+      if (nextStore === "jewellery" || nextStore === "garments") {
+        setActiveStore(nextStore);
+        refreshCartCount(nextStore);
+      } else {
+        refreshCartCount();
+      }
       refreshWishlistCount();
     };
 
@@ -117,9 +134,9 @@ export default function HeaderClient({
       window.removeEventListener("wishlist-updated", handleWishlistUpdate);
       window.removeEventListener("store-switched", handleStoreSwitched);
     };
-  }, [hasActiveSession]);
+  }, [hasActiveSession, refreshCartCount, refreshWishlistCount]);
 
-  const activeCategories = categories;
+  const activeCategories = isJewellery && jewelleryCategories?.length ? jewelleryCategories : categories;
 
   return (
     <div className="flex h-16 sm:h-18 items-center justify-between gap-2 sm:gap-4 w-full max-w-full">
@@ -258,6 +275,7 @@ export default function HeaderClient({
         isLoggedIn={hasActiveSession}
         userName={hasActiveSession ? (userName ?? undefined) : undefined}
         categories={activeCategories}
+        activeStore={activeStore}
       />
 
       {/* Full-Height Slide-Over Shopping Cart Review Drawer */}

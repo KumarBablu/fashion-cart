@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useToast } from "@/components/providers/ToastProvider";
+import { resolveClientStore, type StoreKey } from "@/lib/utils/storeContext";
 
 type Promotion = {
   id: string;
@@ -65,13 +66,14 @@ export default function PromotionBanner() {
   const { success } = useToast();
   const bannerTimer = useRef<NodeJS.Timeout | null>(null);
 
-  const loadBanners = useCallback(() => {
+  const loadBanners = useCallback((storeOverride?: StoreKey) => {
     if (typeof window !== "undefined" && sessionStorage.getItem("fc_promo_banner_dismissed") === "true") {
       setDismissed(true);
       return;
     }
 
-    const store = pathname.startsWith("/jewellery") ? "jewellery" : "garments";
+    const sp = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+    const store = storeOverride ?? resolveClientStore(pathname || "/", sp);
 
     fetch(`/api/promotions/active?placement=TOP_BANNER&store=${store}`)
       .then((res) => res.json())
@@ -103,7 +105,7 @@ export default function PromotionBanner() {
         }
       })
       .catch(() => {});
-  }, []);
+  }, [pathname]);
 
   useEffect(() => {
     if (typeof window !== "undefined" && sessionStorage.getItem("fc_promo_banner_dismissed") === "true") {
@@ -123,8 +125,14 @@ export default function PromotionBanner() {
     };
 
     window.addEventListener("fc_refresh_promotions", handleRefresh);
+    const handleStoreSwitched = (e: Event) => {
+      const customEvent = e as CustomEvent<{ store?: StoreKey }>;
+      if (customEvent.detail?.store) loadBanners(customEvent.detail.store);
+    };
+    window.addEventListener("store-switched", handleStoreSwitched);
     return () => {
       window.removeEventListener("fc_refresh_promotions", handleRefresh);
+      window.removeEventListener("store-switched", handleStoreSwitched);
       if (bannerTimer.current) clearTimeout(bannerTimer.current);
     };
   }, [loadBanners]);

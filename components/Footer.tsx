@@ -1,8 +1,36 @@
+"use client";
+
 import Link from "next/link";
 import Image from "next/image";
+import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import WhatsAppConciergeButton from "@/components/ui/WhatsAppConciergeButton";
+import { resolveClientStore, type StoreKey } from "@/lib/utils/storeContext";
 
 export default function Footer() {
+  const pathname = usePathname() || "/";
+  const [activeStore, setActiveStore] = useState<StoreKey>("garments");
+
+  useEffect(() => {
+    const sync = () => {
+      const sp = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+      setActiveStore(resolveClientStore(pathname, sp));
+    };
+    sync();
+
+    const handleSwitch = (e: Event) => {
+      const customEvent = e as CustomEvent<{ store?: StoreKey }>;
+      if (customEvent.detail?.store) setActiveStore(customEvent.detail.store);
+      else sync();
+    };
+    window.addEventListener("store-switched", handleSwitch);
+    return () => window.removeEventListener("store-switched", handleSwitch);
+  }, [pathname]);
+
+  const isJewellery = activeStore === "jewellery";
+  const storeParam = isJewellery ? "?store=jewellery" : "";
+  const storeAppend = isJewellery ? "&store=jewellery" : "";
+  const homeHref = isJewellery ? "/jewellery" : "/garments";
   return (
     <footer className="mt-20 border-t border-fc-border bg-fc-primary text-white transition-colors duration-300">
       {/* 4 Value Propositions Bar */}
@@ -57,7 +85,7 @@ export default function Footer() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-10">
           {/* Brand & About */}
           <div className="lg:col-span-2 space-y-3">
-            <Link href="/" className="flex items-center gap-2.5 group">
+            <Link href={homeHref} className="flex items-center gap-2.5 group">
               <div className="relative h-10 w-10 overflow-hidden bg-white/10 rounded-xl p-1 border border-white/15">
                 <Image
                   src="/fashion-cart-logo-transparent.svg"
@@ -72,12 +100,14 @@ export default function Footer() {
                   Fashion CART
                 </span>
                 <span className="text-[9px] uppercase tracking-[0.25em] font-semibold text-fc-highlight leading-tight mt-0.5">
-                  Premium Outlet
+                  {isJewellery ? "Imperial Jewels" : "Premium Outlet"}
                 </span>
               </div>
             </Link>
             <p className="text-xs text-white/80 leading-relaxed max-w-sm">
-              Your premier destination for contemporary everyday apparel, luxury ethnic kurtis, breathable shirts, and precision-tailored garments. Designed for comfort and confidence.
+              {isJewellery
+                ? "Your premier atelier for 24K micron gold plated Kundan chokers, Polki bridal sets, antique temple jhumkas, and radiant CZ solitaires."
+                : "Your premier destination for contemporary everyday apparel, luxury ethnic kurtis, breathable shirts, and precision-tailored garments. Designed for comfort and confidence."}
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-white/70">
               <span>📍 Sonar Toli, Siwan, Bihar - 841226</span>
@@ -99,11 +129,20 @@ export default function Footer() {
           <div className="space-y-2.5">
             <p className="text-xs font-bold uppercase tracking-wider text-fc-highlight">Catalog</p>
             <ul className="space-y-2 text-xs text-white/80">
-              <li><Link href="/shop" className="hover:text-fc-highlight transition-colors">All Products</Link></li>
-              <li><Link href="/shop?sort=newest" className="hover:text-fc-highlight transition-colors">New Arrivals</Link></li>
-              <li><Link href="/shop?category=men-shirts" className="hover:text-fc-highlight transition-colors">Men&apos;s Collection</Link></li>
-              <li><Link href="/shop?category=women-kurtis" className="hover:text-fc-highlight transition-colors">Women&apos;s Ethnic</Link></li>
-              <li><Link href="/categories" className="hover:text-fc-highlight transition-colors">Categories Hub</Link></li>
+              <li><Link href={`/shop${storeParam}`} className="hover:text-fc-highlight transition-colors">All Products</Link></li>
+              <li><Link href={`/shop?sort=newest${storeAppend}`} className="hover:text-fc-highlight transition-colors">New Arrivals</Link></li>
+              {isJewellery ? (
+                <>
+                  <li><Link href="/shop?store=jewellery&category=necklaces-sets" className="hover:text-fc-highlight transition-colors">Necklaces &amp; Bridal Sets</Link></li>
+                  <li><Link href="/shop?store=jewellery&category=earrings-jhumkas" className="hover:text-fc-highlight transition-colors">Earrings &amp; Jhumkas</Link></li>
+                </>
+              ) : (
+                <>
+                  <li><Link href="/shop?category=men-shirts" className="hover:text-fc-highlight transition-colors">Men&apos;s Collection</Link></li>
+                  <li><Link href="/shop?category=women-kurtis" className="hover:text-fc-highlight transition-colors">Women&apos;s Ethnic</Link></li>
+                </>
+              )}
+              <li><Link href={`/categories${storeParam}`} className="hover:text-fc-highlight transition-colors">Categories Hub</Link></li>
             </ul>
           </div>
 

@@ -1,98 +1,110 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import {
+  getStoreSwitchDestination,
+  persistAndBroadcastStore,
+  resolveClientStore,
+  type StoreKey,
+} from "@/lib/utils/storeContext";
 
 type StoreStatusMap = {
   garments: { isActive: boolean };
   jewellery: { isActive: boolean };
 };
 
-export default function StoreSwitcherPill({ className = "" }: { className?: string }) {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
+let cachedStatuses: StoreStatusMap | null = null;
+let cachedAt = 0;
+let inFlightStatusPromise: Promise<StoreStatusMap | null> | null = null;
 
-  const [activeStore, setActiveStore] = useState<"garments" | "jewellery">("garments");
-  const [storeStatuses, setStoreStatuses] = useState<StoreStatusMap>({
-    garments: { isActive: true },
-    jewellery: { isActive: true },
-  });
-
-  useEffect(() => {
-    // Check public store availability
-    fetch("/api/stores/status")
+async function fetchStoreStatuses(): Promise<StoreStatusMap | null> {
+  const now = Date.now();
+  if (cachedStatuses && now - cachedAt < 30_000) {
+    return cachedStatuses;
+  }
+  if (!inFlightStatusPromise) {
+    inFlightStatusPromise = fetch("/api/stores/status")
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (data?.stores) {
-          setStoreStatuses({
+          cachedStatuses = {
             garments: { isActive: data.stores.garments?.isActive ?? true },
             jewellery: { isActive: data.stores.jewellery?.isActive ?? true },
-          });
+          };
+          cachedAt = Date.now();
+          return cachedStatuses;
         }
+        return null;
       })
-      .catch(() => {});
-  }, [pathname]);
+      .catch(() => null)
+      .finally(() => {
+        inFlightStatusPromise = null;
+      });
+  }
+  return inFlightStatusPromise;
+}
 
-  // Synchronize active store based on route, query params, DOM attributes, and custom events
+export default function StoreSwitcherPill({
+  className = "",
+  onSwitch,
+}: {
+  className?: string;
+  onSwitch?: (store: StoreKey) => void;
+}) {
+  const router = useRouter();
+  const pathname = usePathname() || "/";
+  const searchParams = useSearchParams();
+
+  const [activeStore, setActiveStore] = useState<StoreKey>(() =>
+    resolveClientStore(pathname, searchParams)
+  );
+  const [storeStatuses, setStoreStatuses] = useState<StoreStatusMap>(
+    () =>
+      cachedStatuses ?? {
+        garments: { isActive: true },
+        jewellery: { isActive: true },
+      }
+  );
+
   useEffect(() => {
-    function resolveStore(): "garments" | "jewellery" {
-      // 1. Explicit jewellery routes
-      if (pathname.startsWith("/jewellery") || searchParams?.get("store") === "jewellery") {
-        return "jewellery";
-      }
+    let active = true;
+    fetchStoreStatuses().then((statuses) => {
+      if (active && statuses) setStoreStatuses(statuses);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
-      // 2. Explicit garments routes & storefront home
-      if (
-        pathname.startsWith("/garments") ||
-        pathname === "/" ||
-        (pathname === "/shop" && searchParams?.get("store") !== "jewellery") ||
-        (pathname === "/categories" && searchParams?.get("store") !== "jewellery")
-      ) {
-        return "garments";
+  useEffect(() => {
+    const sync = () => {
+      const currentStore = resolveClientStore(pathname, searchParams);
+      setActiveStore(currentStore);
+      if (typeof window !== "undefined") {
+        sessionStorage.setItem("fc_active_store", currentStore);
+        document.cookie = `fc_store=${currentStore}; path=/; max-age=31536000; SameSite=Lax`;
       }
+    };
 
-      // 3. Product pages: inspect DOM store marker
-      if (pathname.startsWith("/products")) {
-        const prodStore = document.querySelector("[data-product-store]")?.getAttribute("data-product-store");
-        if (prodStore === "jewellery") return "jewellery";
-        if (prodStore === "garments") return "garments";
-        if (document.querySelector(".theme-jewellery")) return "jewellery";
-        return "garments";
-      }
+    sync();
 
-      // 4. Order Details pages: inspect order store marker
-      if (pathname.startsWith("/account/orders")) {
-        const orderStore = document.querySelector("[data-order-store]")?.getAttribute("data-order-store");
-        if (orderStore === "jewellery") return "jewellery";
-        if (orderStore === "garments") return "garments";
-        return "garments";
-      }
-
-      // 5. Checkout pages
-      if (pathname.startsWith("/checkout")) {
-        const checkoutStore = searchParams?.get("store");
-        if (checkoutStore === "jewellery") return "jewellery";
-        return "garments";
-      }
-
-      // Default fallback
-      const saved = typeof window !== "undefined" ? sessionStorage.getItem("fc_active_store") : null;
-      return saved === "jewellery" ? "jewellery" : "garments";
+    // Watch main content for streamed product/order DOM store markers
+    const mainEl = document.querySelector("main");
+    let observer: MutationObserver | null = null;
+    if (mainEl && (pathname.startsWith("/products") || pathname.startsWith("/account/orders"))) {
+      observer = new MutationObserver(() => sync());
+      observer.observe(mainEl, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-product-store", "data-order-store"] });
     }
 
-    const currentStore = resolveStore();
-    setActiveStore(currentStore);
-    if (typeof window !== "undefined") {
-      sessionStorage.setItem("fc_active_store", currentStore);
-      document.cookie = `fc_store=${currentStore}; path=/; max-age=31536000; SameSite=Lax`;
-    }
+    return () => {
+      observer?.disconnect();
+    };
   }, [pathname, searchParams]);
 
-  // Listen to custom store-switched events from client components
   useEffect(() => {
     const handleStoreSwitched = (e: Event) => {
-      const customEvent = e as CustomEvent<{ store: "garments" | "jewellery" }>;
+      const customEvent = e as CustomEvent<{ store?: StoreKey }>;
       if (customEvent.detail?.store) {
         setActiveStore(customEvent.detail.store);
       }
@@ -105,9 +117,25 @@ export default function StoreSwitcherPill({ className = "" }: { className?: stri
   const isGarmentsActive = storeStatuses.garments.isActive;
   const isJewelleryActive = storeStatuses.jewellery.isActive;
 
-  // If only one store is active or both are inactive, hide the switcher entirely for a seamless single-store experience
-  if (!isGarmentsActive && !isJewelleryActive) return null;
   if (!isGarmentsActive || !isJewelleryActive) return null;
+
+  function handleSelectStore(target: StoreKey) {
+    setActiveStore(target);
+    persistAndBroadcastStore(target);
+    onSwitch?.(target);
+
+    const dest = getStoreSwitchDestination(target, pathname, searchParams);
+    if (!dest) return;
+
+    const currentFull = searchParams?.toString() ? `${pathname}?${searchParams.toString()}` : pathname;
+    if (dest.href === currentFull) return;
+
+    if (dest.replace) {
+      router.replace(dest.href, { scroll: false });
+    } else {
+      router.push(dest.href);
+    }
+  }
 
   return (
     <div
@@ -119,53 +147,33 @@ export default function StoreSwitcherPill({ className = "" }: { className?: stri
       role="group"
       aria-label="Select Store"
     >
-      {isGarmentsActive && (
-        <Link
-          href="/garments"
-          prefetch={true}
-          onClick={() => {
-            setActiveStore("garments");
-            if (typeof window !== "undefined") {
-              sessionStorage.setItem("fc_active_store", "garments");
-              document.cookie = "fc_store=garments; path=/; max-age=31536000; SameSite=Lax";
-              window.dispatchEvent(new CustomEvent("store-switched", { detail: { store: "garments" } }));
-              window.dispatchEvent(new CustomEvent("cart-updated"));
-            }
-          }}
-          className={`flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-full transition-all duration-200 cursor-pointer outline-none focus:outline-none ${
-            !isJewellery
-              ? "bg-[#111D32] text-white shadow-sm scale-[1.02]"
-              : "text-[#C59B27] hover:text-white hover:bg-white/10"
-          }`}
-        >
-          <span>👗</span>
-          <span className="tracking-wide">Garments</span>
-        </Link>
-      )}
+      <button
+        type="button"
+        onClick={() => handleSelectStore("garments")}
+        aria-pressed={!isJewellery}
+        className={`flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-full transition-all duration-200 cursor-pointer outline-none focus:outline-none ${
+          !isJewellery
+            ? "bg-[#111D32] text-white shadow-sm scale-[1.02]"
+            : "text-[#C59B27] hover:text-white hover:bg-white/10"
+        }`}
+      >
+        <span>👗</span>
+        <span className="tracking-wide">Garments</span>
+      </button>
 
-      {isJewelleryActive && (
-        <Link
-          href="/jewellery"
-          prefetch={true}
-          onClick={() => {
-            setActiveStore("jewellery");
-            if (typeof window !== "undefined") {
-              sessionStorage.setItem("fc_active_store", "jewellery");
-              document.cookie = "fc_store=jewellery; path=/; max-age=31536000; SameSite=Lax";
-              window.dispatchEvent(new CustomEvent("store-switched", { detail: { store: "jewellery" } }));
-              window.dispatchEvent(new CustomEvent("cart-updated"));
-            }
-          }}
-          className={`flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-full transition-all duration-200 cursor-pointer outline-none focus:outline-none ${
-            isJewellery
-              ? "bg-gradient-to-r from-[#D4AF37] to-[#B8860B] text-[#061A14] shadow-sm font-extrabold scale-[1.02]"
-              : "text-[#6E778A] hover:text-[#111D32] hover:bg-[#F4F0EA]"
-          }`}
-        >
-          <span>💍</span>
-          <span className="tracking-wide">Jewellery</span>
-        </Link>
-      )}
+      <button
+        type="button"
+        onClick={() => handleSelectStore("jewellery")}
+        aria-pressed={isJewellery}
+        className={`flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-full transition-all duration-200 cursor-pointer outline-none focus:outline-none ${
+          isJewellery
+            ? "bg-gradient-to-r from-[#D4AF37] to-[#B8860B] text-[#061A14] shadow-sm font-extrabold scale-[1.02]"
+            : "text-[#6E778A] hover:text-[#111D32] hover:bg-[#F4F0EA]"
+        }`}
+      >
+        <span>💍</span>
+        <span className="tracking-wide">Jewellery</span>
+      </button>
     </div>
   );
 }
