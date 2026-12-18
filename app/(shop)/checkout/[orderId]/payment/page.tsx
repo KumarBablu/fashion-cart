@@ -178,7 +178,7 @@ export default function PaymentPage({ params }: { params: Promise<{ orderId: str
           contact: rzpData.customer?.phone || "",
         },
         theme: {
-          color: activeStore === "jewellery" ? "#C59B27" : "#7C3AED",
+          color: activeStore === "jewellery" ? "#C59B27" : "#111D32",
         },
         modal: {
           ondismiss: function () {
@@ -861,7 +861,7 @@ export default function PaymentPage({ params }: { params: Promise<{ orderId: str
               <div
                 className="w-14 h-14 border-3 rounded-full animate-spin"
                 style={{
-                  borderColor: searchParams.get("store") === "jewellery" ? "#C59B27" : "#7C3AED",
+                  borderColor: searchParams.get("store") === "jewellery" ? "#C59B27" : "#111D32",
                   borderTopColor: "transparent",
                 }}
               />

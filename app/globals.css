@@ -1,14 +1,16 @@
 @import "tailwindcss";
 
 /*
-  Fashion Cart — Royal Aubergine, Violet & Amethyst Silk Couture Theme (Garments)
+  Fashion Cart — Midnight Navy, Burnished Cognac & Warm Pearl Silk Couture Theme (Garments)
   Palette:
-  - #1E1033 : Imperial Aubergine / Midnight Plum (Deep Panels, Headers & Luxury Framing)
-  - #7C3AED : Royal Vivid Violet (Signature Action Buttons, Accents, Badges & Interactive Focus)
-  - #9333EA / #6D28D9 : Orchid & Deep Amethyst (Gradient Highlights & Hover States)
-  - #DDD6FE / #C4B5FD : Soft Orchid Lavender (Luminous Accents on Dark Panels)
-  - #A21CAF : Mulberry Orchid Plum (Wishlist & Special Sale Highlights)
-  - #FAF7FF : Silk Lavender Alabaster (Clean Gallery Canvas Background)
+  - #111D32 : Midnight Royal Navy (Deep Panels, Tailored Headers, Footers & Luxury Framing)
+  - #1B2C4A : Slate Royal Indigo (Elevated Dark Surfaces & Hover States)
+  - #A45D3D : Burnished Cognac Bronze (Signature Action Buttons, Accents, Badges & Focus Rings)
+  - #8C4B2E : Deep Sienna Bronze (Rich Hover States)
+  - #E6C4AD : Soft Rose Champagne (Luminous Highlights on Dark Navy Panels)
+  - #9B3B4E : Tuscan Rose Wine (Wishlist & Special Sale Highlights)
+  - #FCFBF8 : Warm Pearl Ivory (Clean Gallery Canvas Background)
+  - #F4F0EA : Cashmere Linen Silk (Subtle Secondary Surface)
   - #FFFFFF : Crisp Pure White (Card Surfaces & Floating Modules)
 */
 
@@ -19,46 +21,46 @@
   --font-sans: var(--font-inter);
   --font-display: var(--font-fraunces);
 
-  --fc-bg: #FAF7FF;
-  --fc-bg-subtle: #F3ECFE;
+  --fc-bg: #FCFBF8;
+  --fc-bg-subtle: #F4F0EA;
   --fc-surface: #FFFFFF;
-  --fc-surface-glass: rgba(255, 255, 255, 0.93);
-  --fc-border: #E5DCF5;
-  --fc-border-hover: #8B5CF6;
-  --fc-border-focus: #5B21B6;
+  --fc-surface-glass: rgba(255, 255, 255, 0.94);
+  --fc-border: #E5DFD5;
+  --fc-border-hover: #A45D3D;
+  --fc-border-focus: #111D32;
   
-  --fc-text: #1B112B;
-  --fc-text-muted: #4E4266;
-  --fc-text-dim: #75688F;
+  --fc-text: #161B26;
+  --fc-text-muted: #475063;
+  --fc-text-dim: #6E778A;
   
-  --fc-primary: #1E1033;
-  --fc-primary-hover: #2E194D;
+  --fc-primary: #111D32;
+  --fc-primary-hover: #1B2C4A;
   --fc-primary-fg: #FFFFFF;
   
-  --fc-accent: #7C3AED;
-  --fc-accent-hover: #6D28D9;
+  --fc-accent: #A45D3D;
+  --fc-accent-hover: #8C4B2E;
   --fc-accent-fg: #FFFFFF;
-  --fc-accent-light: #DDD6FE;
-  --fc-highlight: #C4B5FD;
+  --fc-accent-light: #F5E4D8;
+  --fc-highlight: #E6C4AD;
   
-  --fc-gold: #7C3AED;
-  --fc-rose: #A21CAF;
-  --fc-sage: #5B21B6;
-  --fc-noir: #1E1033;
+  --fc-gold: #A45D3D;
+  --fc-rose: #9B3B4E;
+  --fc-sage: #3D6B5E;
+  --fc-noir: #111D32;
   
   --fc-success: #2E7D32;
   --fc-danger: #D32F2F;
-  --fc-badge-bg: #F3E8FF;
-  --fc-badge-fg: #5B21B6;
+  --fc-badge-bg: #F8EFE8;
+  --fc-badge-fg: #7C3F23;
 
-  --fc-progress-from: #6D28D9;
-  --fc-progress-via: #C084FC;
-  --fc-progress-to: #9333EA;
-  --fc-backdrop: rgba(30, 16, 51, 0.62);
+  --fc-progress-from: #111D32;
+  --fc-progress-via: #E6C4AD;
+  --fc-progress-to: #A45D3D;
+  --fc-backdrop: rgba(17, 29, 50, 0.62);
   
-  --fc-shadow-sm: 0 1px 3px 0 rgba(30, 16, 51, 0.05);
-  --fc-shadow-md: 0 6px 20px -3px rgba(30, 16, 51, 0.09);
-  --fc-shadow-lg: 0 16px 40px -6px rgba(30, 16, 51, 0.14);
+  --fc-shadow-sm: 0 1px 3px 0 rgba(17, 29, 50, 0.05);
+  --fc-shadow-md: 0 6px 20px -3px rgba(17, 29, 50, 0.08);
+  --fc-shadow-lg: 0 16px 40px -6px rgba(17, 29, 50, 0.12);
   
   --background: var(--fc-bg);
   --foreground: var(--fc-text);
@@ -176,7 +178,7 @@ main {
 }
 
 /* ==========================================================================
-   ROYAL AUBERGINE & VIOLET COUTURE CARDS & BUTTONS (DEFAULT / GARMENTS)
+   MIDNIGHT NAVY & BURNISHED COGNAC COUTURE CARDS & BUTTONS (DEFAULT / GARMENTS)
    ========================================================================== */
 
 .glass-panel {
@@ -203,34 +205,34 @@ main {
   transform: translateY(-2.5px);
 }
 
-/* Royal Violet Orchid Action Button */
+/* Burnished Cognac Bronze Action Button */
 .glossy-btn, .gold-btn, .btn-primary {
-  background: linear-gradient(135deg, #9333EA 0%, #6D28D9 100%);
+  background: linear-gradient(135deg, #B36A48 0%, #8E4B2E 100%);
   color: #FFFFFF !important;
   font-weight: 800;
-  box-shadow: 0 4px 16px rgba(124, 58, 237, 0.35);
+  box-shadow: 0 4px 16px rgba(164, 93, 61, 0.3);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .glossy-btn:hover, .gold-btn:hover, .btn-primary:hover {
-  background: linear-gradient(135deg, #A855F7 0%, #7C3AED 100%);
-  box-shadow: 0 8px 24px rgba(124, 58, 237, 0.48);
+  background: linear-gradient(135deg, #C27855 0%, #9E5536 100%);
+  box-shadow: 0 8px 24px rgba(164, 93, 61, 0.42);
   transform: translateY(-1.5px) scale(1.02);
   color: #FFFFFF !important;
 }
 
-/* Deep Aubergine Luxury Button */
+/* Midnight Navy Luxury Button */
 .forest-btn, .noir-btn {
   background: var(--fc-primary);
   color: var(--fc-primary-fg) !important;
   font-weight: 700;
-  box-shadow: 0 4px 16px rgba(30, 16, 51, 0.22);
+  box-shadow: 0 4px 16px rgba(17, 29, 50, 0.22);
   transition: all 0.2s ease;
 }
 
 .forest-btn:hover, .noir-btn:hover {
   background: var(--fc-primary-hover);
-  box-shadow: 0 8px 24px rgba(30, 16, 51, 0.32);
+  box-shadow: 0 8px 24px rgba(17, 29, 50, 0.32);
   transform: translateY(-1.5px);
   color: #FFFFFF !important;
 }
@@ -382,9 +384,9 @@ main {
   50% { opacity: 0.5; transform: scale(1.3); }
 }
 
-/* Luxury Violet Text Gradient (Default / Garments) */
+/* Luxury Cognac Bronze Text Gradient (Default / Garments) */
 .gold-gradient-text {
-  background: linear-gradient(135deg, #C4B5FD 0%, #9333EA 50%, #5B21B6 100%);
+  background: linear-gradient(135deg, #E6C4AD 0%, #B36A48 50%, #7C3F23 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   display: inline-block;

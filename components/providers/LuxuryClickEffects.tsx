@@ -20,12 +20,12 @@ interface RippleEffect {
 }
 
 const SPARKLE_CHARS = ["✦", "✧", "·", "★", "⋄"];
-const VIOLET_COLORS = [
-  "#7C3AED", // Royal Violet
-  "#A855F7", // Vivid Orchid
-  "#C4B5FD", // Soft Lavender
-  "#DDD6FE", // Pastel Lilac
-  "#6D28D9", // Deep Amethyst
+const COUTURE_COLORS = [
+  "#A45D3D", // Burnished Cognac Bronze
+  "#E6C4AD", // Soft Rose Champagne
+  "#111D32", // Midnight Royal Navy
+  "#F5E4D8", // Warm Silk Peach
+  "#8C4B2E", // Deep Sienna Bronze
 ];
 const GOLD_COLORS = [
   "#D4AF37", // Metallic Gold
@@ -64,7 +64,7 @@ export default function LuxuryClickEffects() {
 
       // 2. Generate 5-7 Sparkling Atelier Light Particles
       const isJewellery = document.body.classList.contains("theme-jewellery");
-      const palette = isJewellery ? GOLD_COLORS : VIOLET_COLORS;
+      const palette = isJewellery ? GOLD_COLORS : COUTURE_COLORS;
       const particleCount = 5 + Math.floor(Math.random() * 3);
       const newParticles: SparkleParticle[] = [];
 

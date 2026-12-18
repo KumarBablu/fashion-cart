@@ -211,9 +211,9 @@ export default function GarmentsHeroBanner({
           </div>
         ))}
 
-        {/* Lighter, Luminous Violet-Aubergine Atmospheric Gradient Scrim */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#1E1033]/88 via-[#1E1033]/48 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#1E1033]/75 via-transparent to-[#2E194D]/25" />
+        {/* Lighter, Luminous Midnight Navy & Warm Silk Atmospheric Gradient Scrim */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#111D32]/88 via-[#111D32]/48 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#111D32]/75 via-transparent to-[#1B2C4A]/25" />
       </div>
 
       {/* 👑 2. Foreground Content Overlay (Compact Balanced Proportions) */}
@@ -232,19 +232,19 @@ export default function GarmentsHeroBanner({
                     : "opacity-0 translate-y-2 pointer-events-none absolute inset-0 z-0"
                 }`}
               >
-                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-[#A78BFA]/50 bg-[#1E1033]/80 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-widest text-[#EDE9FE] backdrop-blur-md shadow-md">
-                  <span className="w-2 h-2 rounded-full bg-[#A855F7] animate-pulse" />
+                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-[#E6C4AD]/45 bg-[#111D32]/80 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-widest text-[#F5E4D8] backdrop-blur-md shadow-md">
+                  <span className="w-2 h-2 rounded-full bg-[#C27855] animate-pulse" />
                   <span>{s.tag}</span>
                 </div>
 
                 <div className="space-y-2 sm:space-y-2.5">
                   <h1 className="font-display text-2xl sm:text-3xl lg:text-[2.35rem] font-bold tracking-tight text-white leading-tight [text-shadow:_0_2px_14px_rgba(0,0,0,0.85)]">
                     {s.title} <br />
-                    <span className="italic font-serif font-normal text-[#DDD6FE] [text-shadow:_0_2px_14px_rgba(30,16,51,0.8)]">
+                    <span className="italic font-serif font-normal text-[#E6C4AD] [text-shadow:_0_2px_14px_rgba(17,29,50,0.8)]">
                       {s.titleHighlight}
                     </span>
                   </h1>
-                  <p className="text-xs sm:text-sm text-[#FAF7FF]/90 max-w-lg leading-relaxed [text-shadow:_0_1px_8px_rgba(0,0,0,0.75)]">
+                  <p className="text-xs sm:text-sm text-[#FCFBF8]/90 max-w-lg leading-relaxed [text-shadow:_0_1px_8px_rgba(0,0,0,0.75)]">
                     {s.description}
                   </p>
                 </div>
@@ -256,7 +256,7 @@ export default function GarmentsHeroBanner({
                       key={pill.name}
                       href={pill.href}
                       prefetch={true}
-                      className="px-3 py-1 rounded-full border border-[#A78BFA]/50 bg-[#1E1033]/75 backdrop-blur-md hover:bg-[#7C3AED] hover:border-[#C4B5FD] text-[#FAF7FF] hover:text-white text-[11px] font-semibold transition-all duration-200 shadow-sm active:scale-95 cursor-pointer"
+                      className="px-3 py-1 rounded-full border border-[#E6C4AD]/45 bg-[#111D32]/75 backdrop-blur-md hover:bg-[#A45D3D] hover:border-[#E6C4AD] text-[#FCFBF8] hover:text-white text-[11px] font-semibold transition-all duration-200 shadow-sm active:scale-95 cursor-pointer"
                     >
                       {pill.name}
                     </Link>
@@ -268,12 +268,12 @@ export default function GarmentsHeroBanner({
                   <Link
                     href={s.primaryBtnHref}
                     prefetch={true}
-                    className="px-6 py-2.5 rounded-full font-bold text-[11px] uppercase tracking-wider bg-gradient-to-r from-[#9333EA] to-[#6D28D9] text-white hover:from-[#A855F7] hover:to-[#7C3AED] active:scale-95 transition-all duration-200 shadow-[0_4px_24px_rgba(124,58,237,0.5)] cursor-pointer"
+                    className="px-6 py-2.5 rounded-full font-bold text-[11px] uppercase tracking-wider bg-gradient-to-r from-[#B36A48] to-[#8E4B2E] text-white hover:from-[#C27855] hover:to-[#9E5536] active:scale-95 transition-all duration-200 shadow-[0_4px_24px_rgba(164,93,61,0.45)] cursor-pointer"
                   >
                     Explore Collection →
                   </Link>
                   <WhatsAppConciergeButton
-                    className="px-5 py-2.5 rounded-full text-[11px] font-semibold text-[#EDE9FE] border border-[#A78BFA]/50 bg-[#1E1033]/80 backdrop-blur-md hover:bg-[#2E194D] active:scale-95 transition-all duration-200 shadow-md flex items-center gap-2 cursor-pointer"
+                    className="px-5 py-2.5 rounded-full text-[11px] font-semibold text-[#F5E4D8] border border-[#E6C4AD]/45 bg-[#111D32]/80 backdrop-blur-md hover:bg-[#1B2C4A] active:scale-95 transition-all duration-200 shadow-md flex items-center gap-2 cursor-pointer"
                     customMessage={s.conciergeMsg}
                   >
                     <span>💬</span> WhatsApp Stylist
@@ -281,7 +281,7 @@ export default function GarmentsHeroBanner({
                 </div>
 
                 {/* Minimalist Single-Line Luxury Trust Strip */}
-                <div className="pt-3 border-t border-white/15 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#FAF7FF]/95 font-medium">
+                <div className="pt-3 border-t border-white/15 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#FCFBF8]/95 font-medium">
                   <span className="flex items-center gap-1">✦ 100% Pure Silks</span>
                   <span className="flex items-center gap-1">✦ Free Express Dispatch (24h)</span>
                   <span className="flex items-center gap-1">✦ Certified Quality</span>
@@ -308,14 +308,14 @@ export default function GarmentsHeroBanner({
                 <Link
                   href={s.masterpieceHref}
                   prefetch={true}
-                  className="block w-full rounded-3xl overflow-hidden backdrop-blur-xl bg-[#1E1033]/65 border border-[#A78BFA]/25 shadow-[0_30px_70px_rgba(22,11,41,0.75)] p-4 sm:p-5 space-y-3.5 transition-all group cursor-pointer"
+                  className="block w-full rounded-3xl overflow-hidden backdrop-blur-xl bg-[#111D32]/65 border border-[#E6C4AD]/25 shadow-[0_30px_70px_rgba(13,22,38,0.75)] p-4 sm:p-5 space-y-3.5 transition-all group cursor-pointer"
                 >
                   {/* Top Badge */}
                   <div className="flex items-center justify-between">
-                    <span className="px-3.5 py-0.5 rounded-full bg-[#7C3AED]/30 text-[10px] font-bold uppercase tracking-wider text-[#EDE9FE]">
+                    <span className="px-3.5 py-0.5 rounded-full bg-[#A45D3D]/30 text-[10px] font-bold uppercase tracking-wider text-[#F5E4D8]">
                       {s.lookbookBadge}
                     </span>
-                    <span className="text-xs font-mono font-semibold text-[#EDE9FE]/85">
+                    <span className="text-xs font-mono font-semibold text-[#F5E4D8]/85">
                       ✦ {idx + 1} / {slides.length}
                     </span>
                   </div>
@@ -329,28 +329,28 @@ export default function GarmentsHeroBanner({
                       sizes="500px"
                       className="object-cover object-top group-hover:scale-105 transition-transform duration-700 ease-out"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#1E1033]/85 via-transparent to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#111D32]/85 via-transparent to-transparent" />
                   </div>
 
                   {/* Details */}
                   <div className="space-y-1 text-white">
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-[#C4B5FD] block">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-[#E6C4AD] block">
                       {s.masterpieceCollection}
                     </span>
-                    <h3 className="font-display text-base sm:text-lg lg:text-xl font-semibold text-[#EDE9FE] group-hover:text-white transition-colors line-clamp-1">
+                    <h3 className="font-display text-base sm:text-lg lg:text-xl font-semibold text-[#F5E4D8] group-hover:text-white transition-colors line-clamp-1">
                       {s.masterpieceName}
                     </h3>
-                    <p className="text-xs sm:text-sm text-[#FAF7FF]/85 leading-snug line-clamp-2">
+                    <p className="text-xs sm:text-sm text-[#FCFBF8]/85 leading-snug line-clamp-2">
                       {s.masterpieceDescription}
                     </p>
                   </div>
 
                   {/* Price & Action */}
                   <div className="pt-3 flex items-center justify-between border-t border-white/10">
-                    <span className="font-mono font-bold text-sm sm:text-base text-[#EDE9FE]">
+                    <span className="font-mono font-bold text-sm sm:text-base text-[#F5E4D8]">
                       {s.masterpiecePrice}
                     </span>
-                    <span className="px-4 py-2 rounded-full text-xs font-bold text-white bg-gradient-to-r from-[#9333EA] to-[#6D28D9] group-hover:from-[#A855F7] group-hover:to-[#7C3AED] transition-colors shadow-sm">
+                    <span className="px-4 py-2 rounded-full text-xs font-bold text-white bg-gradient-to-r from-[#B36A48] to-[#8E4B2E] group-hover:from-[#C27855] group-hover:to-[#9E5536] transition-colors shadow-sm">
                       View Details →
                     </span>
                   </div>
@@ -383,7 +383,7 @@ export default function GarmentsHeroBanner({
                 {currentSlide === idx && (
                   <div
                     key={`progress-${currentSlide}-${idx}`}
-                    className="absolute inset-0 bg-gradient-to-r from-[#EDE9FE] via-[#A855F7] to-[#7C3AED]"
+                    className="absolute inset-0 bg-gradient-to-r from-[#F5E4D8] via-[#C27855] to-[#A45D3D]"
                     style={{
                       animation: `carouselProgress ${AUTO_CHANGE_INTERVAL_MS}ms linear forwards`,
                     }}
@@ -397,7 +397,7 @@ export default function GarmentsHeroBanner({
           <div className="flex items-center gap-1.5 pl-1">
             <button
               onClick={() => setCurrentSlide((prev) => (prev - 1 + slides.length) % slides.length)}
-              className="w-6 h-6 rounded-full bg-black/40 backdrop-blur-md hover:bg-[#7C3AED] text-white/85 hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-xs active:scale-90"
+              className="w-6 h-6 rounded-full bg-black/40 backdrop-blur-md hover:bg-[#A45D3D] text-white/85 hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-xs active:scale-90"
               aria-label="Previous Slide"
               title="Previous Slide"
             >
@@ -407,7 +407,7 @@ export default function GarmentsHeroBanner({
             </button>
             <button
               onClick={() => setCurrentSlide((prev) => (prev + 1) % slides.length)}
-              className="w-6 h-6 rounded-full bg-black/40 backdrop-blur-md hover:bg-[#7C3AED] text-white/85 hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-xs active:scale-90"
+              className="w-6 h-6 rounded-full bg-black/40 backdrop-blur-md hover:bg-[#A45D3D] text-white/85 hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-xs active:scale-90"
               aria-label="Next Slide"
               title="Next Slide"
             >

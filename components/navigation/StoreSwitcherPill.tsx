@@ -114,7 +114,7 @@ export default function StoreSwitcherPill({ className = "" }: { className?: stri
       className={`inline-flex items-center p-1 rounded-full border shadow-2xs backdrop-blur-lg transition-all duration-300 select-none ${
         isJewellery
           ? "bg-[#061A14]/90 border-[#D4AF37]/40 shadow-[0_2px_12px_rgba(212,175,55,0.15)]"
-          : "bg-[#FAF7FF]/95 border-[#E5DCF5] shadow-[0_2px_10px_rgba(124,58,237,0.08)]"
+          : "bg-[#FCFBF8]/95 border-[#E5DFD5] shadow-[0_2px_10px_rgba(17,29,50,0.06)]"
       } ${className}`}
       role="group"
       aria-label="Select Store"
@@ -134,7 +134,7 @@ export default function StoreSwitcherPill({ className = "" }: { className?: stri
           }}
           className={`flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-full transition-all duration-200 cursor-pointer outline-none focus:outline-none ${
             !isJewellery
-              ? "bg-gradient-to-r from-[#7C3AED] to-[#5B21B6] text-white shadow-sm scale-[1.02]"
+              ? "bg-[#111D32] text-white shadow-sm scale-[1.02]"
               : "text-[#C59B27] hover:text-white hover:bg-white/10"
           }`}
         >
@@ -159,7 +159,7 @@ export default function StoreSwitcherPill({ className = "" }: { className?: stri
           className={`flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-full transition-all duration-200 cursor-pointer outline-none focus:outline-none ${
             isJewellery
               ? "bg-gradient-to-r from-[#D4AF37] to-[#B8860B] text-[#061A14] shadow-sm font-extrabold scale-[1.02]"
-              : "text-[#75688F] hover:text-[#1B112B] hover:bg-[#F3ECFE]"
+              : "text-[#6E778A] hover:text-[#111D32] hover:bg-[#F4F0EA]"
           }`}
         >
           <span>💍</span>

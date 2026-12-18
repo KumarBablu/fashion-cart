@@ -479,7 +479,7 @@ export default function CheckoutPage() {
           preferredChannel: paymentTile,
         },
         theme: {
-          color: store === "jewellery" ? "#C59B27" : "#7C3AED",
+          color: store === "jewellery" ? "#C59B27" : "#111D32",
         },
         modal: {
           ondismiss: function () {
@@ -1679,7 +1679,7 @@ export default function CheckoutPage() {
               <div
                 className="w-14 h-14 border-3 rounded-full animate-spin"
                 style={{
-                  borderColor: store === "jewellery" ? "#C59B27" : "#7C3AED",
+                  borderColor: store === "jewellery" ? "#C59B27" : "#111D32",
                   borderTopColor: "transparent",
                 }}
               />

@@ -85,13 +85,13 @@ export default function CategoryShowcase({
       
       {/* 🏷️ 1. Section Header: Step-by-Step Discovery Journey */}
       <div className="text-center max-w-3xl mx-auto space-y-3">
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[#8B5CF6]/40 bg-[#F3E8FF] text-xs font-extrabold uppercase tracking-widest text-[#5B21B6] shadow-2xs">
+        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[#A45D3D]/40 bg-[#F8EFE8] text-xs font-extrabold uppercase tracking-widest text-[#7C3F23] shadow-2xs">
           <span>✦ Curated Haute Couture Atelier</span>
         </div>
-        <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-[#1B112B] leading-tight">
+        <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-[#161B26] leading-tight">
           Explore by Department &amp; Silhouette
         </h2>
-        <p className="text-xs sm:text-base text-[#4E4266] leading-relaxed">
+        <p className="text-xs sm:text-base text-[#475063] leading-relaxed">
           Select a luxury department, choose your preferred silhouette or textile, and explore masterfully tailored collections.
         </p>
       </div>
@@ -108,8 +108,8 @@ export default function CategoryShowcase({
                 onClick={() => setActiveSlug(dept.slug)}
                 className={`flex items-center gap-2 px-6 py-3.5 rounded-2xl text-xs sm:text-sm font-bold transition-all duration-300 shadow-xs cursor-pointer ${
                   isActive
-                    ? "bg-[#1E1033] text-[#DDD6FE] border-2 border-[#7C3AED] shadow-lg scale-105"
-                    : "bg-white text-[#1B112B] border border-[#E5DCF5] hover:bg-[#FAF7FF] hover:border-[#8B5CF6]"
+                    ? "bg-[#111D32] text-[#F5E4D8] border-2 border-[#A45D3D] shadow-lg scale-105"
+                    : "bg-white text-[#161B26] border border-[#E5DFD5] hover:bg-[#FCFBF8] hover:border-[#A45D3D]"
                 }`}
               >
                 <span className="text-lg">{dept.icon}</span>
@@ -121,7 +121,7 @@ export default function CategoryShowcase({
 
         {/* Active Department Spotlight Banner & Visual Subcategory Hero Cards */}
         {activeDepartment && (
-          <div className="relative rounded-3xl overflow-hidden border-2 border-[#8B5CF6]/40 bg-[#1E1033] text-white shadow-2xl p-6 sm:p-10 lg:p-12 transition-all">
+          <div className="relative rounded-3xl overflow-hidden border-2 border-[#A45D3D]/40 bg-[#111D32] text-white shadow-2xl p-6 sm:p-10 lg:p-12 transition-all">
             {/* Background Editorial Lookbook Image with Vignette */}
             <div className="absolute inset-0 opacity-25 mix-blend-luminosity pointer-events-none">
               <Image
@@ -132,14 +132,14 @@ export default function CategoryShowcase({
                 className="object-cover object-center"
               />
             </div>
-            <div className="absolute inset-0 bg-gradient-to-t sm:bg-gradient-to-r from-[#1E1033] via-[#1E1033]/95 to-[#2E194D]/75 pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-t sm:bg-gradient-to-r from-[#111D32] via-[#111D32]/95 to-[#1B2C4A]/75 pointer-events-none" />
 
             <div className="relative z-10 space-y-8">
               {/* Department Header Details */}
               <div className="space-y-3 max-w-3xl">
                 <div className="flex items-center gap-2">
                   <span className="text-2xl">{activeDepartment.icon}</span>
-                  <span className="px-3.5 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-widest bg-[#7C3AED] text-white shadow-sm">
+                  <span className="px-3.5 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-widest bg-[#A45D3D] text-white shadow-sm">
                     {activeDepartment.badge}
                   </span>
                 </div>
@@ -148,7 +148,7 @@ export default function CategoryShowcase({
                   {activeDepartment.name} Atelier
                 </h3>
 
-                <p className="text-xs sm:text-base text-[#E5DCF5]/90 leading-relaxed max-w-2xl">
+                <p className="text-xs sm:text-base text-[#E5DFD5]/90 leading-relaxed max-w-2xl">
                   {activeDepartment.tagline}
                 </p>
               </div>
@@ -156,7 +156,7 @@ export default function CategoryShowcase({
               {/* Subcategories Visual Hero Cards Grid */}
               <div className="space-y-4 pt-2">
                 <div className="flex items-center justify-between border-b border-white/15 pb-2">
-                  <h4 className="text-xs font-extrabold uppercase tracking-widest text-[#C4B5FD]">
+                  <h4 className="text-xs font-extrabold uppercase tracking-widest text-[#E6C4AD]">
                     ✦ Step 2: Choose Your Silhouette / Category
                   </h4>
                   <span className="text-[11px] text-white/70">
@@ -168,7 +168,7 @@ export default function CategoryShowcase({
                   {/* Primary Department Entry Card */}
                   <Link
                     href={`/shop?category=${activeDepartment.slug}`}
-                    className="group relative aspect-[4/3] rounded-2xl overflow-hidden border-2 border-[#7C3AED] bg-[#1E1033] p-5 flex flex-col justify-between shadow-xl transition-all duration-300 hover:scale-102 hover:shadow-2xl"
+                    className="group relative aspect-[4/3] rounded-2xl overflow-hidden border-2 border-[#A45D3D] bg-[#111D32] p-5 flex flex-col justify-between shadow-xl transition-all duration-300 hover:scale-102 hover:shadow-2xl"
                   >
                     <Image
                       src={activeDepartment.imageUrl || activeDepartment.bannerImage}
@@ -177,22 +177,22 @@ export default function CategoryShowcase({
                       sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
                       className="object-cover transition-transform duration-700 group-hover:scale-105"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#1E1033]/95 via-[#1E1033]/60 to-[#1E1033]/30 pointer-events-none" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#111D32]/95 via-[#111D32]/60 to-[#111D32]/30 pointer-events-none" />
 
                     <div className="relative z-10 flex items-center justify-between">
-                      <span className="px-2.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider bg-[#7C3AED] text-white shadow-sm">
+                      <span className="px-2.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider bg-[#A45D3D] text-white shadow-sm">
                         Full Atelier
                       </span>
-                      <span className="w-7 h-7 rounded-full bg-[#7C3AED] text-white flex items-center justify-center text-xs font-black shadow-md group-hover:scale-110 transition-transform">
+                      <span className="w-7 h-7 rounded-full bg-[#A45D3D] text-white flex items-center justify-center text-xs font-black shadow-md group-hover:scale-110 transition-transform">
                         →
                       </span>
                     </div>
 
                     <div className="relative z-10 space-y-0.5">
-                      <h5 className="font-display text-base sm:text-lg font-bold text-white leading-tight group-hover:text-[#DDD6FE] transition-colors">
+                      <h5 className="font-display text-base sm:text-lg font-bold text-white leading-tight group-hover:text-[#F5E4D8] transition-colors">
                         All {activeDepartment.name} Outfits
                       </h5>
-                      <p className="text-[11px] text-[#C4B5FD] font-semibold">
+                      <p className="text-[11px] text-[#E6C4AD] font-semibold">
                         Browse Entire Department
                       </p>
                     </div>
@@ -205,7 +205,7 @@ export default function CategoryShowcase({
                       <Link
                         key={sub.id}
                         href={`/shop?category=${sub.slug}`}
-                        className="group relative aspect-[4/3] rounded-2xl overflow-hidden border border-white/20 bg-[#1E1033] p-5 flex flex-col justify-between shadow-lg transition-all duration-300 hover:border-[#A78BFA] hover:scale-102 hover:shadow-2xl"
+                        className="group relative aspect-[4/3] rounded-2xl overflow-hidden border border-white/20 bg-[#111D32] p-5 flex flex-col justify-between shadow-lg transition-all duration-300 hover:border-[#E6C4AD] hover:scale-102 hover:shadow-2xl"
                       >
                         <Image
                           src={subImg}
@@ -214,19 +214,19 @@ export default function CategoryShowcase({
                           sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
                           className="object-cover transition-transform duration-700 group-hover:scale-105"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#1E1033]/95 via-[#1E1033]/50 to-[#1E1033]/20 pointer-events-none" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#111D32]/95 via-[#111D32]/50 to-[#111D32]/20 pointer-events-none" />
 
                         <div className="relative z-10 flex items-center justify-between">
-                          <span className="px-2.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider bg-[#1E1033]/75 text-[#DDD6FE] border border-[#A78BFA]/40 backdrop-blur-md">
+                          <span className="px-2.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider bg-[#111D32]/75 text-[#F5E4D8] border border-[#E6C4AD]/40 backdrop-blur-md">
                             Silhouette
                           </span>
-                          <span className="w-6 h-6 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center text-xs font-bold text-white group-hover:bg-[#7C3AED] group-hover:text-white transition-colors">
+                          <span className="w-6 h-6 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center text-xs font-bold text-white group-hover:bg-[#A45D3D] group-hover:text-white transition-colors">
                             →
                           </span>
                         </div>
 
                         <div className="relative z-10 space-y-0.5">
-                          <h5 className="font-display text-sm sm:text-base font-bold text-white leading-tight group-hover:text-[#DDD6FE] transition-colors">
+                          <h5 className="font-display text-sm sm:text-base font-bold text-white leading-tight group-hover:text-[#F5E4D8] transition-colors">
                             {sub.name}
                           </h5>
                           <p className="text-[10px] text-white/80 font-medium">
@@ -241,7 +241,7 @@ export default function CategoryShowcase({
 
               {/* Action Bar */}
               <div className="pt-4 border-t border-white/15 flex flex-wrap items-center justify-between gap-4">
-                <div className="flex items-center gap-3 text-xs text-[#E5DCF5]/85">
+                <div className="flex items-center gap-3 text-xs text-[#E5DFD5]/85">
                   <span>✓ 100% Certified Pure Fabrics</span>
                   <span>•</span>
                   <span>Free Express Doorstep Delivery</span>
@@ -251,7 +251,7 @@ export default function CategoryShowcase({
 
                 <Link
                   href={`/shop?category=${activeDepartment.slug}`}
-                  className="inline-flex items-center gap-2 px-8 py-3.5 rounded-full font-bold text-xs uppercase tracking-wider bg-gradient-to-r from-[#9333EA] to-[#6D28D9] text-white hover:from-[#A855F7] hover:to-[#7C3AED] transition-all shadow-lg hover:scale-105"
+                  className="inline-flex items-center gap-2 px-8 py-3.5 rounded-full font-bold text-xs uppercase tracking-wider bg-gradient-to-r from-[#B36A48] to-[#8C4B2E] text-white hover:from-[#C27855] hover:to-[#A45D3D] transition-all shadow-lg hover:scale-105"
                 >
                   <span>Enter {activeDepartment.name} Boutique</span>
                   <span>→</span>
@@ -264,18 +264,18 @@ export default function CategoryShowcase({
 
       {/* 🥻 3. Full Visual Grid of All Core Departments */}
       <div className="space-y-6">
-        <div className="flex items-center justify-between border-b border-[#E5DCF5] pb-4">
+        <div className="flex items-center justify-between border-b border-[#E5DFD5] pb-4">
           <div>
-            <h3 className="font-display text-2xl sm:text-3xl font-bold text-[#1B112B]">
+            <h3 className="font-display text-2xl sm:text-3xl font-bold text-[#161B26]">
               All Curated Fashion Departments
             </h3>
-            <p className="text-xs text-[#75688F] mt-0.5">
+            <p className="text-xs text-[#6E778A] mt-0.5">
               Instant access to every collection, silk weave, and tailored cut
             </p>
           </div>
           <Link
             href="/categories"
-            className="text-xs font-bold uppercase tracking-wider text-[#7C3AED] hover:underline"
+            className="text-xs font-bold uppercase tracking-wider text-[#A45D3D] hover:underline"
           >
             Categories Directory →
           </Link>
@@ -285,10 +285,10 @@ export default function CategoryShowcase({
           {departments.map((dept) => (
             <div
               key={dept.id}
-              className="rounded-3xl border border-[#E5DCF5] bg-white overflow-hidden shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col justify-between group"
+              className="rounded-3xl border border-[#E5DFD5] bg-white overflow-hidden shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col justify-between group"
             >
               {/* Department Image */}
-              <div className="relative aspect-[4/3] w-full bg-[#1E1033] overflow-hidden">
+              <div className="relative aspect-[4/3] w-full bg-[#111D32] overflow-hidden">
                 <Image
                   src={dept.imageUrl || dept.bannerImage}
                   alt={dept.name}
@@ -296,10 +296,10 @@ export default function CategoryShowcase({
                   sizes="(min-width: 1024px) 25vw, 50vw"
                   className="object-cover transition-transform duration-500 group-hover:scale-105"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#1E1033]/90 via-[#1E1033]/30 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#111D32]/90 via-[#111D32]/30 to-transparent" />
                 
                 <div className="absolute top-3 left-3">
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white/90 text-[#1E1033] backdrop-blur-md shadow-xs">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white/90 text-[#111D32] backdrop-blur-md shadow-xs">
                     {dept.icon} {dept.name}
                   </span>
                 </div>
@@ -317,23 +317,23 @@ export default function CategoryShowcase({
               {/* Subcategories List */}
               <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
                 <div className="space-y-1.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#75688F] block mb-2">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#6E778A] block mb-2">
                     Popular Silhouettes:
                   </span>
                   {dept.subcategories.slice(0, 5).map((sub) => (
                     <Link
                       key={sub.id}
                       href={`/shop?category=${sub.slug}`}
-                      className="block p-2 rounded-xl text-xs font-semibold text-[#1B112B] hover:bg-[#FAF7FF] hover:text-[#7C3AED] transition-colors border border-transparent hover:border-[#E5DCF5] flex items-center justify-between"
+                      className="block p-2 rounded-xl text-xs font-semibold text-[#161B26] hover:bg-[#FCFBF8] hover:text-[#A45D3D] transition-colors border border-transparent hover:border-[#E5DFD5] flex items-center justify-between"
                     >
                       <span className="truncate">{sub.name}</span>
-                      <span className="text-[#7C3AED] font-bold">→</span>
+                      <span className="text-[#A45D3D] font-bold">→</span>
                     </Link>
                   ))}
                   {dept.subcategories.length > 5 && (
                     <Link
                       href={`/shop?category=${dept.slug}`}
-                      className="block text-center text-xs font-bold text-[#7C3AED] hover:underline pt-1"
+                      className="block text-center text-xs font-bold text-[#A45D3D] hover:underline pt-1"
                     >
                       +{dept.subcategories.length - 5} more silhouettes
                     </Link>
@@ -342,7 +342,7 @@ export default function CategoryShowcase({
 
                 <Link
                   href={`/shop?category=${dept.slug}`}
-                  className="w-full py-2.5 rounded-xl bg-[#1E1033] text-white text-center text-xs font-bold uppercase tracking-wider hover:bg-gradient-to-r hover:from-[#9333EA] hover:to-[#6D28D9] transition-all shadow-xs block"
+                  className="w-full py-2.5 rounded-xl bg-[#111D32] text-white text-center text-xs font-bold uppercase tracking-wider hover:bg-gradient-to-r hover:from-[#B36A48] hover:to-[#8C4B2E] transition-all shadow-xs block"
                 >
                   Explore {dept.name} →
                 </Link>
@@ -353,15 +353,15 @@ export default function CategoryShowcase({
       </div>
 
       {/* 🚀 4. Trending Silhouettes Quick Access Ribbon */}
-      <div className="p-6 sm:p-8 rounded-3xl border border-[#E5DCF5] bg-[#FAF7FF] space-y-4 shadow-sm">
+      <div className="p-6 sm:p-8 rounded-3xl border border-[#E5DFD5] bg-[#FCFBF8] space-y-4 shadow-sm">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="text-xl">✨</span>
-            <h3 className="font-display text-base sm:text-lg font-bold text-[#1B112B]">
+            <h3 className="font-display text-base sm:text-lg font-bold text-[#161B26]">
               All Trending Silhouettes &amp; Categories
             </h3>
           </div>
-          <span className="text-xs font-semibold text-[#75688F]">
+          <span className="text-xs font-semibold text-[#6E778A]">
             Direct 1-Click Access
           </span>
         </div>
@@ -371,11 +371,11 @@ export default function CategoryShowcase({
             <Link
               key={sub.id}
               href={`/shop?category=${sub.slug}`}
-              className="group px-3.5 py-2 rounded-xl border border-[#E5DCF5] bg-white hover:bg-[#1E1033] hover:text-white hover:border-[#7C3AED] transition-all duration-200 shadow-2xs flex items-center gap-2 text-xs font-bold text-[#1B112B]"
+              className="group px-3.5 py-2 rounded-xl border border-[#E5DFD5] bg-white hover:bg-[#111D32] hover:text-white hover:border-[#A45D3D] transition-all duration-200 shadow-2xs flex items-center gap-2 text-xs font-bold text-[#161B26]"
             >
               <span>{sub.departmentIcon}</span>
               <span>{sub.name}</span>
-              <span className="text-[10px] text-[#7C3AED] group-hover:text-[#C4B5FD]">
+              <span className="text-[10px] text-[#A45D3D] group-hover:text-[#E6C4AD]">
                 →
               </span>
             </Link>
