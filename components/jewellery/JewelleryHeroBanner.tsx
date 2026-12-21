@@ -189,9 +189,9 @@ export default function JewelleryHeroBanner({
   }, [slides.length]);
 
   return (
-    <section className="relative min-h-[440px] sm:min-h-[480px] lg:min-h-[520px] text-white overflow-hidden border-b border-[#D4AF37]/30 shadow-2xl flex flex-col justify-between">
+    <section className="relative min-h-[420px] sm:min-h-[460px] lg:min-h-[500px] text-white overflow-hidden border-b border-[#C5A059]/35 shadow-2xl flex flex-col justify-between">
       {/* 🌟 1. Full-Bleed Background Image with continuous cross-fade */}
-      <div className="absolute inset-0 z-0 overflow-hidden bg-[#040E0B]">
+      <div className="absolute inset-0 z-0 overflow-hidden bg-[#14171F]">
         {slides.map((s, idx) => (
           <div
             key={s.id}
@@ -211,9 +211,9 @@ export default function JewelleryHeroBanner({
           </div>
         ))}
 
-        {/* Lighter, Luminous Atmospheric Gradient Scrim */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#040E0B]/80 via-[#061A14]/40 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#040E0B]/70 via-transparent to-[#040E0B]/20" />
+        {/* Refined Obsidian-Platinum Atmospheric Gradient Scrim */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#14171F]/85 via-[#1E232E]/48 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#14171F]/72 via-transparent to-[#14171F]/22" />
       </div>
 
       {/* 👑 2. Foreground Content Overlay (Compact Balanced Proportions) */}
@@ -232,19 +232,19 @@ export default function JewelleryHeroBanner({
                     : "opacity-0 translate-y-2 pointer-events-none absolute inset-0 z-0"
                 }`}
               >
-                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-[#D4AF37]/50 bg-[#061A14]/80 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-widest text-[#F3E5AB] backdrop-blur-md shadow-md">
-                  <span className="w-2 h-2 rounded-full bg-[#D4AF37] animate-pulse" />
+                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-[#D4DAE6]/40 bg-[#1E232E]/80 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-widest text-[#F2E3BF] backdrop-blur-md shadow-md">
+                  <span className="w-2 h-2 rounded-full bg-gradient-to-tr from-[#C5A059] to-[#E5E8F0] animate-pulse" />
                   <span>{s.tag}</span>
                 </div>
 
                 <div className="space-y-2 sm:space-y-2.5">
                   <h1 className="font-display text-2xl sm:text-3xl lg:text-[2.35rem] font-bold tracking-tight text-white leading-tight [text-shadow:_0_2px_14px_rgba(0,0,0,0.85)]">
                     {s.title} <br />
-                    <span className="bg-gradient-to-r from-[#F3E5AB] via-[#D4AF37] to-[#FFF8E7] bg-clip-text text-transparent italic font-serif font-normal [text-shadow:_0_2px_14px_rgba(0,0,0,0.7)]">
+                    <span className="bg-gradient-to-r from-[#F2E3BF] via-[#D8B972] to-[#E3E6EE] bg-clip-text text-transparent italic font-serif font-normal [text-shadow:_0_2px_14px_rgba(0,0,0,0.7)]">
                       {s.titleHighlight}
                     </span>
                   </h1>
-                  <p className="text-xs sm:text-sm text-[#FDFBF7]/90 max-w-lg leading-relaxed [text-shadow:_0_1px_8px_rgba(0,0,0,0.75)]">
+                  <p className="text-xs sm:text-sm text-[#F4F5F8]/90 max-w-lg leading-relaxed [text-shadow:_0_1px_8px_rgba(0,0,0,0.75)]">
                     {s.description}
                   </p>
                 </div>
@@ -254,12 +254,12 @@ export default function JewelleryHeroBanner({
                   <Link
                     href={s.primaryBtnHref}
                     prefetch={true}
-                    className="px-6 py-2.5 rounded-full font-bold text-[11px] uppercase tracking-wider text-[#061A14] bg-gradient-to-r from-[#F3E5AB] via-[#D4AF37] to-[#E5C158] hover:brightness-110 active:scale-95 transition-all duration-200 shadow-[0_4px_24px_rgba(212,175,55,0.45)] cursor-pointer"
+                    className="px-6 py-2.5 rounded-full font-bold text-[11px] uppercase tracking-wider text-[#161922] bg-gradient-to-r from-[#F2E3BF] via-[#D4B46A] to-[#E3E6EE] hover:brightness-105 active:scale-95 transition-all duration-200 shadow-[0_4px_24px_rgba(197,160,89,0.38)] cursor-pointer"
                   >
                     View Featured Jewellery →
                   </Link>
                   <WhatsAppConciergeButton
-                    className="px-5 py-2.5 rounded-full text-[11px] font-semibold text-[#F3E5AB] border border-[#D4AF37]/50 bg-[#061A14]/80 backdrop-blur-md hover:bg-[#0D2C22] active:scale-95 transition-all duration-200 shadow-md flex items-center gap-2 cursor-pointer"
+                    className="px-5 py-2.5 rounded-full text-[11px] font-semibold text-[#F2E3BF] border border-[#D4DAE6]/45 bg-[#1E232E]/80 backdrop-blur-md hover:bg-[#2C3342] active:scale-95 transition-all duration-200 shadow-md flex items-center gap-2 cursor-pointer"
                     customMessage={s.conciergeMsg}
                   >
                     <span>💬</span> Bridal Concierge
@@ -267,11 +267,11 @@ export default function JewelleryHeroBanner({
                 </div>
 
                 {/* Minimalist Single-Line Luxury Trust Strip */}
-                <div className="pt-3 border-t border-[#D4AF37]/25 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#F3E5AB]/95 font-medium">
-                  <span className="flex items-center gap-1">✦ 24K Micro-Polish</span>
-                  <span className="flex items-center gap-1">✦ 100% Anti-Tarnish</span>
+                <div className="pt-3 border-t border-[#D4DAE6]/25 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#E6E9F0] font-medium">
+                  <span className="flex items-center gap-1">✦ Gold &amp; Rhodium Polish</span>
+                  <span className="flex items-center gap-1">✦ Anti-Tarnish Finish</span>
                   <span className="flex items-center gap-1">✦ Velvet Gift Packaging</span>
-                  <span className="flex items-center gap-1 text-white font-semibold">✦ 4.9 ★ (3,500+ Reviews)</span>
+                  <span className="flex items-center gap-1 text-[#F2E3BF] font-semibold">✦ 4.9 ★ (3,500+ Reviews)</span>
                 </div>
               </div>
             );
@@ -294,14 +294,14 @@ export default function JewelleryHeroBanner({
                 <Link
                   href={s.masterpieceHref}
                   prefetch={true}
-                  className="block w-full rounded-3xl overflow-hidden backdrop-blur-xl bg-[#061A14]/55 border-0 shadow-[0_30px_70px_rgba(0,0,0,0.75)] p-4 sm:p-5 space-y-3.5 transition-all group cursor-pointer"
+                  className="block w-full rounded-3xl overflow-hidden backdrop-blur-xl bg-[#1C212C]/65 border border-white/15 shadow-[0_30px_70px_rgba(0,0,0,0.65)] p-4 sm:p-5 space-y-3.5 transition-all group cursor-pointer"
                 >
                   {/* Top Badge */}
                   <div className="flex items-center justify-between">
-                    <span className="px-3.5 py-0.5 rounded-full bg-[#D4AF37]/20 text-[10px] font-bold uppercase tracking-wider text-[#F3E5AB]">
+                    <span className="px-3.5 py-0.5 rounded-full bg-white/10 border border-[#D4B46A]/35 text-[10px] font-bold uppercase tracking-wider text-[#F2E3BF]">
                       {s.lookbookBadge}
                     </span>
-                    <span className="text-xs font-mono font-semibold text-[#F3E5AB]/85">
+                    <span className="text-xs font-mono font-semibold text-[#D6DAE3]">
                       ✦ {idx + 1} / {slides.length}
                     </span>
                   </div>
@@ -315,28 +315,28 @@ export default function JewelleryHeroBanner({
                       sizes="500px"
                       className="object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#061A14]/85 via-transparent to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#14171F]/80 via-transparent to-transparent" />
                   </div>
 
                   {/* Details */}
                   <div className="space-y-1 text-white">
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-[#D4AF37] block">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-[#D8B972] block">
                       {s.masterpieceCollection}
                     </span>
-                    <h3 className="font-display text-base sm:text-lg lg:text-xl font-semibold text-[#F3E5AB] group-hover:text-white transition-colors line-clamp-1">
+                    <h3 className="font-display text-base sm:text-lg lg:text-xl font-semibold text-[#F6EFE0] group-hover:text-white transition-colors line-clamp-1">
                       {s.masterpieceName}
                     </h3>
-                    <p className="text-xs sm:text-sm text-[#FAF8F5]/85 leading-snug line-clamp-2">
+                    <p className="text-xs sm:text-sm text-[#E2E5EE]/85 leading-snug line-clamp-2">
                       {s.masterpieceDescription}
                     </p>
                   </div>
 
                   {/* Price & Action */}
-                  <div className="pt-3 flex items-center justify-between border-t border-white/10">
-                    <span className="font-mono font-bold text-sm sm:text-base text-[#F3E5AB]">
+                  <div className="pt-3 flex items-center justify-between border-t border-white/12">
+                    <span className="font-mono font-bold text-sm sm:text-base text-[#F2E3BF]">
                       {s.masterpiecePrice}
                     </span>
-                    <span className="px-4 py-2 rounded-full text-xs font-bold text-[#061A14] bg-[#F3E5AB] group-hover:bg-[#D4AF37] transition-colors shadow-sm">
+                    <span className="px-4 py-2 rounded-full text-xs font-bold text-[#181B22] bg-gradient-to-r from-[#F2E3BF] to-[#DCE0EA] group-hover:from-[#E6CA82] group-hover:to-[#FFFFFF] transition-colors shadow-sm">
                       View Details →
                     </span>
                   </div>
@@ -369,7 +369,7 @@ export default function JewelleryHeroBanner({
                 {currentSlide === idx && (
                   <div
                     key={`progress-${currentSlide}-${idx}`}
-                    className="absolute inset-0 bg-gradient-to-r from-[#F3E5AB] via-[#D4AF37] to-[#FFF8E7]"
+                    className="absolute inset-0 bg-gradient-to-r from-[#C5A059] via-[#E5E8F0] to-[#F2E3BF]"
                     style={{
                       animation: `carouselProgress ${AUTO_CHANGE_INTERVAL_MS}ms linear forwards`,
                     }}
@@ -383,7 +383,7 @@ export default function JewelleryHeroBanner({
           <div className="flex items-center gap-1.5 pl-1">
             <button
               onClick={() => setCurrentSlide((prev) => (prev - 1 + slides.length) % slides.length)}
-              className="w-6 h-6 rounded-full bg-black/40 backdrop-blur-md hover:bg-[#D4AF37] text-white/80 hover:text-[#061A14] flex items-center justify-center transition-all cursor-pointer shadow-xs active:scale-90"
+              className="w-6 h-6 rounded-full bg-black/40 backdrop-blur-md hover:bg-[#C5A059] text-white/85 hover:text-[#181B22] flex items-center justify-center transition-all cursor-pointer shadow-xs active:scale-90"
               aria-label="Previous Slide"
               title="Previous Slide"
             >
@@ -393,7 +393,7 @@ export default function JewelleryHeroBanner({
             </button>
             <button
               onClick={() => setCurrentSlide((prev) => (prev + 1) % slides.length)}
-              className="w-6 h-6 rounded-full bg-black/40 backdrop-blur-md hover:bg-[#D4AF37] text-white/80 hover:text-[#061A14] flex items-center justify-center transition-all cursor-pointer shadow-xs active:scale-90"
+              className="w-6 h-6 rounded-full bg-black/40 backdrop-blur-md hover:bg-[#C5A059] text-white/85 hover:text-[#181B22] flex items-center justify-center transition-all cursor-pointer shadow-xs active:scale-90"
               aria-label="Next Slide"
               title="Next Slide"
             >

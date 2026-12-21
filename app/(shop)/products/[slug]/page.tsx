@@ -6,9 +6,11 @@ import { getCurrentAdmin } from "@/lib/auth/session";
 import {
   getMemoizedProductBySlug,
   getCachedRelatedProducts,
+  getCachedCategories,
 } from "@/lib/data/cache";
 import ProductCard from "@/components/products/ProductCard";
 import ProductDetailClient from "@/components/products/ProductDetailClient";
+import JewelleryCategoryNav from "@/components/jewellery/JewelleryCategoryNav";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import ScrollReveal from "@/components/ui/ScrollReveal";
 
@@ -75,7 +77,10 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
     notFound();
   }
 
-  const related = await getCachedRelatedProducts(product.categoryId, product.id, activeStore);
+  const [related, jewelleryNavCategories] = await Promise.all([
+    getCachedRelatedProducts(product.categoryId, product.id, activeStore),
+    activeStore === "jewellery" ? getCachedCategories("jewellery") : Promise.resolve([]),
+  ]);
 
   const serialized = {
     ...product,
@@ -122,7 +127,17 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
   const directCategory = product.category;
 
   return (
-    <div className={`mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-10 ${isJewellery ? "theme-jewellery" : "theme-garments"}`}>
+    <div className={isJewellery ? "theme-jewellery bg-[#F9F9FB] min-h-screen" : "theme-garments"}>
+      {/* Signature Jewellery Category Icon Strip & Split Mega-Menu */}
+      {isJewellery && (
+        <JewelleryCategoryNav
+          categories={jewelleryNavCategories}
+          featuredProducts={relatedSerialized.slice(0, 1)}
+          activeCategorySlug={directCategory?.slug}
+        />
+      )}
+
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-10 pb-24">
       {/* Luxury Breadcrumbs */}
       <Breadcrumbs
         items={[
@@ -158,12 +173,13 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
             </div>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-6">
               {relatedSerialized.map((p) => (
-                <ProductCard key={p.id} product={p as any} />
+                <ProductCard key={p.id} product={p as any} store={activeStore} />
               ))}
             </div>
           </section>
         </ScrollReveal>
       )}
+      </div>
     </div>
   );
 }

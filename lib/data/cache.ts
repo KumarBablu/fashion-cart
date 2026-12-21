@@ -431,6 +431,7 @@ export type ShopQueryOptions = {
   maxPrice?: number;
   size?: string;
   colour?: string;
+  occasion?: string;
   inStock?: boolean;
   onSale?: boolean;
   sort?: string;
@@ -447,6 +448,7 @@ export async function getCachedShopProducts(options: ShopQueryOptions): Promise<
     maxPrice,
     size,
     colour,
+    occasion,
     inStock,
     onSale,
     sort = "newest",
@@ -454,7 +456,7 @@ export async function getCachedShopProducts(options: ShopQueryOptions): Promise<
     pageSize = 24,
   } = options;
 
-  const memKey = `shop_cat_${store}_${categorySlug || "all"}_${q || ""}_${minPrice || ""}_${maxPrice || ""}_${size || ""}_${colour || ""}_${inStock ? "1" : "0"}_${onSale ? "1" : "0"}_${sort}_${page}`;
+  const memKey = `shop_cat_${store}_${categorySlug || "all"}_${q || ""}_${minPrice || ""}_${maxPrice || ""}_${size || ""}_${colour || ""}_${occasion || ""}_${inStock ? "1" : "0"}_${onSale ? "1" : "0"}_${sort}_${page}`;
   const cached = getFromMemory<{ items: any[]; total: number }>(memKey);
   if (cached) return cached;
 
@@ -486,6 +488,11 @@ export async function getCachedShopProducts(options: ShopQueryOptions): Promise<
             { category: { name: { contains: q, mode: "insensitive" } } },
             { variants: { some: { sku: { contains: q, mode: "insensitive" } } } },
           ],
+        }
+      : {}),
+    ...(occasion
+      ? {
+          occasion: { contains: occasion, mode: "insensitive" },
         }
       : {}),
     variants: {

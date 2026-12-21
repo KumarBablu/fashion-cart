@@ -22,15 +22,14 @@ const GARMENT_COLOR_SWATCHES: { label: string; query: string; bg: string; border
 ];
 
 const JEWELLERY_COLOR_SWATCHES: { label: string; query: string; bg: string; border?: string }[] = [
-  { label: "24K Micro Gold", query: "Gold", bg: "#D4AF37" },
-  { label: "Antique Matte", query: "Antique Gold", bg: "#B8860B" },
-  { label: "Silver / Rhodium", query: "Silver", bg: "#E5E7EB", border: "#9CA3AF" },
-  { label: "Rose Gold", query: "Rose Gold", bg: "#E0A899" },
-  { label: "Kundan Pearl", query: "White", bg: "#FAF8F5", border: "#D1D5DB" },
-  { label: "Ruby Red", query: "Ruby", bg: "#9F1239" },
-  { label: "Emerald Green", query: "Emerald", bg: "#065F46" },
-  { label: "Meenakari Multi", query: "Multi", bg: "linear-gradient(135deg, #EF4444, #F59E0B, #10B981, #3B82F6)" },
-  { label: "Black Oxidised", query: "Black", bg: "#1F2937" },
+  { label: "Classic Gold", query: "Gold", bg: "radial-gradient(circle at 30% 30%, #F7E5B4, #C5A059 60%, #98752E)" },
+  { label: "Antique Matte Gold", query: "Antique Gold", bg: "radial-gradient(circle at 30% 30%, #E5CF97, #A47E34 65%, #6B501A)" },
+  { label: "Silver / Rhodium", query: "Silver", bg: "radial-gradient(circle at 30% 30%, #FFFFFF, #D2D6E0 55%, #8D95A6)", border: "#B2B8C6" },
+  { label: "Rose Gold", query: "Rose Gold", bg: "radial-gradient(circle at 30% 30%, #FADCD2, #D49C8C 65%, #A56A58)" },
+  { label: "Pearl & White", query: "White", bg: "radial-gradient(circle at 30% 30%, #FFFFFF, #EFECE4 70%, #D5CEBE)", border: "#D1D5DB" },
+  { label: "Ruby Tone", query: "Ruby", bg: "#8F2D43" },
+  { label: "Emerald Tone", query: "Emerald", bg: "#1B6B4F" },
+  { label: "Meenakari Multi", query: "Meena", bg: "linear-gradient(135deg, #C5A059, #8F2D43, #1B6B4F, #D2D6E0)" },
 ];
 
 const STANDARD_GARMENT_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "Free Size"];
@@ -57,6 +56,13 @@ const JEWELLERY_PRICE_TIERS = [
   { label: "₹3,500 & Above", min: 3500, max: null },
 ];
 
+const JEWELLERY_OCCASION_OPTIONS = [
+  { label: "Bridal & Wedding", query: "Bridal" },
+  { label: "Sangeet & Festive", query: "Festive" },
+  { label: "Cocktail & Evening", query: "Cocktail" },
+  { label: "Daily & Work Wear", query: "Daily" },
+];
+
 const SORT_OPTIONS = [
   { value: "newest", label: "Newest Drops" },
   { value: "price_asc", label: "Price: Low to High" },
@@ -65,7 +71,7 @@ const SORT_OPTIONS = [
 ];
 
 type DropdownId = string | null; // e.g., "dept:<slug>", "price", "colour", "size", "sort"
-type ModalTab = "category" | "price" | "colour" | "size" | "offers";
+type ModalTab = "category" | "price" | "colour" | "size" | "occasion" | "offers";
 
 export default function ShopFilters({
   categories,
@@ -237,6 +243,7 @@ export default function ShopFilters({
   const activeCategory = searchParams.get("subcategory") ?? searchParams.get("category");
   const activeSize = searchParams.get("size");
   const activeColour = searchParams.get("colour");
+  const activeOccasion = searchParams.get("occasion");
   const activeMinPrice = searchParams.get("minPrice");
   const activeMaxPrice = searchParams.get("maxPrice");
   const inStock = searchParams.get("inStock") === "true";
@@ -246,6 +253,7 @@ export default function ShopFilters({
     activeCategory,
     activeSize,
     activeColour,
+    activeOccasion,
     activeMinPrice || activeMaxPrice,
     inStock,
     onSale,
@@ -651,6 +659,72 @@ export default function ShopFilters({
               )}
             </div>
 
+            {/* Occasion Hover Dropdown (Jewellery) */}
+            {isJewellery && (
+              <div
+                className="relative"
+                onMouseEnter={() => openOnHover("occasion")}
+                onMouseLeave={scheduleHoverClose}
+              >
+                <button
+                  type="button"
+                  aria-expanded={openDropdown === "occasion"}
+                  aria-haspopup="true"
+                  onClick={() => setOpenDropdown((prev) => (prev === "occasion" ? null : "occasion"))}
+                  className={`px-3 py-3.5 text-[13px] whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                    openDropdown === "occasion" || activeOccasion
+                      ? "text-fc-accent font-bold"
+                      : "text-fc-text hover:text-fc-accent font-semibold"
+                  }`}
+                >
+                  <span>{activeOccasion ? activeOccasion : "Occasion"}</span>
+                  <ChevronDownIcon rotated={openDropdown === "occasion"} />
+                </button>
+
+                {openDropdown === "occasion" && (
+                  <div
+                    onMouseEnter={cancelHoverClose}
+                    className="absolute left-0 top-full pt-1.5 z-50 w-56 animate-in fade-in zoom-in-95 duration-150"
+                  >
+                    <div className="rounded-xl border border-fc-border bg-white p-3 shadow-[0_18px_40px_-8px_rgba(27,30,38,0.14)] space-y-1">
+                      <div className="flex items-center justify-between pb-2 mb-1 border-b border-fc-border">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-fc-text-dim">
+                          Occasion
+                        </span>
+                        {activeOccasion && (
+                          <button
+                            type="button"
+                            onClick={() => updateParam("occasion", null)}
+                            className="text-[11px] font-bold text-fc-accent hover:underline cursor-pointer"
+                          >
+                            Reset
+                          </button>
+                        )}
+                      </div>
+                      {JEWELLERY_OCCASION_OPTIONS.map((occ) => {
+                        const isSel = activeOccasion?.toLowerCase() === occ.query.toLowerCase();
+                        return (
+                          <button
+                            key={occ.query}
+                            type="button"
+                            onClick={() => updateParam("occasion", isSel ? null : occ.query)}
+                            className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-between cursor-pointer transition-colors ${
+                              isSel
+                                ? "bg-fc-primary text-white font-bold"
+                                : "text-fc-text hover:bg-fc-bg hover:text-fc-accent"
+                            }`}
+                          >
+                            <span>{occ.label}</span>
+                            {isSel && <CheckIcon />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Quick Offer & Stock Toggles */}
             <button
               type="button"
@@ -1050,6 +1124,21 @@ export default function ShopFilters({
           <ChevronDownIcon />
         </button>
 
+        {isJewellery && (
+          <button
+            type="button"
+            onClick={() => handleMobileFilterTrigger("occasion")}
+            className={`shrink-0 inline-flex items-center gap-1 px-3.5 py-2 rounded-full text-xs font-semibold border cursor-pointer ${
+              activeOccasion
+                ? "bg-fc-badge-bg text-fc-badge-fg border-fc-accent font-bold"
+                : "bg-white text-fc-text border-fc-border"
+            }`}
+          >
+            <span>{activeOccasion || "Occasion"}</span>
+            <ChevronDownIcon />
+          </button>
+        )}
+
         <button
           type="button"
           onClick={() => updateParam("onSale", onSale ? null : "true")}
@@ -1143,6 +1232,17 @@ export default function ShopFilters({
             </button>
           )}
 
+          {activeOccasion && (
+            <button
+              type="button"
+              onClick={() => updateParam("occasion", null)}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-white text-fc-text border border-fc-border hover:border-fc-accent cursor-pointer"
+            >
+              <span>Occasion: {activeOccasion}</span>
+              <span className="text-fc-text-dim hover:text-rose-600">×</span>
+            </button>
+          )}
+
           {onSale && (
             <button
               type="button"
@@ -1229,6 +1329,7 @@ export default function ShopFilters({
                   { id: "price", label: "Price", active: Boolean(activeMinPrice || activeMaxPrice) },
                   { id: "colour", label: "Colour", active: Boolean(activeColour) },
                   { id: "size", label: "Size & Fit", active: Boolean(activeSize) },
+                  ...(isJewellery ? [{ id: "occasion" as ModalTab, label: "Occasion", active: Boolean(activeOccasion) }] : []),
                   { id: "offers", label: "Offers & Stock", active: inStock || onSale },
                 ] as { id: ModalTab; label: string; active: boolean }[]
               ).map((tab) => (
@@ -1477,6 +1578,29 @@ export default function ShopFilters({
                       </div>
                     </>
                   )}
+                </div>
+              )}
+
+              {modalTab === "occasion" && isJewellery && (
+                <div className="space-y-2">
+                  {JEWELLERY_OCCASION_OPTIONS.map((occ) => {
+                    const isSel = activeOccasion?.toLowerCase() === occ.query.toLowerCase();
+                    return (
+                      <button
+                        key={occ.query}
+                        type="button"
+                        onClick={() => updateParam("occasion", isSel ? null : occ.query)}
+                        className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold border flex items-center justify-between cursor-pointer ${
+                          isSel
+                            ? "bg-fc-primary text-white border-fc-primary"
+                            : "bg-white text-fc-text border-fc-border"
+                        }`}
+                      >
+                        <span>{occ.label}</span>
+                        {isSel && <CheckIcon />}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
 

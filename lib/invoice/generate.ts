@@ -2,6 +2,7 @@ import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
 import { getDb } from "@/lib/db";
 import { generateInvoiceNumber } from "@/lib/order-number";
 import { generateQrPngBuffer } from "./qr";
+import { generateJewelleryInvoicePdf } from "./generate-jewellery-pdf";
 
 /**
  * Generates an in-memory GST-compliant PDF invoice buffer for an order using pdf-lib with embedded QR Code verification.
@@ -15,16 +16,33 @@ export async function generateInvoiceBufferForOrder(orderId: string): Promise<{
   let store: "garments" | "jewellery" = "garments";
   let db = getDb("garments");
 
+  const orderInclude = {
+    items: {
+      include: {
+        product: {
+          select: {
+            brand: true,
+            fabric: true,
+            material: true,
+            specifications: true,
+          },
+        },
+      },
+    },
+    user: true,
+    payment: true,
+  };
+
   let order = await db.order.findUnique({
     where: { id: orderId },
-    include: { items: true, user: true, payment: true },
+    include: orderInclude,
   });
 
   if (!order) {
     const jwDb = getDb("jewellery");
     order = await jwDb.order.findUnique({
       where: { id: orderId },
-      include: { items: true, user: true, payment: true },
+      include: orderInclude,
     });
     if (order) {
       store = "jewellery";
@@ -53,6 +71,16 @@ export async function generateInvoiceBufferForOrder(orderId: string): Promise<{
       .catch(() => {
         // Catch in case of race condition
       });
+  }
+
+  // Render dedicated structured Jewellery GST Tax Invoice PDF for Jewellery orders
+  if (store === "jewellery") {
+    const buffer = await generateJewelleryInvoicePdf(order as any, business as any, invoiceNumber);
+    return {
+      buffer,
+      invoiceNumber,
+      orderNumber: order.orderNumber,
+    };
   }
 
   const pdfDoc = await PDFDocument.create();

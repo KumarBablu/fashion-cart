@@ -10,6 +10,8 @@ import {
 import WhatsAppConciergeButton from "@/components/ui/WhatsAppConciergeButton";
 import ScrollReveal, { ScrollRevealGroup } from "@/components/ui/ScrollReveal";
 import JewelleryHeroBanner from "@/components/jewellery/JewelleryHeroBanner";
+import JewelleryCategoryNav from "@/components/jewellery/JewelleryCategoryNav";
+import JewelleryStylingCarousel from "@/components/jewellery/JewelleryStylingCarousel";
 
 export const revalidate = 120;
 
@@ -139,23 +141,31 @@ export default async function JewelleryHomePage() {
   ];
 
   return (
-    <div className="theme-jewellery min-h-screen bg-[#FCFAF6] text-[#061A14] space-y-16 sm:space-y-24 pb-24">
+    <div className="theme-jewellery min-h-screen bg-[#F9F9FB] text-[#1B1E26] pb-24">
       
-      {/* 1. Grand Royal Jewellery Interactive Hero Showcase Banner Suite */}
+      {/* 0. Signature Jewellery Category Icon Strip & Split Tabbed Mega-Menu */}
+      <JewelleryCategoryNav
+        categories={displayCategories}
+        featuredProducts={allProducts.slice(0, 2)}
+      />
+
+      {/* 1. Grand Jewellery Interactive Hero Showcase Banner Suite */}
       <JewelleryHeroBanner products={allProducts} adminBanners={banners} />
 
+      <div className="space-y-16 sm:space-y-24 pt-12 sm:pt-16">
       {/* 2. Top Jewellery Categories Row */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
         <ScrollReveal direction="up" distance={20}>
           <div className="text-center max-w-2xl mx-auto space-y-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FDF4D8] text-[#8C6B08] text-[11px] font-bold uppercase tracking-[0.2em] border border-[#D4AF37]/30">
-              👑 Curated Collections
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-[#F6EFE0] to-[#ECEEF4] text-[#7D5E20] text-[11px] font-bold uppercase tracking-[0.2em] border border-[#DDD5C1]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#B89348]" />
+              Curated Collections
             </span>
-            <h2 className="font-display text-2xl sm:text-4xl font-bold text-[#061A14] tracking-tight">
+            <h2 className="font-display text-2xl sm:text-4xl font-semibold text-[#1B1E26] tracking-tight">
               Explore Jewellery Categories
             </h2>
-            <p className="text-xs sm:text-sm text-[#787C87]">
-              From magnificent bridal sets to lightweight daily essentials.
+            <p className="text-xs sm:text-sm text-[#7B8294]">
+              From statement bridal sets to lightweight everyday essentials in gold and silver tones.
             </p>
           </div>
         </ScrollReveal>
@@ -166,9 +176,9 @@ export default async function JewelleryHomePage() {
               key={cat.id}
               href={`/shop?store=jewellery&category=${cat.slug}`}
               prefetch={true}
-              className="group relative rounded-3xl overflow-hidden bg-white border border-[#E7DFD5] hover:border-[#C59B27] shadow-sm hover:shadow-2xl transition-all duration-400 flex flex-col items-center text-center p-4 space-y-3 cursor-pointer active:scale-95 luxury-card-hover block w-full"
+              className="group relative rounded-3xl overflow-hidden bg-white border border-[#E0E3EB] hover:border-[#C5A059] shadow-sm hover:shadow-xl transition-all duration-400 flex flex-col items-center text-center p-4 space-y-3 cursor-pointer active:scale-95 luxury-card-hover block w-full"
             >
-              <div className="relative h-32 sm:h-36 w-full rounded-2xl overflow-hidden bg-[#FAF8F5] border border-[#E7DFD5]/50">
+              <div className="relative h-32 sm:h-36 w-full rounded-2xl overflow-hidden bg-[#F3F4F8] border border-[#E0E3EB]/70">
                 <Image
                   src={cat.imageUrl || "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=600&auto=format&fit=crop&q=80"}
                   alt={cat.name}
@@ -176,13 +186,13 @@ export default async function JewelleryHomePage() {
                   sizes="(max-width: 640px) 50vw, 20vw"
                   className="object-cover group-hover:scale-108 transition-transform duration-700 ease-out"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#1B1E26]/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
               </div>
               <div>
-                <h3 className="font-display text-sm font-bold text-[#061A14] group-hover:text-[#C59B27] transition-colors leading-snug">
+                <h3 className="font-display text-sm font-bold text-[#1B1E26] group-hover:text-[#9A7732] transition-colors leading-snug">
                   {cat.name}
                 </h3>
-                <span className="text-[10px] font-bold text-[#787C87] group-hover:text-[#C59B27] uppercase tracking-wider block mt-0.5">
+                <span className="text-[10px] font-bold text-[#7B8294] group-hover:text-[#9A7732] uppercase tracking-wider block mt-0.5">
                   Explore →
                 </span>
               </div>
@@ -191,18 +201,21 @@ export default async function JewelleryHomePage() {
         </ScrollRevealGroup>
       </section>
 
-      {/* 3. Occasion & Style Showcases */}
+      {/* 3. Layered Portrait "The Styling Edit" Carousel */}
+      <JewelleryStylingCarousel products={allProducts} />
+
+      {/* 4. Occasion & Style Showcases */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
         <ScrollReveal direction="up" distance={20}>
           <div className="text-center max-w-2xl mx-auto space-y-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FAF8F5] text-[#C59B27] text-[11px] font-bold uppercase tracking-[0.2em] border border-[#E7DFD5]">
-              ✨ Bespoke Edits
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white text-[#9A7732] text-[11px] font-bold uppercase tracking-[0.2em] border border-[#D8DCE6]">
+              ✦ Bespoke Edits
             </span>
-            <h2 className="font-display text-2xl sm:text-4xl font-bold text-[#061A14] tracking-tight">
+            <h2 className="font-display text-2xl sm:text-4xl font-semibold text-[#1B1E26] tracking-tight">
               Curated by Occasion
             </h2>
-            <p className="text-xs sm:text-sm text-[#787C87]">
-              Find the quintessential ornaments for weddings, festivals, and cocktail soirees.
+            <p className="text-xs sm:text-sm text-[#7B8294]">
+              Find signature pieces for weddings, festivals, and cocktail soirées.
             </p>
           </div>
         </ScrollReveal>
@@ -211,9 +224,9 @@ export default async function JewelleryHomePage() {
           {jewelleryOccasions.map((occ) => (
             <div
               key={occ.title}
-              className="group relative rounded-3xl overflow-hidden bg-white border border-[#E7DFD5] shadow-sm hover:shadow-2xl transition-all duration-400 flex flex-col luxury-card-hover block w-full"
+              className="group relative rounded-3xl overflow-hidden bg-white border border-[#E0E3EB] hover:border-[#C5A059] shadow-sm hover:shadow-xl transition-all duration-400 flex flex-col luxury-card-hover block w-full"
             >
-              <div className="relative h-60 w-full overflow-hidden bg-[#FAF8F5]">
+              <div className="relative h-60 w-full overflow-hidden bg-[#F3F4F8]">
                 <Image
                   src={occ.image}
                   alt={occ.title}
@@ -221,23 +234,23 @@ export default async function JewelleryHomePage() {
                   sizes="(max-width: 640px) 100vw, 25vw"
                   className="object-cover group-hover:scale-108 transition-transform duration-700 ease-out"
                 />
-                <div className="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#061A14]/85 text-[#F3E5AB] text-[10px] font-extrabold uppercase tracking-widest backdrop-blur-xs border border-[#D4AF37]/40 shadow-xs">
+                <div className="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#1E232E]/88 text-[#F2E3BF] text-[10px] font-extrabold uppercase tracking-widest backdrop-blur-xs border border-[#D4B46A]/45 shadow-xs">
                   {occ.tag}
                 </div>
               </div>
               <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
                 <div className="space-y-1">
-                  <h3 className="font-display text-base font-bold text-[#061A14] leading-snug">
+                  <h3 className="font-display text-base font-bold text-[#1B1E26] leading-snug">
                     {occ.title}
                   </h3>
-                  <p className="text-xs text-[#787C87] leading-relaxed">
+                  <p className="text-xs text-[#7B8294] leading-relaxed">
                     {occ.subtitle}
                   </p>
                 </div>
                 <Link
                   href={occ.href}
                   prefetch={true}
-                  className="w-full py-2.5 rounded-full text-center text-xs font-extrabold uppercase tracking-wider text-[#061A14] bg-[#FAF8F5] group-hover:bg-[#C59B27] group-hover:text-white border border-[#E7DFD5] group-hover:border-[#C59B27] transition-all duration-200 active:scale-95 cursor-pointer block"
+                  className="w-full py-2.5 rounded-full text-center text-xs font-extrabold uppercase tracking-wider text-[#1B1E26] bg-[#F5F6FA] group-hover:bg-gradient-to-r group-hover:from-[#C8A458] group-hover:to-[#B89348] group-hover:text-[#171921] border border-[#E0E3EB] group-hover:border-[#D4B46A] transition-all duration-200 active:scale-95 cursor-pointer block"
                 >
                   {occ.buttonText} →
                 </Link>
@@ -247,47 +260,47 @@ export default async function JewelleryHomePage() {
         </ScrollRevealGroup>
       </section>
 
-      {/* 4. Grand Royal Bridal Pavilion Promotional Feature Banner */}
+      {/* 5. Gold & Silver Bridal Pavilion Promotional Feature Banner */}
       <ScrollReveal direction="up" distance={30}>
         <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="relative rounded-3xl overflow-hidden bg-gradient-to-r from-[#061A14] via-[#0D2C22] to-[#040E0B] border-2 border-[#D4AF37]/50 shadow-2xl">
-            {/* Ambient Lighting & Background Sparkle */}
-            <div className="absolute -top-32 -left-32 w-80 h-80 bg-[#D4AF37]/20 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute -bottom-32 -right-32 w-80 h-80 bg-[#D4AF37]/15 rounded-full blur-3xl pointer-events-none" />
+          <div className="relative rounded-3xl overflow-hidden bg-gradient-to-r from-[#171B24] via-[#242A37] to-[#171B24] border border-[#C5A059]/45 shadow-2xl">
+            {/* Ambient Gold & Silver Lighting */}
+            <div className="absolute -top-32 -left-32 w-80 h-80 bg-[#C5A059]/18 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute -bottom-32 -right-32 w-80 h-80 bg-[#CBD2E1]/18 rounded-full blur-3xl pointer-events-none" />
 
             <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-8 items-center p-8 sm:p-12 lg:p-14">
               <div className="lg:col-span-7 space-y-5 text-white">
-                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#061A14]/90 border border-[#D4AF37]/50 text-[10px] font-extrabold uppercase tracking-widest text-[#F3E5AB] shadow-md">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 border border-[#D4DAE6]/35 text-[10px] font-extrabold uppercase tracking-widest text-[#F2E3BF] shadow-md">
                   <span>✦ 2026 BRIDAL PAVILION</span>
                 </div>
                 <h3 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white leading-tight">
-                  The Royal Bridal Pavilion <br />
-                  <span className="bg-gradient-to-r from-[#F3E5AB] via-[#D4AF37] to-[#FFF8E7] bg-clip-text text-transparent italic font-serif">
+                  The Bridal &amp; Gift Pavilion <br />
+                  <span className="bg-gradient-to-r from-[#F2E3BF] via-[#E5E8F0] to-[#D4B46A] bg-clip-text text-transparent italic font-serif">
                     Complimentary Velvet Casket
                   </span>
                 </h3>
-                <p className="text-xs sm:text-sm text-[#FAF8F5]/85 max-w-lg leading-relaxed">
-                  Every order includes our signature cushioned velvet presentation box, anti-tarnish zip-lock sleeves, and a certificate of 24K micro-gold electroplating.
+                <p className="text-xs sm:text-sm text-[#E4E7EF]/85 max-w-lg leading-relaxed">
+                  Every jewellery order arrives in our signature cushioned velvet box with anti-tarnish storage pouches and protective dual-tone finish care card.
                 </p>
 
                 {/* VIP Coupon Badge */}
-                <div className="inline-flex items-center gap-3 p-2.5 rounded-2xl bg-[#061A14]/80 border border-[#D4AF37]/40 text-xs text-[#F3E5AB]">
+                <div className="inline-flex items-center gap-3 p-2.5 rounded-2xl bg-white/8 border border-[#D4B46A]/40 text-xs text-[#F2E3BF]">
                   <span className="text-lg">🏷️</span>
-                  <span>Use VIP Code <strong className="font-mono font-bold text-white bg-[#D4AF37]/30 px-2 py-0.5 rounded">ROYAL10</strong> for 10% OFF</span>
+                  <span>Use Code <strong className="font-mono font-bold text-white bg-[#C5A059]/30 px-2 py-0.5 rounded">ROYAL10</strong> for 10% OFF</span>
                 </div>
 
                 <div className="pt-2 flex flex-wrap items-center gap-4">
                   <Link
                     href="/shop?store=jewellery&category=necklaces-sets"
                     prefetch={true}
-                    className="px-7 py-3.5 rounded-full font-bold text-xs uppercase tracking-wider text-[#061A14] bg-gradient-to-r from-[#F3E5AB] via-[#D4AF37] to-[#E5C158] hover:brightness-110 active:scale-95 transition-all shadow-lg cursor-pointer"
+                    className="px-7 py-3.5 rounded-full font-bold text-xs uppercase tracking-wider text-[#171921] bg-gradient-to-r from-[#F2E3BF] via-[#D4B46A] to-[#E5E8F0] hover:brightness-105 active:scale-95 transition-all shadow-lg cursor-pointer"
                   >
                     Explore Bridal Sets →
                   </Link>
                   <Link
                     href="/shop?store=jewellery"
                     prefetch={true}
-                    className="px-6 py-3.5 rounded-full font-bold text-xs uppercase tracking-wider text-[#F3E5AB] border border-[#D4AF37]/50 hover:bg-[#0D2C22] active:scale-95 transition-all cursor-pointer"
+                    className="px-6 py-3.5 rounded-full font-bold text-xs uppercase tracking-wider text-[#E5E8F0] border border-[#D4DAE6]/45 hover:bg-white/10 active:scale-95 transition-all cursor-pointer"
                   >
                     View All Jewellery
                   </Link>
@@ -296,18 +309,18 @@ export default async function JewelleryHomePage() {
 
               {/* Right Showcase Visual */}
               <div className="lg:col-span-5 relative">
-                <div className="relative h-64 sm:h-80 w-full rounded-2xl overflow-hidden border border-[#D4AF37]/40 shadow-xl group">
+                <div className="relative h-64 sm:h-80 w-full rounded-2xl overflow-hidden border border-[#D4DAE6]/35 shadow-xl group">
                   <Image
                     src="https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=1000&auto=format&fit=crop&q=85"
-                    alt="Royal Bridal Pavilion Jewellery"
+                    alt="Bridal Pavilion Jewellery"
                     fill
                     sizes="(max-width: 1024px) 100vw, 40vw"
                     className="object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#061A14]/80 via-transparent to-transparent" />
-                  <div className="absolute bottom-3 left-3 right-3 p-3 rounded-xl bg-[#061A14]/90 backdrop-blur-xs border border-[#D4AF37]/30 text-white text-center">
-                    <span className="text-[11px] font-bold text-[#F3E5AB] block">
-                      Jaipur Kundan &amp; Polki Artisan Masterpiece
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#14171F]/80 via-transparent to-transparent" />
+                  <div className="absolute bottom-3 left-3 right-3 p-3 rounded-xl bg-[#1E232E]/88 backdrop-blur-xs border border-[#D4B46A]/35 text-white text-center">
+                    <span className="text-[11px] font-bold text-[#F2E3BF] block">
+                      Gold &amp; Silver Artisan Craftsmanship
                     </span>
                   </div>
                 </div>
@@ -317,23 +330,23 @@ export default async function JewelleryHomePage() {
         </section>
       </ScrollReveal>
 
-      {/* 5. Latest Jewellery Arrivals Showcase */}
+      {/* 6. Latest Jewellery Arrivals Showcase */}
       {allProducts.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
           <ScrollReveal direction="up" distance={20}>
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div>
-                <span className="text-[10px] uppercase tracking-[0.2em] font-extrabold text-[#C59B27] block">
-                  💎 Pure Opulence
+                <span className="text-[10px] uppercase tracking-[0.2em] font-extrabold text-[#9A7732] block">
+                  ✦ New Season Edit
                 </span>
-                <h2 className="font-display text-2xl sm:text-4xl font-bold text-[#061A14] tracking-tight mt-1">
+                <h2 className="font-display text-2xl sm:text-4xl font-semibold text-[#1B1E26] tracking-tight mt-1">
                   New Jewellery Arrivals
                 </h2>
               </div>
               <Link
                 href="/shop?store=jewellery"
                 prefetch={true}
-                className="text-xs font-bold text-[#C59B27] hover:underline uppercase tracking-wider flex items-center gap-1 shrink-0"
+                className="text-xs font-bold text-[#9A7732] hover:text-[#1B1E26] hover:underline uppercase tracking-wider flex items-center gap-1 shrink-0 transition-colors"
               >
                 <span>Explore Complete Collection</span>
                 <span>→</span>
@@ -353,9 +366,9 @@ export default async function JewelleryHomePage() {
                   key={prod.id}
                   href={`/products/${prod.slug}?store=jewellery`}
                   prefetch={true}
-                  className="group rounded-3xl overflow-hidden bg-white border border-[#E7DFD5] hover:border-[#C59B27] shadow-2xs hover:shadow-2xl transition-all duration-400 flex flex-col cursor-pointer active:scale-[0.98] luxury-card-hover block w-full"
+                  className="group rounded-3xl overflow-hidden bg-white border border-[#E0E3EB] hover:border-[#C5A059] shadow-2xs hover:shadow-xl transition-all duration-400 flex flex-col cursor-pointer active:scale-[0.98] luxury-card-hover block w-full"
                 >
-                  <div className="relative h-56 sm:h-64 w-full bg-[#FAF8F5] overflow-hidden">
+                  <div className="relative h-56 sm:h-64 w-full bg-[#F3F4F8] overflow-hidden">
                     <Image
                       src={imgUrl}
                       alt={prod.name}
@@ -363,33 +376,33 @@ export default async function JewelleryHomePage() {
                       sizes="(max-width: 640px) 50vw, 25vw"
                       className="object-cover group-hover:scale-108 transition-transform duration-700 ease-out"
                     />
-                    <div className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-[#061A14]/85 text-[#F3E5AB] text-[9px] font-extrabold uppercase tracking-widest border border-[#D4AF37]/30">
-                      24K Micro-Plated
+                    <div className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-[#1E232E]/88 text-[#F2E3BF] text-[9px] font-extrabold uppercase tracking-widest border border-[#D4B46A]/35">
+                      Atelier Finish
                     </div>
                   </div>
 
                   <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
                     <div className="space-y-1">
-                      <span className="text-[10px] uppercase font-bold tracking-wider text-[#C59B27] block truncate">
+                      <span className="text-[10px] uppercase font-bold tracking-wider text-[#9A7732] block truncate">
                         {prod.category?.name || "Fine Jewellery"}
                       </span>
-                      <h4 className="text-xs sm:text-sm font-bold text-[#061A14] group-hover:text-[#C59B27] transition-colors line-clamp-2 leading-snug">
+                      <h4 className="text-xs sm:text-sm font-bold text-[#1B1E26] group-hover:text-[#9A7732] transition-colors line-clamp-2 leading-snug">
                         {prod.name}
                       </h4>
                     </div>
 
-                    <div className="flex items-center justify-between pt-1 border-t border-[#E7DFD5]/50">
+                    <div className="flex items-center justify-between pt-1 border-t border-[#E6E8EF]">
                       <div className="flex items-baseline gap-1.5">
-                        <span className="font-mono text-sm sm:text-base font-black text-[#061A14]">
+                        <span className="font-mono text-sm sm:text-base font-black text-[#1B1E26]">
                           ₹{price.toLocaleString("en-IN")}
                         </span>
                         {compareAt && compareAt > price && (
-                          <span className="font-mono text-xs text-[#787C87] line-through">
+                          <span className="font-mono text-xs text-[#7B8294] line-through">
                             ₹{compareAt.toLocaleString("en-IN")}
                           </span>
                         )}
                       </div>
-                      <span className="text-xs font-bold text-[#C59B27] group-hover:translate-x-0.5 transition-transform">
+                      <span className="text-xs font-bold text-[#9A7732] group-hover:translate-x-0.5 transition-transform">
                         View →
                       </span>
                     </div>
@@ -401,43 +414,43 @@ export default async function JewelleryHomePage() {
         </section>
       )}
 
-      {/* 5. Jewellery Care & Authenticity Seal */}
+      {/* 7. Jewellery Care & Craft Seal */}
       <ScrollReveal direction="up" distance={28}>
         <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="rounded-3xl bg-[#061A14] border border-[#D4AF37]/40 p-8 sm:p-12 text-white grid grid-cols-1 md:grid-cols-3 gap-8 shadow-xl luxury-card-hover">
+          <div className="rounded-3xl bg-gradient-to-r from-[#191D26] via-[#242936] to-[#191D26] border border-[#D4DAE6]/25 p-8 sm:p-12 text-white grid grid-cols-1 md:grid-cols-3 gap-8 shadow-xl luxury-card-hover">
             <div className="space-y-2 text-center md:text-left">
-              <div className="w-12 h-12 rounded-2xl bg-[#0D2C22] border border-[#D4AF37]/40 flex items-center justify-center text-xl text-[#F3E5AB] mx-auto md:mx-0 shadow-inner">
+              <div className="w-12 h-12 rounded-2xl bg-white/8 border border-[#D4B46A]/40 flex items-center justify-center text-xl text-[#F2E3BF] mx-auto md:mx-0 shadow-inner">
                 ✨
               </div>
-              <h4 className="font-display text-lg font-bold text-[#F3E5AB]">24K Micro-Plating</h4>
-              <p className="text-xs text-[#FAF8F5]/80 leading-relaxed">
-                Electrophoretic protective layer ensures vibrant golden lustre resistant to sweat and oxidation.
+              <h4 className="font-display text-lg font-bold text-[#F2E3BF]">Gold &amp; Rhodium Plating</h4>
+              <p className="text-xs text-[#E4E7EF]/80 leading-relaxed">
+                Multi-layer protective finish delivers lasting gold warmth and cool silver brilliance resistant to dullness.
               </p>
             </div>
 
             <div className="space-y-2 text-center md:text-left">
-              <div className="w-12 h-12 rounded-2xl bg-[#0D2C22] border border-[#D4AF37]/40 flex items-center justify-center text-xl text-[#F3E5AB] mx-auto md:mx-0 shadow-inner">
+              <div className="w-12 h-12 rounded-2xl bg-white/8 border border-[#D4DAE6]/35 flex items-center justify-center text-xl text-[#E5E8F0] mx-auto md:mx-0 shadow-inner">
                 🛡️
               </div>
-              <h4 className="font-display text-lg font-bold text-[#F3E5AB]">Hypoallergenic Alloy</h4>
-              <p className="text-xs text-[#FAF8F5]/80 leading-relaxed">
-                100% skin-safe, nickel-free, and lead-free copper-brass base engineered for comfortable all-day wear.
+              <h4 className="font-display text-lg font-bold text-[#E5E8F0]">Skin-Safe Alloy</h4>
+              <p className="text-xs text-[#E4E7EF]/80 leading-relaxed">
+                Nickel-free and lead-free crafted metal base engineered for comfortable, irritation-free all-day wear.
               </p>
             </div>
 
             <div className="space-y-2 text-center md:text-left">
-              <div className="w-12 h-12 rounded-2xl bg-[#0D2C22] border border-[#D4AF37]/40 flex items-center justify-center text-xl text-[#F3E5AB] mx-auto md:mx-0 shadow-inner">
+              <div className="w-12 h-12 rounded-2xl bg-white/8 border border-[#D4B46A]/40 flex items-center justify-center text-xl text-[#F2E3BF] mx-auto md:mx-0 shadow-inner">
                 📦
               </div>
-              <h4 className="font-display text-lg font-bold text-[#F3E5AB]">Atelier Gift Box</h4>
-              <p className="text-xs text-[#FAF8F5]/80 leading-relaxed">
-                Delivered in cushioned velvet casing with zip-lock anti-tarnish storage pouches for eternal care.
+              <h4 className="font-display text-lg font-bold text-[#F2E3BF]">Atelier Gift Box</h4>
+              <p className="text-xs text-[#E4E7EF]/80 leading-relaxed">
+                Delivered in cushioned velvet casing with zip-lock anti-tarnish storage pouches for lasting care.
               </p>
             </div>
           </div>
         </section>
       </ScrollReveal>
-
+      </div>
     </div>
   );
 }

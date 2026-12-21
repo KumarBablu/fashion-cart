@@ -58,7 +58,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       }
     }
 
-    const isOwner = user && user.id === order.userId;
+    const isOwner = Boolean(
+      user && (user.id === order.userId || user.email.toLowerCase() === order.user.email.toLowerCase())
+    );
     const isAuthorizedAdmin = (user && user.role === "ADMIN") || Boolean(admin);
 
     if (!isOwner && !isAuthorizedAdmin && !isSignatureValid) {

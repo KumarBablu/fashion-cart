@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
 import { getStoresControl } from "@/lib/stores";
-import { getCachedFilterFacets, getCachedShopProducts } from "@/lib/data/cache";
+import { getCachedFilterFacets, getCachedShopProducts, getCachedCategories } from "@/lib/data/cache";
 import ProductCard from "@/components/products/ProductCard";
 import ShopFilters from "@/components/products/ShopFilters";
+import JewelleryCategoryNav from "@/components/jewellery/JewelleryCategoryNav";
 import Link from "next/link";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import { ScrollRevealGroup } from "@/components/ui/ScrollReveal";
@@ -31,12 +32,13 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   const maxPrice = sp.maxPrice ? Number(sp.maxPrice) : undefined;
   const size = sp.size;
   const colour = sp.colour;
+  const occasion = sp.occasion?.trim();
   const inStock = sp.inStock === "true";
   const onSale = sp.onSale === "true";
   const sort = sp.sort ?? "newest";
   const page = Math.max(1, Number(sp.page ?? 1));
 
-  const [catalogData, facets] = await Promise.all([
+  const [catalogData, facets, jewelleryNavCategories] = await Promise.all([
     getCachedShopProducts({
       store,
       categorySlug,
@@ -45,6 +47,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
       maxPrice,
       size,
       colour,
+      occasion,
       inStock,
       onSale,
       sort,
@@ -52,6 +55,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
       pageSize: PAGE_SIZE,
     }),
     getCachedFilterFacets(store),
+    store === "jewellery" ? getCachedCategories("jewellery") : Promise.resolve([]),
   ]);
 
   const { items, total } = catalogData;
@@ -103,7 +107,17 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   const isJewellery = store === "jewellery";
 
   return (
-    <div className={`mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8 ${isJewellery ? "theme-jewellery" : "theme-garments"}`}>
+    <div className={isJewellery ? "theme-jewellery bg-[#F9F9FB] min-h-screen" : "theme-garments"}>
+      {/* Signature Jewellery Category Icon Strip & Split Mega-Menu */}
+      {isJewellery && (
+        <JewelleryCategoryNav
+          categories={jewelleryNavCategories}
+          featuredProducts={products.slice(0, 2)}
+          activeCategorySlug={categorySlug}
+        />
+      )}
+
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8">
       {/* Luxury Breadcrumbs Navigation Trail */}
       <Breadcrumbs
         items={[
@@ -112,6 +126,8 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
           { label: "Shop", href: isJewellery ? "/shop?store=jewellery" : "/shop" },
           ...(categorySlug
             ? [{ label: categories.find((c) => c.slug === categorySlug)?.name ?? "Category" }]
+            : occasion
+            ? [{ label: `${occasion} Edit` }]
             : q
             ? [{ label: `Search: "${q}"` }]
             : onSale
@@ -121,21 +137,34 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
       />
 
       {/* Header Row */}
-      <div className="pb-2">
-        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight">
-          {categorySlug
-            ? categories.find((c) => c.slug === categorySlug)?.name ?? "Catalog"
-            : q
-            ? `Results for "${q}"`
-            : isJewellery
-            ? "All Fine & Artificial Jewellery"
-            : "All Apparel & Fashion"}
-        </h1>
-        <p className="text-xs text-dim mt-1">
-          {isJewellery
-            ? "Handcrafted 24K micron gold plated Kundan, Temple jhumkas, Bridal chokers & CZ Solitaires"
-            : "Curated luxury apparel, certified pure fabrics & new season drops"}
-        </p>
+      <div className="pb-2 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          {isJewellery && (
+            <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-gradient-to-r from-[#F6EFE0] to-[#ECEEF4] border border-[#DDD5C1] text-[#7D5E20] text-[10px] font-bold uppercase tracking-[0.2em] mb-2">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#B89348]" />
+              Gold &amp; Silver Atelier
+            </span>
+          )}
+          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-fc-text">
+            {categorySlug
+              ? categories.find((c) => c.slug === categorySlug)?.name ?? "Catalog"
+              : occasion
+              ? `${occasion} Jewellery Edit`
+              : q
+              ? `Results for "${q}"`
+              : isJewellery
+              ? "All Fine & Fashion Jewellery"
+              : "All Apparel & Fashion"}
+          </h1>
+          <p className="text-xs text-dim mt-1">
+            {isJewellery
+              ? "Curated gold-plated Kundan, antique heritage pieces, rhodium silver & sparkling CZ designs"
+              : "Curated luxury apparel, certified pure fabrics & new season drops"}
+          </p>
+        </div>
+        <span className="text-xs font-mono font-semibold text-dim shrink-0">
+          {total} {total === 1 ? "piece" : "pieces"}
+        </span>
       </div>
 
       {/* Horizontal Luxury Filter & Sort Bar */}
@@ -169,7 +198,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
         ) : (
           <ScrollRevealGroup className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 sm:gap-6" staggerMs={50} distance={32}>
             {products.map((product) => (
-              <ProductCard key={product.id} product={product} />
+              <ProductCard key={product.id} product={product} store={store} />
             ))}
           </ScrollRevealGroup>
         )}
@@ -204,6 +233,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
             })}
           </div>
         )}
+      </div>
       </div>
     </div>
   );

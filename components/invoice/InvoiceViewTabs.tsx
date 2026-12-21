@@ -2,22 +2,28 @@
 
 import { useState } from "react";
 import InvoiceDocument from "./InvoiceDocument";
+import JewelleryInvoiceDocument from "./JewelleryInvoiceDocument";
 import ParcelShippingLabel from "./ParcelShippingLabel";
 
 export default function InvoiceViewTabs({
   order,
   business,
   isAdmin = false,
+  store = "garments",
 }: {
   order: any;
   business: any;
   isAdmin?: boolean;
+  store?: "garments" | "jewellery";
 }) {
   const [activeTab, setActiveTab] = useState<"invoice" | "parcel">("invoice");
+  const isJewellery = store === "jewellery";
+
+  const InvoiceComp = isJewellery ? JewelleryInvoiceDocument : InvoiceDocument;
 
   // If regular customer, strictly show only their official Tax Invoice
   if (!isAdmin) {
-    return <InvoiceDocument order={order} business={business} />;
+    return <InvoiceComp order={order} business={business} />;
   }
 
   return (
@@ -27,9 +33,11 @@ export default function InvoiceViewTabs({
         <div className="inline-flex p-1.5 rounded-full border border-slate-200 bg-white shadow-xs">
           <button
             onClick={() => setActiveTab("invoice")}
-            className={`px-5 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${
+            className={`px-5 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
               activeTab === "invoice"
-                ? "bg-[#0C3B2E] text-white shadow-xs"
+                ? isJewellery
+                  ? "bg-[#1E232E] text-[#F2E3BF] border border-[#C5A059]/45 shadow-xs"
+                  : "bg-[#0C3B2E] text-white shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
@@ -37,9 +45,11 @@ export default function InvoiceViewTabs({
           </button>
           <button
             onClick={() => setActiveTab("parcel")}
-            className={`px-5 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${
+            className={`px-5 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
               activeTab === "parcel"
-                ? "bg-[#0C3B2E] text-white shadow-xs"
+                ? isJewellery
+                  ? "bg-[#1E232E] text-[#F2E3BF] border border-[#C5A059]/45 shadow-xs"
+                  : "bg-[#0C3B2E] text-white shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
@@ -50,7 +60,7 @@ export default function InvoiceViewTabs({
 
       {/* Render Selected View */}
       {activeTab === "invoice" ? (
-        <InvoiceDocument order={order} business={business} />
+        <InvoiceComp order={order} business={business} />
       ) : (
         <ParcelShippingLabel order={order} business={business} />
       )}

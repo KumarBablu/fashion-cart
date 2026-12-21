@@ -9,6 +9,7 @@ import { useToast } from "@/components/providers/ToastProvider";
 import WhatsAppConciergeButton from "@/components/ui/WhatsAppConciergeButton";
 import { normalizeImageUrl } from "@/lib/utils/imageUrl";
 import { trackViewContent, trackAddToCart } from "@/lib/pixel";
+import JewelleryDetailsSection from "./JewelleryDetailsSection";
 
 const SizeGuideModal = dynamic(() => import("./SizeGuideModal"), { ssr: false });
 const ProductReviews = dynamic(() => import("./ProductReviews"), { ssr: true });
@@ -19,6 +20,7 @@ import type { BuyNowVariant } from "./BuyNowSizeModal";
 
 type Variant = {
   id: string;
+  sku?: string | null;
   colour: string;
   size: string;
   price: number;
@@ -85,6 +87,17 @@ export default function ProductDetailClient({
   const [cartVariantIds, setCartVariantIds] = useState<string[]>([]);
   const [isHoverZooming, setIsHoverZooming] = useState(false);
   const [zoomCoords, setZoomCoords] = useState({ x: 50, y: 50 });
+  const [showStickyBar, setShowStickyBar] = useState(false);
+
+  useEffect(() => {
+    if (!isJewelleryItem) return;
+    const onScroll = () => {
+      setShowStickyBar(window.scrollY > 420);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [isJewelleryItem]);
 
   useEffect(() => {
     const store = isJewelleryItem ? "jewellery" : "garments";
@@ -771,7 +784,8 @@ export default function ProductDetailClient({
             )}
           </div>
 
-          {/* Rich Product Specifications & Details Table */}
+          {/* Rich Product Specifications & Details Table (Garments keep compact card; Jewellery gets signature Jewellery Details section below) */}
+          {!isJewelleryItem && (
           <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs">
             <div className="p-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
@@ -903,6 +917,7 @@ export default function ProductDetailClient({
               </div>
             )}
           </div>
+          )}
 
           {/* Collapsible Accordions for Policies */}
           <div className="border border-slate-200 rounded-2xl bg-white divide-y divide-slate-100 overflow-hidden shadow-xs">
@@ -938,6 +953,28 @@ export default function ProductDetailClient({
 
         </div>
       </div>
+
+      {/* Signature Jewellery Details Section (Product Details Accordions | Price Breakup + SKU Image) */}
+      {isJewelleryItem && (
+        <JewelleryDetailsSection
+          productName={product.name}
+          brand={product.brand}
+          productType={product.productType || product.subcategory}
+          occasion={product.occasion}
+          material={product.material}
+          fabric={product.fabric}
+          description={product.description}
+          specs={specs}
+          selectedColour={colour}
+          selectedSize={size}
+          selectedSku={selected?.sku || product.productId || product.slug.toUpperCase()}
+          price={Number(selected?.price ?? product.variants[0]?.price ?? 0)}
+          compareAtPrice={selected?.compareAtPrice ? Number(selected.compareAtPrice) : null}
+          previewImageUrl={displayImages[activeImage]?.imageUrl || displayImages[0]?.imageUrl}
+          stockQuantity={selected?.stockQuantity}
+          onOpenSizeGuide={() => setSizeGuideOpen(true)}
+        />
+      )}
 
       {/* Customer Reviews Section */}
       <ProductReviews
@@ -991,6 +1028,71 @@ export default function ProductDetailClient({
           onConfirm={handleConfirmBuyNow}
           onOpenSizeGuide={() => setSizeGuideOpen(true)}
         />
+      )}
+
+      {/* Floating Bottom Sticky Quick-Action Bar (Jewellery Product Page) */}
+      {isJewelleryItem && showStickyBar && selected && (
+        <div className="fixed bottom-4 inset-x-0 z-40 px-3 sm:px-6 flex justify-center pointer-events-none animate-in fade-in slide-in-from-bottom-4 duration-200">
+          <div className="pointer-events-auto w-full max-w-2xl rounded-full bg-white/95 backdrop-blur-xl border border-[#D4D8E3] shadow-[0_14px_40px_-8px_rgba(27,30,38,0.22),0_0_0_1px_rgba(197,160,89,0.25)] px-3 sm:px-5 py-2 flex items-center justify-between gap-2 sm:gap-4">
+            {/* Live Price */}
+            <div className="shrink-0 pl-1">
+              <span className="font-mono text-sm sm:text-lg font-black text-[#1B1E26] block leading-none">
+                {formatINR(selected.price)}
+              </span>
+              {selected.compareAtPrice && Number(selected.compareAtPrice) > Number(selected.price) && (
+                <span className="hidden sm:inline font-mono text-[10px] text-[#7B8294] line-through">
+                  {formatINR(selected.compareAtPrice)}
+                </span>
+              )}
+            </div>
+
+            {/* Compact Size Selector Dropdown */}
+            <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F5F6FA] border border-[#E0E3EB] text-xs text-[#1B1E26] min-w-0">
+              <span className="text-[#8D94A5]">📏</span>
+              <span className="text-[#7B8294] text-[11px] shrink-0">Size:</span>
+              <select
+                aria-label="Select size"
+                value={size}
+                onChange={(e) => setSize(e.target.value)}
+                className="bg-transparent font-bold text-[#1B1E26] text-xs outline-none cursor-pointer pr-1"
+              >
+                {sizesForColour.map((v) => (
+                  <option key={v.id} value={v.size} disabled={v.stockQuantity === 0}>
+                    {v.size}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Weight / Finish Info Pill */}
+            <div className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FAF6EC] border border-[#E3D8BE] text-xs text-[#1B1E26] shrink-0">
+              <span className="text-[#B89348]">⚖️</span>
+              <span className="font-semibold text-[11px] truncate max-w-[120px]">
+                {specs.weight_grams || colour || "Standard"}
+              </span>
+            </div>
+
+            {/* Primary Add to Cart / Go to Bag Action */}
+            {cartVariantIds.includes(selected.id) ? (
+              <button
+                type="button"
+                onClick={() => router.push("/cart")}
+                className="shrink-0 px-5 sm:px-7 py-2.5 rounded-full bg-gradient-to-r from-[#1E232E] to-[#2F3748] text-[#F5E7C4] border border-[#C5A059]/45 text-xs font-extrabold uppercase tracking-wider shadow-md hover:brightness-110 transition-all cursor-pointer whitespace-nowrap"
+              >
+                🛍️ Go to Bag
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={selected.stockQuantity === 0 || adding}
+                onClick={() => addToCart(false)}
+                className="shrink-0 px-5 sm:px-7 py-2.5 rounded-full bg-gradient-to-r from-[#D4B46A] via-[#B89348] to-[#9E7B33] text-[#171921] border border-[#E6D4A2] text-xs font-extrabold uppercase tracking-wider shadow-md hover:brightness-105 disabled:opacity-40 transition-all cursor-pointer whitespace-nowrap"
+              >
+                {adding ? "Adding…" : "Add to Cart"}
+              </button>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );

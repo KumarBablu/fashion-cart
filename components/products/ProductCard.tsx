@@ -31,7 +31,14 @@ type CardProduct = {
 const DEFAULT_FALLBACK_IMAGE =
   "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?w=800&auto=format&fit=crop&q=80";
 
-export default function ProductCard({ product }: { product: CardProduct }) {
+export default function ProductCard({
+  product,
+  store,
+}: {
+  product: CardProduct;
+  store?: "garments" | "jewellery";
+}) {
+  const productHref = store === "jewellery" ? `/products/${product.slug}?store=jewellery` : `/products/${product.slug}`;
   const [quickViewOpen, setQuickViewOpen] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [isWishlisted, setIsWishlisted] = useState(false);
@@ -112,7 +119,7 @@ export default function ProductCard({ product }: { product: CardProduct }) {
         >
           {/* Product Image Canvas */}
           <Link
-            href={`/products/${product.slug}`}
+            href={productHref}
             prefetch={true}
             className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-fc-bg-subtle block"
           >
@@ -199,7 +206,7 @@ export default function ProductCard({ product }: { product: CardProduct }) {
                 </span>
               </div>
 
-              <Link href={`/products/${product.slug}`} prefetch={true} className="block group/title">
+              <Link href={productHref} prefetch={true} className="block group/title">
                 <h3 className="font-display text-xs sm:text-sm font-semibold text-fc-text group-hover/title:text-fc-accent transition-colors line-clamp-2 leading-snug">
                   {product.name}
                 </h3>

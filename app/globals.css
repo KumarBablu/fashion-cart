@@ -393,96 +393,114 @@ main {
 }
 
 .theme-jewellery .gold-gradient-text {
-  background: linear-gradient(135deg, #F3E5AB 0%, #C59B27 50%, #8E6C0C 100%);
+  background: linear-gradient(135deg, #E8D5A3 0%, #B89348 45%, #8A92A3 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   display: inline-block;
 }
 
 /* ==========================================================================
-   THEME: IMPERIAL FINE JEWELLERY (EMERALD & 24K POLKI GOLD)
+   THEME: FINE & ATELIER JEWELLERY (CHAMPAGNE GOLD & STERLING SILVER)
    ========================================================================== */
 
 .theme-jewellery {
-  --fc-bg: #FCFAF6;
-  --fc-bg-subtle: #F4EFE6;
+  --fc-bg: #F9F9FB;
+  --fc-bg-subtle: #F0F1F5;
   --fc-surface: #FFFFFF;
   --fc-surface-glass: rgba(255, 255, 255, 0.94);
-  --fc-border: #E8DECE;
-  --fc-border-hover: #D4AF37;
-  --fc-border-focus: #061A14;
+  --fc-border: #E0E3EB;
+  --fc-border-hover: #C5A059;
+  --fc-border-focus: #1E232E;
 
-  --fc-text: #061A14;
-  --fc-text-muted: #4B4E56;
-  --fc-text-dim: #787C87;
+  --fc-text: #1B1E26;
+  --fc-text-muted: #4E5566;
+  --fc-text-dim: #7B8294;
   
-  --fc-primary: #061A14;
-  --fc-primary-hover: #0D2C22;
-  --fc-primary-fg: #F3E5AB;
+  --fc-primary: #1E232E;
+  --fc-primary-hover: #2E3545;
+  --fc-primary-fg: #F5E8C8;
   
-  --fc-accent: #D4AF37;
-  --fc-accent-hover: #B3860F;
-  --fc-accent-fg: #061A14;
-  --fc-accent-light: #F3E5AB;
-  --fc-highlight: #F3E5AB;
+  --fc-accent: #B89348;
+  --fc-accent-hover: #9A7732;
+  --fc-accent-fg: #FFFFFF;
+  --fc-accent-light: #F6EFE0;
+  --fc-highlight: #E8D4A2;
   
-  --fc-gold: #D4AF37;
-  --fc-gold-light: #F3E5AB;
-  --fc-emerald: #061A14;
-  --fc-ruby: #7E192D;
-  --fc-rose: #7E192D;
-  --fc-sage: #557A68;
-  --fc-noir: #061A14;
+  --fc-gold: #C5A059;
+  --fc-gold-light: #F3E5C2;
+  --fc-silver: #9CA3B2;
+  --fc-silver-light: #ECEEF3;
+  --fc-emerald: #1E232E;
+  --fc-ruby: #8F2D43;
+  --fc-rose: #8F2D43;
+  --fc-sage: #5E6F73;
+  --fc-noir: #1E232E;
   
-  --fc-badge-bg: #FDF4D8;
-  --fc-badge-fg: #8C6B08;
+  --fc-badge-bg: #F7F2E6;
+  --fc-badge-fg: #7D5E20;
 
-  --fc-progress-from: #C59B27;
-  --fc-progress-via: #F3E5AB;
-  --fc-progress-to: #D4AF37;
-  --fc-backdrop: rgba(6, 26, 20, 0.62);
+  --fc-progress-from: #B89348;
+  --fc-progress-via: #D6DAE3;
+  --fc-progress-to: #8F96A6;
+  --fc-backdrop: rgba(27, 30, 38, 0.62);
+
+  --fc-shadow-sm: 0 1px 3px 0 rgba(27, 30, 38, 0.05);
+  --fc-shadow-md: 0 8px 24px -4px rgba(27, 30, 38, 0.08);
+  --fc-shadow-lg: 0 18px 44px -8px rgba(27, 30, 38, 0.14);
 }
 
-/* 24K Gold Sparkle Gradient Action Buttons */
-.gold-jewellery-btn, .theme-jewellery .gold-btn, .theme-jewellery .btn-primary {
-  background: linear-gradient(135deg, #E6CA65 0%, #D4AF37 50%, #B3860F 100%) !important;
-  color: #061A14 !important;
+/* Gold & Silver Mixed Luxury Utility Styles */
+.gold-silver-btn, .gold-jewellery-btn, .theme-jewellery .gold-btn, .theme-jewellery .btn-primary {
+  background: linear-gradient(135deg, #D9BE80 0%, #B89348 52%, #98752E 100%) !important;
+  color: #16181F !important;
   font-weight: 800 !important;
   letter-spacing: 0.03em;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  box-shadow: 0 4px 18px rgba(212, 175, 55, 0.38) !important;
+  border: 1px solid rgba(226, 230, 238, 0.7);
+  box-shadow: 0 4px 18px rgba(184, 147, 72, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
-.gold-jewellery-btn:hover, .theme-jewellery .gold-btn:hover, .theme-jewellery .btn-primary:hover {
-  background: linear-gradient(135deg, #F5E08C 0%, #DFBD4E 50%, #C49514 100%) !important;
-  box-shadow: 0 8px 28px rgba(212, 175, 55, 0.52) !important;
-  transform: translateY(-2px) scale(1.02);
-  color: #061A14 !important;
+.gold-silver-btn:hover, .gold-jewellery-btn:hover, .theme-jewellery .gold-btn:hover, .theme-jewellery .btn-primary:hover {
+  background: linear-gradient(135deg, #E8D299 0%, #CAA558 52%, #AC873A 100%) !important;
+  box-shadow: 0 8px 26px rgba(184, 147, 72, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+  transform: translateY(-1.5px) scale(1.01);
+  color: #16181F !important;
 }
 
-/* Emerald Luxury Button */
-.emerald-btn {
-  background: #061A14;
-  color: #F3E5AB !important;
-  border: 1px solid rgba(212, 175, 55, 0.3);
+/* Obsidian Platinum & Gold Rim Action Button */
+.platinum-gold-btn, .emerald-btn {
+  background: linear-gradient(135deg, #1E232E 0%, #2D3342 100%);
+  color: #F2E3BF !important;
+  border: 1px solid rgba(212, 180, 106, 0.45);
   font-weight: 700;
-  box-shadow: 0 4px 16px rgba(6, 26, 20, 0.25);
+  box-shadow: 0 4px 16px rgba(27, 30, 38, 0.22);
   transition: all 0.2s ease;
 }
 
-.emerald-btn:hover {
-  background: #0D2C22;
-  border-color: #D4AF37;
-  box-shadow: 0 8px 24px rgba(6, 26, 20, 0.35);
+.platinum-gold-btn:hover, .emerald-btn:hover {
+  background: linear-gradient(135deg, #272D3B 0%, #3A4254 100%);
+  border-color: #D9BE80;
+  box-shadow: 0 8px 24px rgba(27, 30, 38, 0.3);
   transform: translateY(-1.5px);
   color: #FFFFFF !important;
 }
 
-/* Sparkle Card Glow */
+/* Brushed Sterling Silver Accent Surface */
+.silver-surface {
+  background: linear-gradient(145deg, #FFFFFF 0%, #F4F5F8 55%, #ECEEF4 100%);
+  border: 1px solid #DCDEE7;
+}
+
+/* Mixed Gold + Silver Dual-Tone Hairline Accent */
+.gold-silver-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, #D4D7E0 20%, #C5A059 50%, #D4D7E0 80%, transparent 100%);
+}
+
+/* Sparkle Mixed Metallic Card */
 .jewellery-card {
   background: #FFFFFF;
-  border: 1px solid #E8DECE;
+  border: 1px solid #E0E3EB;
   border-radius: 1.5rem;
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   position: relative;
@@ -490,17 +508,28 @@ main {
 }
 
 .jewellery-card:hover {
-  border-color: #D4AF37;
-  box-shadow: 0 14px 32px -6px rgba(6, 26, 20, 0.12), 0 0 0 1px rgba(212, 175, 55, 0.35);
+  border-color: #C5A059;
+  box-shadow: 0 14px 32px -6px rgba(27, 30, 38, 0.10), 0 0 0 1px rgba(197, 160, 89, 0.28);
   transform: translateY(-3px);
 }
 
-/* Shimmer Gold Text */
-.gold-text-shimmer {
-  background: linear-gradient(90deg, #D4AF37 0%, #F5E08C 50%, #B8860B 100%);
+/* Gold & Silver Mixed Shimmer Text */
+.gold-text-shimmer, .gold-silver-text {
+  background: linear-gradient(90deg, #C5A059 0%, #F3E5C2 32%, #DCE0EA 62%, #B89348 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   display: inline-block;
+}
+
+/* Soft Metallic Orb Badges (Used in Price Breakup) */
+.metal-orb-gold {
+  background: radial-gradient(circle at 32% 30%, #FFF6DA 0%, #E0BE6B 40%, #9E7828 100%);
+  box-shadow: 0 2px 6px rgba(184, 147, 72, 0.35);
+}
+
+.metal-orb-silver {
+  background: radial-gradient(circle at 32% 30%, #FFFFFF 0%, #D7DCE5 45%, #8B93A4 100%);
+  box-shadow: 0 2px 6px rgba(110, 118, 134, 0.3);
 }
 
 @keyframes carouselProgress {
