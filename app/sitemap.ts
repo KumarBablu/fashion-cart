@@ -117,13 +117,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     const categoryRoutes: MetadataRoute.Sitemap = [
       ...garmentCategories.map((c) => ({
-        url: `${baseUrl}/shop?category=${c.slug}`,
+        url: `${baseUrl}/shop?category=${encodeURIComponent(c.slug)}`,
         lastModified: c.updatedAt || now,
         changeFrequency: "weekly" as const,
         priority: 0.7,
       })),
       ...jewelleryCategories.map((c) => ({
-        url: `${baseUrl}/shop?category=${c.slug}&store=jewellery`,
+        url: `${baseUrl}/shop?category=${encodeURIComponent(c.slug)}&amp;store=jewellery`,
         lastModified: c.updatedAt || now,
         changeFrequency: "weekly" as const,
         priority: 0.7,
