@@ -14,6 +14,7 @@ import JewelleryCategoryNav from "@/components/jewellery/JewelleryCategoryNav";
 import JewelleryCategoryCarousel from "@/components/jewellery/JewelleryCategoryCarousel";
 import JewelleryStylingCarousel from "@/components/jewellery/JewelleryStylingCarousel";
 import SubcategoriesGrid from "@/components/home/SubcategoriesGrid";
+import NewArrivalsMarquee from "@/components/home/NewArrivalsMarquee";
 
 export const revalidate = 120;
 
@@ -314,88 +315,32 @@ export default async function JewelleryHomePage() {
         </section>
       </ScrollReveal>
 
-      {/* 6. Latest Jewellery Arrivals Showcase */}
+      {/* 6. Latest Jewellery Arrivals Showcase — Continuous Single-Row Marquee */}
       {allProducts.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
-          <ScrollReveal direction="up" distance={20}>
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div>
-                <span className="text-[10px] uppercase tracking-[0.2em] font-extrabold text-[#9A7732] block">
-                  ✦ New Season Edit
-                </span>
-                <h2 className="font-display text-2xl sm:text-4xl font-semibold text-[#1B1E26] tracking-tight mt-1">
-                  New Jewellery Arrivals
-                </h2>
-              </div>
-              <Link
-                href="/shop?store=jewellery"
-                prefetch={true}
-                className="text-xs font-bold text-[#9A7732] hover:text-[#1B1E26] hover:underline uppercase tracking-wider flex items-center gap-1 shrink-0 transition-colors"
-              >
-                <span>Explore Complete Collection</span>
-                <span>→</span>
-              </Link>
-            </div>
-          </ScrollReveal>
-
-          <ScrollRevealGroup className="luxury-3d-stage grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6" staggerMs={60} distance={40}>
-            {allProducts.slice(0, 8).map((prod) => {
-              const cheapest = prod.variants?.[0];
-              const price = cheapest ? Number(cheapest.price) : 0;
-              const compareAt = cheapest?.compareAtPrice ? Number(cheapest.compareAtPrice) : null;
-              const imgUrl = prod.images?.[0]?.imageUrl || "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=600&auto=format&fit=crop&q=80";
-
-              return (
-                <Link
-                  key={prod.id}
-                  href={`/products/${prod.slug}?store=jewellery`}
-                  prefetch={true}
-                  className="luxury-3d-card luxury-card-hover group rounded-2xl sm:rounded-3xl overflow-hidden bg-white border border-[#E0E3EB] hover:border-[#C5A059] shadow-2xs flex flex-col cursor-pointer block w-full"
-                >
-                  <div className="relative h-40 sm:h-64 w-full bg-[#F3F4F8] overflow-hidden">
-                    <Image
-                      src={imgUrl}
-                      alt={prod.name}
-                      fill
-                      sizes="(max-width: 640px) 50vw, 25vw"
-                      className="object-cover group-hover:scale-108 transition-transform duration-700 ease-out"
-                    />
-                    <div className="absolute top-2 left-2 sm:top-3 sm:left-3 px-2 sm:px-2.5 py-0.5 rounded-full bg-[#1E232E]/88 text-[#F2E3BF] text-[8px] sm:text-[9px] font-extrabold uppercase tracking-wider sm:tracking-widest border border-[#D4B46A]/35">
-                      Atelier Finish
-                    </div>
-                  </div>
-
-                  <div className="p-2.5 sm:p-4 flex-1 flex flex-col justify-between space-y-2 sm:space-y-3">
-                    <div className="space-y-1">
-                      <span className="text-[10px] uppercase font-bold tracking-wider text-[#9A7732] block truncate">
-                        {prod.category?.name || "Fine Jewellery"}
-                      </span>
-                      <h4 className="text-xs sm:text-sm font-bold text-[#1B1E26] group-hover:text-[#9A7732] transition-colors line-clamp-2 leading-snug">
-                        {prod.name}
-                      </h4>
-                    </div>
-
-                    <div className="flex items-center justify-between pt-1 border-t border-[#E6E8EF]">
-                      <div className="flex items-baseline gap-1.5">
-                        <span className="font-mono text-sm sm:text-base font-black text-[#1B1E26]">
-                          ₹{price.toLocaleString("en-IN")}
-                        </span>
-                        {compareAt && compareAt > price && (
-                          <span className="font-mono text-xs text-[#7B8294] line-through">
-                            ₹{compareAt.toLocaleString("en-IN")}
-                          </span>
-                        )}
-                      </div>
-                      <span className="text-xs font-bold text-[#9A7732] group-hover:translate-x-0.5 transition-transform">
-                        View →
-                      </span>
-                    </div>
-                  </div>
-                </Link>
-              );
-            })}
-          </ScrollRevealGroup>
-        </section>
+        <NewArrivalsMarquee
+          store="jewellery"
+          badgeLabel="✦ New Season Edit"
+          heading="New Jewellery Arrivals"
+          subtitle="Freshly handcrafted chokers, kundan earrings, and dual-tone pieces arriving weekly."
+          viewAllHref="/shop?store=jewellery&sort=newest"
+          viewAllLabel="Explore Complete Collection"
+          items={allProducts.slice(0, 14).map((prod) => {
+            const cheapest = prod.variants?.[0];
+            return {
+              id: prod.id,
+              name: prod.name,
+              slug: prod.slug,
+              categoryName: prod.category?.name || "Fine Jewellery",
+              price: cheapest ? Number(cheapest.price) : 0,
+              compareAtPrice: cheapest?.compareAtPrice
+                ? Number(cheapest.compareAtPrice)
+                : null,
+              imageUrl:
+                prod.images?.[0]?.imageUrl ||
+                "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=600&auto=format&fit=crop&q=80",
+            };
+          })}
+        />
       )}
 
       {/* 7. Jewellery Care & Craft Seal */}

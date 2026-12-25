@@ -13,6 +13,7 @@ import WhatsAppConciergeButton from "@/components/ui/WhatsAppConciergeButton";
 import ScrollReveal, { ScrollRevealGroup } from "@/components/ui/ScrollReveal";
 import GarmentsHeroBanner from "@/components/home/GarmentsHeroBanner";
 import LayeredCategoryCarousel from "@/components/home/LayeredCategoryCarousel";
+import NewArrivalsMarquee from "@/components/home/NewArrivalsMarquee";
 
 export const revalidate = 120;
 
@@ -263,6 +264,34 @@ export default async function HomePage() {
           ))}
         </ScrollRevealGroup>
       </section>
+
+      {/* ✨ ROW 4B: New Garment Arrivals — Continuous Single-Row Marquee */}
+      {allProducts.length > 0 && (
+        <NewArrivalsMarquee
+          store="garments"
+          badgeLabel="✦ Just Landed"
+          heading="New Garment Arrivals"
+          subtitle="Freshly tailored Mulberry silks, breathable French linens, and evening silhouettes arriving weekly."
+          viewAllHref="/shop?sort=newest"
+          viewAllLabel="View All New Arrivals"
+          items={allProducts.slice(0, 14).map((prod) => {
+            const cheapest = prod.variants?.[0];
+            return {
+              id: prod.id,
+              name: prod.name,
+              slug: prod.slug,
+              categoryName: prod.category?.name || "Couture Garments",
+              price: cheapest ? Number(cheapest.price) : 0,
+              compareAtPrice: cheapest?.compareAtPrice
+                ? Number(cheapest.compareAtPrice)
+                : null,
+              imageUrl:
+                prod.images?.[0]?.imageUrl ||
+                "https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=600&auto=format&fit=crop&q=80",
+            };
+          })}
+        />
+      )}
 
       {/* 🛡️ ROW 5: Clean Assurance & Privilege Banner */}
       <ScrollReveal direction="up" distance={28}>

@@ -422,6 +422,35 @@ main {
   scroll-snap-align: start;
 }
 
+/* Single-Row Continuous Horizontal Auto-Scroll Strip */
+.luxury-marquee-strip {
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  scroll-behavior: auto;
+}
+
+.luxury-marquee-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.luxury-marquee-fade {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 18px,
+    #000 calc(100% - 18px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 18px,
+    #000 calc(100% - 18px),
+    transparent 100%
+  );
+}
+
 /* Stagger Animation Helpers */
 .stagger-1 { animation-delay: 40ms; }
 .stagger-2 { animation-delay: 80ms; }
