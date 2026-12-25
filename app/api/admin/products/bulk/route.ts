@@ -70,15 +70,28 @@ export async function POST(req: NextRequest) {
         if (!categoryId) {
           return NextResponse.json({ error: "No target category provided" }, { status: 400 });
         }
+        const targetCat = await db.category.findUnique({
+          where: { id: categoryId },
+          include: { parent: { select: { name: true } } },
+        });
+        const nextDepartment = targetCat?.parent?.name || targetCat?.name;
+        const nextSubcategory = targetCat?.name;
+        const nextCategoryPath = nextDepartment && nextSubcategory ? `${nextDepartment} > ${nextSubcategory}` : undefined;
+
         const result = await db.product.updateMany({
           where: { id: { in: productIds } },
-          data: { categoryId },
+          data: {
+            categoryId,
+            ...(nextDepartment ? { department: nextDepartment } : {}),
+            ...(nextSubcategory ? { subcategory: nextSubcategory } : {}),
+            ...(nextCategoryPath ? { categoryPath: nextCategoryPath } : {}),
+          },
         });
         await invalidateStoreCatalogCache(store);
         return NextResponse.json({
           success: true,
           count: result.count,
-          message: `Moved ${result.count} products to new category.`,
+          message: `Moved ${result.count} products to ${targetCat?.name || "selected category"}.`,
         });
       }
 

@@ -51,6 +51,7 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
         name: true,
         slug: true,
         parentId: true,
+        isActive: true,
       },
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
     }),

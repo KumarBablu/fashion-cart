@@ -23,7 +23,6 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
       },
     }),
     db.category.findMany({
-      where: { isActive: true },
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
     }),
   ]);
@@ -40,7 +39,6 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
         },
       }),
       db.category.findMany({
-        where: { isActive: true },
         orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
       }),
     ]);
@@ -76,6 +74,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
             name: c.name,
             slug: c.slug,
             parentId: c.parentId,
+            isActive: c.isActive,
           }))}
           existing={{
             id: product.id,

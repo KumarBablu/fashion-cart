@@ -10,6 +10,7 @@ type Category = {
   name: string;
   slug?: string;
   parentId?: string | null;
+  isActive?: boolean;
 };
 
 type ExistingProduct = {
@@ -67,20 +68,103 @@ export default function ProductForm({
 
   const existingSpecs = (existing?.specifications as Record<string, string>) || {};
 
+  const initialCategoryNode =
+    categories.find((c) => c.id === existing?.categoryId) ?? categories[0];
+
+  function resolveRootCategory(cat?: Category): Category | undefined {
+    if (!cat) return categories.find((c) => !c.parentId) ?? categories[0];
+    let current: Category | undefined = cat;
+    const seen = new Set<string>();
+    while (current?.parentId && !seen.has(current.id)) {
+      seen.add(current.id);
+      const parent = categories.find((c) => c.id === current?.parentId);
+      if (!parent) break;
+      current = parent;
+    }
+    return current;
+  }
+
+  const rootCategories = categories.filter((c) => !c.parentId);
+  const initialRoot = resolveRootCategory(initialCategoryNode);
+  const initialIsSub = Boolean(initialCategoryNode?.parentId);
+
   const [productId, setProductId] = useState(existing?.productId ?? "");
   const [name, setName] = useState(existing?.name ?? "");
   const [slug, setSlug] = useState(existing?.slug ?? "");
   const [slugTouched, setSlugTouched] = useState(!!existing);
   const [description, setDescription] = useState(existing?.description ?? "");
-  const [categoryId, setCategoryId] = useState(existing?.categoryId ?? categories[0]?.id ?? "");
+  const [categoryId, setCategoryId] = useState(initialCategoryNode?.id ?? categories[0]?.id ?? "");
+  const [selectedDeptId, setSelectedDeptId] = useState(initialRoot?.id ?? "");
+  const [selectedSubId, setSelectedSubId] = useState(initialIsSub ? initialCategoryNode!.id : "");
 
-  // Taxonomy Specs
+  // Taxonomy Specs synced dynamically from DB categories & subcategories
   const [department, setDepartment] = useState(
-    existing?.department ?? (isJewellery ? "Jewellery" : "Women")
+    initialRoot?.name ?? existing?.department ?? (isJewellery ? "Jewellery" : "Women")
   );
   const [subcategory, setSubcategory] = useState(
-    existing?.subcategory ?? (isJewellery ? "Kundan Chokers" : "Sarees")
+    (initialIsSub ? initialCategoryNode?.name : initialRoot?.name) ??
+      existing?.subcategory ??
+      (isJewellery ? "Kundan Chokers" : "Sarees")
   );
+
+  function getChildrenForDept(deptId: string): Category[] {
+    const directChildren = categories.filter((c) => c.parentId === deptId);
+    const grandChildren = categories.filter((c) =>
+      directChildren.some((dc) => dc.id === c.parentId)
+    );
+    return [...directChildren, ...grandChildren];
+  }
+
+  const activeSubcategories = selectedDeptId ? getChildrenForDept(selectedDeptId) : [];
+
+  function handleDepartmentSelect(newDeptId: string) {
+    const dept = categories.find((c) => c.id === newDeptId);
+    setSelectedDeptId(newDeptId);
+    const deptChildren = getChildrenForDept(newDeptId);
+    const firstActiveSub = deptChildren.find((c) => c.isActive !== false) ?? deptChildren[0];
+
+    if (firstActiveSub) {
+      setSelectedSubId(firstActiveSub.id);
+      setCategoryId(firstActiveSub.id);
+      setDepartment(dept?.name ?? "");
+      setSubcategory(firstActiveSub.name);
+    } else {
+      setSelectedSubId("");
+      setCategoryId(newDeptId);
+      setDepartment(dept?.name ?? "");
+      setSubcategory(dept?.name ?? "");
+    }
+  }
+
+  function handleSubcategorySelect(newSubId: string) {
+    const dept = categories.find((c) => c.id === selectedDeptId);
+    if (!newSubId) {
+      setSelectedSubId("");
+      setCategoryId(selectedDeptId);
+      setDepartment(dept?.name ?? department);
+      setSubcategory(dept?.name ?? "");
+      return;
+    }
+    const sub = categories.find((c) => c.id === newSubId);
+    if (sub) {
+      setSelectedSubId(sub.id);
+      setCategoryId(sub.id);
+      setDepartment(dept?.name ?? department);
+      setSubcategory(sub.name);
+    }
+  }
+
+  function handleHierarchyNodeSelect(nodeId: string) {
+    const node = categories.find((c) => c.id === nodeId);
+    if (!node) return;
+    const root = resolveRootCategory(node);
+    const isSub = Boolean(node.parentId);
+    setCategoryId(node.id);
+    setSelectedDeptId(root?.id ?? node.id);
+    setSelectedSubId(isSub ? node.id : "");
+    setDepartment(root?.name ?? node.name);
+    setSubcategory(node.name);
+  }
   const [productType, setProductType] = useState(
     existing?.productType ?? existingSpecs.product_type ?? ""
   );
@@ -403,21 +487,22 @@ export default function ProductForm({
             </div>
           </div>
 
-          {/* Category & Taxonomy Hierarchy */}
+          {/* Category & Taxonomy Hierarchy — Live Synced from Store Categories */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-neutral-300 mb-1.5">
-                Category Hierarchy Node *
+                Department / Category *
               </label>
               <select
                 required
-                value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
+                value={selectedDeptId}
+                onChange={(e) => handleDepartmentSelect(e.target.value)}
                 className="w-full text-xs font-medium px-4 py-3 rounded-xl border border-slate-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 focus:outline-none focus:border-[#C59B27]"
               >
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.parentId ? `↳ ${c.name}` : `📁 ${c.name}`}
+                {rootCategories.map((root) => (
+                  <option key={root.id} value={root.id}>
+                    {root.name}
+                    {root.isActive === false ? " (Hidden)" : ""}
                   </option>
                 ))}
               </select>
@@ -425,41 +510,58 @@ export default function ProductForm({
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-neutral-300 mb-1.5">
-                Department / Target
+                Subcategory
               </label>
               <select
-                value={department}
-                onChange={(e) => setDepartment(e.target.value)}
+                value={selectedSubId}
+                onChange={(e) => handleSubcategorySelect(e.target.value)}
                 className="w-full text-xs font-medium px-4 py-3 rounded-xl border border-slate-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 focus:outline-none focus:border-[#C59B27]"
               >
-                {isJewellery ? (
-                  <>
-                    <option value="Jewellery">Jewellery (All)</option>
-                    <option value="Women">Women</option>
-                    <option value="Bridal">Bridal</option>
-                    <option value="Men">Men</option>
-                  </>
-                ) : (
-                  <>
-                    <option value="Women">Women</option>
-                    <option value="Men">Men</option>
-                    <option value="Kids">Kids</option>
-                    <option value="Unisex">Unisex</option>
-                  </>
-                )}
+                <option value="">
+                  {activeSubcategories.length > 0
+                    ? `Direct in ${department} (No Subcategory)`
+                    : `No Subcategories in ${department}`}
+                </option>
+                {activeSubcategories.map((sub) => (
+                  <option key={sub.id} value={sub.id}>
+                    ↳ {sub.name}
+                    {sub.isActive === false ? " (Hidden)" : ""}
+                  </option>
+                ))}
               </select>
             </div>
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-neutral-300 mb-1.5">
-                Subcategory
+                Category Hierarchy Node *
               </label>
-              <input
-                placeholder={isJewellery ? "e.g. Kundan Chokers, Openable Kadas" : "e.g. Sarees, Kurtis, Linen Shirts"}
-                value={subcategory}
-                onChange={(e) => setSubcategory(e.target.value)}
+              <select
+                required
+                value={categoryId}
+                onChange={(e) => handleHierarchyNodeSelect(e.target.value)}
                 className="w-full text-xs font-medium px-4 py-3 rounded-xl border border-slate-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 focus:outline-none focus:border-[#C59B27]"
-              />
+              >
+                {rootCategories.map((root) => {
+                  const subs = getChildrenForDept(root.id);
+                  return (
+                    <optgroup
+                      key={root.id}
+                      label={`📁 ${root.name}${root.isActive === false ? " (Hidden)" : ""}`}
+                    >
+                      <option value={root.id}>
+                        📁 {root.name} (Main)
+                        {root.isActive === false ? " (Hidden)" : ""}
+                      </option>
+                      {subs.map((sub) => (
+                        <option key={sub.id} value={sub.id}>
+                          ↳ {sub.name}
+                          {sub.isActive === false ? " (Hidden)" : ""}
+                        </option>
+                      ))}
+                    </optgroup>
+                  );
+                })}
+              </select>
             </div>
           </div>
 

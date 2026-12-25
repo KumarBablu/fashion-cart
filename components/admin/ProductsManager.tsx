@@ -43,6 +43,7 @@ type CategoryOption = {
   name: string;
   slug: string;
   parentId: string | null;
+  isActive?: boolean;
 };
 
 export default function ProductsManager({
@@ -352,7 +353,7 @@ export default function ProductsManager({
                 <option value="ALL">📁 All Departments ({departments.length})</option>
                 {departments.map((cat) => (
                   <option key={cat.id} value={cat.id}>
-                    📁 {cat.name}
+                    📁 {cat.name}{cat.isActive === false ? " (Hidden)" : ""}
                   </option>
                 ))}
               </select>
@@ -371,7 +372,7 @@ export default function ProductsManager({
                 <option value="ALL">✨ All Subcategories ({subcategories.length})</option>
                 {subcategories.map((sub) => (
                   <option key={sub.id} value={sub.id}>
-                    ↳ {sub.name}
+                    ↳ {sub.name}{sub.isActive === false ? " (Hidden)" : ""}
                   </option>
                 ))}
               </select>
@@ -542,11 +543,25 @@ export default function ProductsManager({
                   className="text-xs bg-transparent text-white px-2 py-0.5 focus:outline-hidden"
                 >
                   <option value="" className="bg-slate-900 text-white">📁 Move to Category…</option>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id} className="bg-slate-900 text-white">
-                      {c.parentId ? `↳ ${c.name}` : `📁 ${c.name}`}
-                    </option>
-                  ))}
+                  {departments.map((dept) => {
+                    const children = categories.filter((c) => c.parentId === dept.id);
+                    return (
+                      <optgroup
+                        key={dept.id}
+                        label={`📁 ${dept.name}${dept.isActive === false ? " (Hidden)" : ""}`}
+                        className="bg-slate-900 text-amber-200"
+                      >
+                        <option value={dept.id} className="bg-slate-900 text-white">
+                          📁 {dept.name} (Main)
+                        </option>
+                        {children.map((sub) => (
+                          <option key={sub.id} value={sub.id} className="bg-slate-900 text-white">
+                            ↳ {sub.name}{sub.isActive === false ? " (Hidden)" : ""}
+                          </option>
+                        ))}
+                      </optgroup>
+                    );
+                  })}
                 </select>
               </div>
 

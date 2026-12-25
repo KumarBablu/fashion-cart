@@ -15,7 +15,6 @@ export default async function NewProductPage({ searchParams }: { searchParams: P
   const db = getDb(store);
 
   const categories = await db.category.findMany({
-    where: { isActive: true },
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
   });
 
@@ -46,6 +45,7 @@ export default async function NewProductPage({ searchParams }: { searchParams: P
             name: c.name,
             slug: c.slug,
             parentId: c.parentId,
+            isActive: c.isActive,
           }))}
         />
       </div>
