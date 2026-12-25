@@ -12,6 +12,7 @@ import SubcategoriesGrid from "@/components/home/SubcategoriesGrid";
 import WhatsAppConciergeButton from "@/components/ui/WhatsAppConciergeButton";
 import ScrollReveal, { ScrollRevealGroup } from "@/components/ui/ScrollReveal";
 import GarmentsHeroBanner from "@/components/home/GarmentsHeroBanner";
+import LayeredCategoryCarousel from "@/components/home/LayeredCategoryCarousel";
 
 export const revalidate = 120;
 
@@ -174,65 +175,24 @@ export default async function HomePage() {
       {/* 👑 ROW 1: Cinematic Full-Bleed Interactive Hero Showcase Banner Suite */}
       <GarmentsHeroBanner products={allProducts} adminBanners={banners} />
 
-      {/* 👑 ROW 2: Categories Row ("Top Categories" - Styled like Shop by Occasion) */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
-        <ScrollReveal direction="up" distance={20}>
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-[#E5DFD5] pb-4">
-            <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-[#A45D3D]">
-                ✦ Curated Departments
-              </span>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#161B26]">
-                Top Categories
-              </h2>
-            </div>
-            <Link
-              href="/categories"
-              prefetch={true}
-              className="text-xs font-bold uppercase tracking-wider text-[#161B26] hover:text-[#A45D3D] transition-colors cursor-pointer"
-            >
-              View All Categories →
-            </Link>
-          </div>
-        </ScrollReveal>
-
-        <ScrollRevealGroup className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" staggerMs={80} distance={44}>
-          {departments.map((dept) => {
-            const catImage = dept.imageUrl || dept.bannerImage;
-            return (
-              <Link
-                key={dept.id}
-                href={`/shop?category=${dept.slug}`}
-                prefetch={true}
-                className="group relative rounded-3xl overflow-hidden border border-[#E5DFD5] hover:border-[#A45D3D] aspect-[4/5] flex flex-col justify-end p-6 bg-[#111D32] shadow-md transition-all duration-500 hover:shadow-2xl hover:-translate-y-2.5 luxury-card-hover cursor-pointer block w-full"
-              >
-                <Image
-                  src={catImage}
-                  alt={dept.name}
-                  fill
-                  sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-                  className="object-cover transition-transform duration-700 ease-out group-hover:scale-108"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#111D32]/95 via-[#111D32]/40 to-transparent" />
-
-                <div className="relative z-10 space-y-1">
-                  <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white text-[#111D32] backdrop-blur-md shadow-xs">
-                    {dept.icon} {dept.badge}
-                  </span>
-                  <h3 className="font-display text-xl font-bold text-white leading-tight group-hover:text-[#F5E4D8] transition-colors">
-                    {dept.name}
-                  </h3>
-                  <p className="text-xs text-white/80 line-clamp-1">{dept.tagline}</p>
-                  <div className="pt-2 flex items-center gap-1 text-xs font-bold text-[#E6C4AD] group-hover:translate-x-1 transition-transform">
-                    <span>Explore Department</span>
-                    <span>→</span>
-                  </div>
-                </div>
-              </Link>
-            );
-          })}
-        </ScrollRevealGroup>
-      </section>
+      {/* 👑 ROW 2: Top Garment Categories — Layered 3D Portrait Carousel */}
+      <LayeredCategoryCarousel
+        store="garments"
+        badgeLabel="Curated Departments"
+        heading="Explore Garment Categories"
+        subtitle="From pure Mulberry silks and Zardozi anarkalis to tailored French linens and contemporary eveningwear."
+        headingId="explore-garment-categories-heading"
+        categories={departments.map((dept) => ({
+          id: dept.id,
+          name: dept.name,
+          slug: dept.slug,
+          imageUrl: dept.imageUrl || dept.bannerImage,
+          tagline: dept.tagline,
+          badge: dept.badge,
+          children: dept.subcategories,
+        }))}
+        products={allProducts}
+      />
 
       {/* 👗 ROW 3: Sub Categories Rows ("Explore Subcategories" - Styled like Shop by Occasion) */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
