@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import ScrollReveal from "@/components/ui/ScrollReveal";
@@ -22,22 +22,27 @@ const SUB_EDITORIAL_PRESETS: Record<string, { image: string; tag: string; subtit
     tag: "Mulberry Silk",
     subtitle: "Zari & Pure Banarasi Weaves",
   },
+  "mulberry-silk-sarees": {
+    image: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=800&auto=format&fit=crop&q=80",
+    tag: "Mulberry Silk",
+    subtitle: "Zari & Pure Banarasi Weaves",
+  },
   "women-kurti": {
-    image: "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?w=800&auto=format&fit=crop&q=80",
+    image: "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?w=800&auto=format&fit=crop&q=80",
     tag: "Artisanal Kurti",
     subtitle: "Hand-block & Embroidered",
   },
   "women-kurtis": {
-    image: "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?w=800&auto=format&fit=crop&q=80",
+    image: "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?w=800&auto=format&fit=crop&q=80",
     tag: "Artisanal Kurti",
     subtitle: "Hand-block & Embroidered",
   },
-  "women-embroidered-silk-kurtis": {
+  "embroidered-silk-kurtis": {
     image: "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?w=800&auto=format&fit=crop&q=80",
     tag: "Zardozi Craft",
     subtitle: "Intricate Silk Embroidery",
   },
-  "women-velvet-silk-kurti-sets": {
+  "velvet-silk-kurti-sets": {
     image: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=800&auto=format&fit=crop&q=80",
     tag: "Micro-Velvet",
     subtitle: "Royal Festive Co-ords",
@@ -47,91 +52,55 @@ const SUB_EDITORIAL_PRESETS: Record<string, { image: string; tag: string; subtit
     tag: "Gala Edit",
     subtitle: "Anarkalis & Flowing Gowns",
   },
-  "women-anarkali-gala-gowns": {
+  "anarkali-gala-gowns": {
     image: "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?w=800&auto=format&fit=crop&q=80",
     tag: "Royal Anarkali",
     subtitle: "Flared Floor-Length Cuts",
   },
-  "women-kurta-sets": {
+  "kurta-sets": {
     image: "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?w=800&auto=format&fit=crop&q=80",
     tag: "Complete Set",
     subtitle: "Dupatta & Trousers Included",
   },
-  "women-kurtas-tunics": {
-    image: "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?w=800&auto=format&fit=crop&q=80",
+  "kurtas-tunics": {
+    image: "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=800&auto=format&fit=crop&q=80",
     tag: "Everyday Luxury",
     subtitle: "Breathable Silks & Tunics",
   },
-
-  // Men
-  "men-shirts": {
-    image: "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?w=800&auto=format&fit=crop&q=80",
-    tag: "French Linen",
-    subtitle: "100% Certified Pure Linen",
-  },
-  "men-pure-french-linen-shirts": {
+  "pure-french-linen-shirts": {
     image: "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?w=800&auto=format&fit=crop&q=80",
     tag: "French Linen",
     subtitle: "Master Tailored Breathable Linen",
   },
-  "men-mandarin": {
+  "mandarin-collar-shirts": {
     image: "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?w=800&auto=format&fit=crop&q=80",
     tag: "Bandhgala Cut",
     subtitle: "Mandarin Collar Sartorial Edits",
   },
-  "men-mandarin-collar-shirts": {
-    image: "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?w=800&auto=format&fit=crop&q=80",
-    tag: "Bandhgala Cut",
-    subtitle: "Mandarin Collar Sartorial Edits",
-  },
-  "men-t-shirts": {
+  "t-shirts": {
     image: "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=800&auto=format&fit=crop&q=80",
     tag: "Supima Cotton",
     subtitle: "Luxury Heavyweight Polos & Tees",
   },
-  "men-jeans": {
+  "stretch-denim-chinos": {
     image: "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?w=800&auto=format&fit=crop&q=80",
     tag: "Tailored Denim",
     subtitle: "Italian Chinos & Stretch Denim",
   },
-  "men-stretch-denim-chinos": {
-    image: "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?w=800&auto=format&fit=crop&q=80",
-    tag: "Tailored Denim",
-    subtitle: "Italian Chinos & Stretch Denim",
-  },
-
-  // Western
-  "western-cocktail": {
+  "cocktail-midi-dresses": {
     image: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=800&auto=format&fit=crop&q=80",
     tag: "Liquid Satin",
     subtitle: "Evening Silhouettes & Cocktail Gowns",
   },
-  "western-cocktail-midi-dresses": {
-    image: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=800&auto=format&fit=crop&q=80",
-    tag: "Liquid Satin",
-    subtitle: "Evening Silhouettes & Cocktail Gowns",
-  },
-  "western-tops": {
+  "party-wear-silk-tops": {
     image: "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?w=800&auto=format&fit=crop&q=80",
     tag: "Contemporary",
     subtitle: "Party Wear Blouses & Silk Tops",
   },
-  "western-party-wear-silk-tops": {
-    image: "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?w=800&auto=format&fit=crop&q=80",
-    tag: "Contemporary",
-    subtitle: "Party Wear Blouses & Silk Tops",
-  },
-
-  // Kids
-  "kids-wear": {
+  "kids": {
     image: "https://images.unsplash.com/photo-1622290291468-a28f7a7dc6a8?w=800&auto=format&fit=crop&q=80",
     tag: "Junior Festive",
-    subtitle: "Brocades & Fairy Tulle Sets",
-  },
-  "kids-cotton": {
-    image: "https://images.unsplash.com/photo-1503919545889-aef636e10ad4?w=800&auto=format&fit=crop&q=80",
-    tag: "Organic Cotton",
-    subtitle: "Gentle Pure Comfort Apparel",
+    subtitle: "Brocades & Gentle Comfort Sets",
   },
 
   // Jewellery
@@ -141,7 +110,7 @@ const SUB_EDITORIAL_PRESETS: Record<string, { image: string; tag: string; subtit
     subtitle: "Bridal Pearl Choker Sets",
   },
   "temple-haar": {
-    image: "https://images.unsplash.com/photo-1630019852942-f89202989a59?w=800&auto=format&fit=crop&q=80",
+    image: "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?w=800&auto=format&fit=crop&q=80",
     tag: "Temple Craft",
     subtitle: "Antique Matte Gold Long Haar",
   },
@@ -156,7 +125,7 @@ const SUB_EDITORIAL_PRESETS: Record<string, { image: string; tag: string; subtit
     subtitle: "Crescent Festive Earrings",
   },
   "stud-earrings": {
-    image: "https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=800&auto=format&fit=crop&q=80",
+    image: "https://images.unsplash.com/photo-1617038220319-276d3cfab638?w=800&auto=format&fit=crop&q=80",
     tag: "Daily Sparkle",
     subtitle: "American Diamond & Pearl Studs",
   },
@@ -165,15 +134,20 @@ const SUB_EDITORIAL_PRESETS: Record<string, { image: string; tag: string; subtit
     tag: "Handcrafted",
     subtitle: "Pachi Kundan & Screw Kadas",
   },
-  "adjustable-cocktail-rings": {
+  "cocktail-rings": {
     image: "https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=800&auto=format&fit=crop&q=80",
     tag: "CZ Solitaire",
     subtitle: "Adjustable Soirée Rings",
   },
   "maang-tikka": {
-    image: "https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?w=800&auto=format&fit=crop&q=80",
+    image: "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?w=800&auto=format&fit=crop&q=80",
     tag: "Bridal Halo",
     subtitle: "Maang Tikka & Matha Patti",
+  },
+  "royal-kalgi": {
+    image: "https://images.unsplash.com/photo-1617038220319-276d3cfab638?w=800&auto=format&fit=crop&q=80",
+    tag: "Groom Royal",
+    subtitle: "Safa Kalgi & Sherwani Brooches",
   },
   "royal-brooches": {
     image: "https://images.unsplash.com/photo-1617038220319-276d3cfab638?w=800&auto=format&fit=crop&q=80",
@@ -182,24 +156,45 @@ const SUB_EDITORIAL_PRESETS: Record<string, { image: string; tag: string; subtit
   },
 };
 
-function getSubcategoryMeta(slug: string, customUrl?: string | null, parentName?: string, isJewellery = false) {
+const GARMENTS_FALLBACKS = [
+  "https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=800&auto=format&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?w=800&auto=format&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=800&auto=format&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?w=800&auto=format&fit=crop&q=80",
+];
+
+const JEWELLERY_FALLBACKS = [
+  "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=800&auto=format&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1630019852942-f89202989a59?w=800&auto=format&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1602173574767-37ac01994b2a?w=800&auto=format&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=800&auto=format&fit=crop&q=80",
+];
+
+function getSubcategoryMeta(
+  slug: string,
+  idx: number,
+  customUrl?: string | null,
+  parentName?: string,
+  isJewellery = false
+) {
   const normalizedCustom = normalizeImageUrl(customUrl);
   const lower = slug.toLowerCase();
+  const fallbackPool = isJewellery ? JEWELLERY_FALLBACKS : GARMENTS_FALLBACKS;
+  const fallback = fallbackPool[idx % fallbackPool.length];
+
   for (const [key, meta] of Object.entries(SUB_EDITORIAL_PRESETS)) {
     if (lower.includes(key) || key.includes(lower)) {
       return {
         image: normalizedCustom || meta.image,
+        fallback,
         tag: meta.tag,
         subtitle: meta.subtitle,
       };
     }
   }
   return {
-    image:
-      normalizedCustom ||
-      (isJewellery
-        ? "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=800&auto=format&fit=crop&q=80"
-        : "https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=800&auto=format&fit=crop&q=80"),
+    image: normalizedCustom || fallback,
+    fallback,
     tag: parentName || (isJewellery ? "Imperial Jewels" : "Haute Couture"),
     subtitle: isJewellery ? "24K Plated Signature Edit" : "Curated Luxury Edition",
   };
@@ -207,118 +202,144 @@ function getSubcategoryMeta(slug: string, customUrl?: string | null, parentName?
 
 export default function SubcategoriesGrid({
   subcategories,
-  departments,
   store = "garments",
 }: {
   subcategories: SubcategoryCardItem[];
-  departments: { id: string; name: string; slug: string; icon: string }[];
+  departments?: { id: string; name: string; slug: string; icon: string }[];
   store?: "garments" | "jewellery";
 }) {
-  const [selectedDeptSlug, setSelectedDeptSlug] = useState<string>("ALL");
+  const headingId = useId();
+  const trackId = useId();
+  const scrollerRef = useRef<HTMLDivElement>(null);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
   const isJewellery = store === "jewellery";
 
-  const fallbackImg = isJewellery
-    ? "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=800&auto=format&fit=crop&q=80"
-    : "https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=800&auto=format&fit=crop&q=80";
+  const syncScrollState = () => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 8);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 8);
+  };
 
-  const filteredSubcategories =
-    selectedDeptSlug === "ALL"
-      ? subcategories
-      : subcategories.filter((s) => s.parentSlug === selectedDeptSlug);
+  useEffect(() => {
+    syncScrollState();
+    const raf = window.requestAnimationFrame(syncScrollState);
+    const el = scrollerRef.current;
+    let ro: ResizeObserver | null = null;
+    if (el && typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(syncScrollState);
+      ro.observe(el);
+    }
+    window.addEventListener("resize", syncScrollState);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      ro?.disconnect();
+      window.removeEventListener("resize", syncScrollState);
+    };
+  }, [subcategories.length]);
 
   if (subcategories.length === 0) return null;
 
+  const scrollRow = (direction: -1 | 1) => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const distance = Math.max(240, Math.round(el.clientWidth * 0.72));
+    el.scrollBy({ left: direction * distance, behavior: "smooth" });
+  };
+
   return (
-    <div className="space-y-5 sm:space-y-6">
-      {/* Subcategories Section Header */}
+    <div className="space-y-6 sm:space-y-8">
+      {/* Centralized Luxury Header (Matches Storefront Carousels & Occasions) */}
       <ScrollReveal direction="up" distance={20}>
-        <div
-          className={`flex flex-col lg:flex-row lg:items-end justify-between gap-3 sm:gap-4 border-b pb-3.5 sm:pb-4 ${
-            isJewellery ? "border-[#DDE0EA]" : "border-[#E5DFD5]"
-          }`}
-        >
-          <div className="shrink-0">
+        <div className="text-center max-w-2xl mx-auto space-y-2">
+          <span
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.22em] border ${
+              isJewellery
+                ? "bg-gradient-to-r from-[#F6EFE0] to-[#ECEEF4] text-[#7D5E20] border-[#DDD5C1]"
+                : "bg-gradient-to-r from-[#F8EFE8] to-[#F3ECE4] text-[#7C3F23] border-[#DFCBBF]"
+            }`}
+          >
             <span
-              className={`text-[10px] sm:text-xs font-bold uppercase tracking-wider ${
-                isJewellery ? "text-[#9A7732]" : "text-[#A45D3D]"
+              className={`w-1.5 h-1.5 rounded-full ${
+                isJewellery ? "bg-[#B89348]" : "bg-[#A45D3D]"
               }`}
-            >
-              ✦ {isJewellery ? "Fine Silhouette Edits" : "Signature Styles"}
-            </span>
-            <h2
-              className={`font-display text-xl sm:text-3xl font-bold ${
-                isJewellery ? "text-[#1B1E26]" : "text-[#161B26]"
-              }`}
-            >
-              Explore Subcategories
-            </h2>
-          </div>
+            />
+            {isJewellery ? "Fine Silhouette Edits" : "Signature Styles"}
+          </span>
 
-          {/* Compact Scrollable Filter Pills */}
-          <div className="flex items-center lg:flex-wrap lg:justify-end gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-1 max-w-full">
-            <button
-              type="button"
-              onClick={() => setSelectedDeptSlug("ALL")}
-              className={`px-3 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-bold transition-all duration-200 cursor-pointer whitespace-nowrap shadow-2xs shrink-0 ${
-                selectedDeptSlug === "ALL"
-                  ? isJewellery
-                    ? "bg-[#1B1E26] text-[#F2E3BF] border border-[#1B1E26]"
-                    : "bg-[#111D32] text-white border border-[#111D32]"
-                  : isJewellery
-                  ? "bg-white text-[#1B1E26] border border-[#DDE0EA] hover:border-[#B89348]"
-                  : "bg-white text-[#161B26] border border-[#E5DFD5] hover:bg-[#FCFBF8] hover:border-[#A45D3D]"
-              }`}
-            >
-              {isJewellery ? "All Treasures" : "All Silhouettes"}
-            </button>
+          <h2
+            id={headingId}
+            className={`font-display text-2xl sm:text-4xl font-semibold tracking-tight ${
+              isJewellery ? "text-[#1B1E26]" : "text-[#161B26]"
+            }`}
+          >
+            Explore Subcategories
+          </h2>
 
-            {departments.map((dept) => {
-              const isActive = selectedDeptSlug === dept.slug;
-              return (
-                <button
-                  type="button"
-                  key={dept.id}
-                  onClick={() => setSelectedDeptSlug(dept.slug)}
-                  className={`px-3 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-bold transition-all duration-200 cursor-pointer whitespace-nowrap shadow-2xs shrink-0 flex items-center gap-1.5 ${
-                    isActive
-                      ? isJewellery
-                        ? "bg-[#1B1E26] text-[#F2E3BF] border border-[#1B1E26]"
-                        : "bg-[#111D32] text-white border border-[#111D32]"
-                      : isJewellery
-                      ? "bg-white text-[#1B1E26] border border-[#DDE0EA] hover:border-[#B89348]"
-                      : "bg-white text-[#161B26] border border-[#E5DFD5] hover:bg-[#FCFBF8] hover:border-[#A45D3D]"
-                  }`}
-                >
-                  <span>{dept.icon}</span>
-                  <span>{dept.name}</span>
-                </button>
-              );
-            })}
-          </div>
+          <p
+            className={`text-xs sm:text-sm ${
+              isJewellery ? "text-[#7B8294]" : "text-[#5F6674]"
+            }`}
+          >
+            {isJewellery
+              ? "Discover handcrafted chokers, heritage temple haars, openable kadas, and heirloom bridal silhouettes."
+              : "Browse pure Mulberry silk sarees, Zardozi kurtis, French linen shirts, and evening silhouettes."}
+          </p>
         </div>
       </ScrollReveal>
 
-      {/* Mobile: Compact 3D Horizontal Snap Small-Cards Strip | Desktop: 5/6-Col 3D Cards */}
-      <div className="luxury-3d-stage">
+      {/* Single-Row 3D Luxury Cards Strip with Left / Right Controls */}
+      <div className="luxury-3d-stage relative">
+        {/* Left Scroll Button */}
+        {canScrollLeft && (
+          <button
+            type="button"
+            onClick={() => scrollRow(-1)}
+            aria-label="Show previous subcategories"
+            aria-controls={trackId}
+            className={`hidden sm:flex absolute left-1 lg:-left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/95 border shadow-lg items-center justify-center text-[#1B1E26] transition-all cursor-pointer active:scale-90 ${
+              isJewellery
+                ? "border-[#D8DCE6] hover:border-[#B89348] hover:text-[#9A7732]"
+                : "border-[#E5DFD5] hover:border-[#A45D3D] hover:text-[#A45D3D]"
+            }`}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+              <path d="m15 18-6-6 6-6" />
+            </svg>
+          </button>
+        )}
+
+        {/* Single Horizontal Scrollable Track Showing ALL Subcategories */}
         <div
+          id={trackId}
+          ref={scrollerRef}
+          onScroll={syncScrollState}
           role="region"
-          aria-label="Subcategories"
-          tabIndex={0}
-          className="luxury-snap-strip flex flex-nowrap overflow-x-auto gap-3 -mx-4 px-4 pb-3 md:mx-0 md:px-0 md:pb-0 md:overflow-visible md:grid md:grid-cols-3 lg:grid-cols-5 md:gap-4"
+          aria-labelledby={headingId}
+          className="luxury-snap-strip flex flex-nowrap overflow-x-auto no-scrollbar scroll-smooth gap-3 sm:gap-5 -mx-4 px-4 py-3 sm:mx-0 sm:px-2"
         >
-          {filteredSubcategories.map((sub) => {
-            const meta = getSubcategoryMeta(sub.slug, sub.imageUrl, sub.parentName, isJewellery);
+          {subcategories.map((sub, idx) => {
+            const meta = getSubcategoryMeta(
+              sub.slug,
+              idx,
+              sub.imageUrl,
+              sub.parentName,
+              isJewellery
+            );
             const subHref = isJewellery
               ? `/shop?store=jewellery&category=${sub.slug}`
               : `/shop?category=${sub.slug}`;
-            const imgSrc = failedImages[sub.id] ? fallbackImg : meta.image;
+            const imgSrc = failedImages[sub.id] ? meta.fallback : meta.image;
+
             return (
               <Link
                 key={sub.id}
                 href={subHref}
                 prefetch={true}
-                className={`luxury-3d-card luxury-card-hover group relative shrink-0 w-[43vw] max-w-[168px] md:w-auto md:max-w-none aspect-[3/4] rounded-2xl sm:rounded-3xl overflow-hidden border shadow-sm flex flex-col justify-end p-3 sm:p-4 cursor-pointer ${
+                className={`luxury-3d-card luxury-card-hover group relative shrink-0 w-[166px] sm:w-[216px] lg:w-[232px] aspect-[3/4] rounded-2xl sm:rounded-3xl overflow-hidden border shadow-md flex flex-col justify-end p-3 sm:p-4 cursor-pointer ${
                   isJewellery
                     ? "bg-[#181B24] border-[#DDE0EA] hover:border-[#C5A059]"
                     : "bg-[#111D32] border-[#E5DFD5] hover:border-[#A45D3D]"
@@ -328,7 +349,7 @@ export default function SubcategoriesGrid({
                   src={imgSrc}
                   alt={sub.name}
                   fill
-                  sizes="(max-width: 768px) 44vw, (max-width: 1280px) 20vw, 17vw"
+                  sizes="(max-width: 640px) 166px, (max-width: 1024px) 216px, 232px"
                   onError={() =>
                     setFailedImages((prev) =>
                       prev[sub.id] ? prev : { ...prev, [sub.id]: true }
@@ -355,7 +376,7 @@ export default function SubcategoriesGrid({
                     {meta.tag}
                   </span>
                   <h3
-                    className={`font-display text-xs sm:text-sm font-bold leading-snug line-clamp-2 transition-colors ${
+                    className={`font-display text-xs sm:text-base font-bold leading-snug line-clamp-2 transition-colors ${
                       isJewellery
                         ? "text-white group-hover:text-[#F2E3BF]"
                         : "text-white group-hover:text-[#F5E4D8]"
@@ -363,7 +384,7 @@ export default function SubcategoriesGrid({
                   >
                     {sub.name}
                   </h3>
-                  <p className="text-[10px] text-white/75 line-clamp-1 hidden sm:block">
+                  <p className="text-[10px] sm:text-[11px] text-white/80 line-clamp-1 hidden sm:block">
                     {meta.subtitle}
                   </p>
                   <div
@@ -379,6 +400,50 @@ export default function SubcategoriesGrid({
             );
           })}
         </div>
+
+        {/* Right Scroll Button */}
+        {canScrollRight && (
+          <button
+            type="button"
+            onClick={() => scrollRow(1)}
+            aria-label="Show more subcategories"
+            aria-controls={trackId}
+            className={`hidden sm:flex absolute right-1 lg:-right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/95 border shadow-lg items-center justify-center text-[#1B1E26] transition-all cursor-pointer active:scale-90 ${
+              isJewellery
+                ? "border-[#D8DCE6] hover:border-[#B89348] hover:text-[#9A7732]"
+                : "border-[#E5DFD5] hover:border-[#A45D3D] hover:text-[#A45D3D]"
+            }`}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+              <path d="m9 18 6-6-6-6" />
+            </svg>
+          </button>
+        )}
+      </div>
+
+      {/* Subtle Mobile Swipe / Arrow Controls Hint Bar */}
+      <div className="flex items-center justify-center gap-3 sm:hidden pt-0.5">
+        <button
+          type="button"
+          onClick={() => scrollRow(-1)}
+          disabled={!canScrollLeft}
+          aria-label="Scroll subcategories left"
+          className="w-8 h-8 rounded-full border border-black/15 bg-white flex items-center justify-center text-xs font-bold text-[#1B1E26] disabled:opacity-35 active:scale-90 transition-all cursor-pointer"
+        >
+          ‹
+        </button>
+        <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#6E778A]">
+          Swipe All {subcategories.length} Styles
+        </span>
+        <button
+          type="button"
+          onClick={() => scrollRow(1)}
+          disabled={!canScrollRight}
+          aria-label="Scroll subcategories right"
+          className="w-8 h-8 rounded-full border border-black/15 bg-white flex items-center justify-center text-xs font-bold text-[#1B1E26] disabled:opacity-35 active:scale-90 transition-all cursor-pointer"
+        >
+          ›
+        </button>
       </div>
     </div>
   );
