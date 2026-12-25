@@ -159,27 +159,6 @@ export async function getCachedStoresControl(): Promise<AllStoresControl> {
 function activeCategoryHierarchyFilter() {
   return {
     isActive: true,
-    OR: [
-      { products: { some: { status: "ACTIVE" as const } } },
-      {
-        children: {
-          some: {
-            isActive: true,
-            OR: [
-              { products: { some: { status: "ACTIVE" as const } } },
-              {
-                children: {
-                  some: {
-                    isActive: true,
-                    products: { some: { status: "ACTIVE" as const } },
-                  },
-                },
-              },
-            ],
-          },
-        },
-      },
-    ],
   };
 }
 
@@ -202,7 +181,6 @@ async function queryActiveCategoryTree(store: "garments" | "jewellery") {
           children: {
             where: {
               isActive: true,
-              products: { some: { status: "ACTIVE" } },
             },
             select: { id: true, name: true, slug: true, imageUrl: true },
             orderBy: [{ sortOrder: "asc" }, { name: "asc" }],

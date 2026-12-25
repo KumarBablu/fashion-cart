@@ -70,7 +70,7 @@ const VARIANT_THEMES: Record<"jewellery" | "garments", VariantTheme> = {
     fallbackCovers: [
       "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=800&auto=format&fit=crop&q=85",
       "https://images.unsplash.com/photo-1630019852942-f89202989a59?w=800&auto=format&fit=crop&q=85",
-      "https://images.unsplash.com/photo-1611591475836-4188c035626a?w=800&auto=format&fit=crop&q=85",
+      "https://images.unsplash.com/photo-1602173574767-37ac01994b2a?w=800&auto=format&fit=crop&q=85",
       "https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=800&auto=format&fit=crop&q=85",
       "https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?w=800&auto=format&fit=crop&q=85",
     ],
@@ -130,8 +130,19 @@ export default function LayeredCategoryCarousel({
   const [activeIndex, setActiveIndex] = useState(initialIndex);
   const [isPaused, setIsPaused] = useState(false);
   const [liveStatus, setLiveStatus] = useState("");
+  const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
   const hasInteractedRef = useRef(false);
   const touchStartXRef = useRef<number | null>(null);
+
+  function safeImageSrc(src: string | undefined | null, fallback: string): string {
+    const normalized = normalizeImageUrl(src);
+    if (!normalized || failedUrls[normalized]) return fallback;
+    return normalized;
+  }
+
+  function markImageFailed(src: string) {
+    setFailedUrls((prev) => (prev[src] ? prev : { ...prev, [src]: true }));
+  }
 
   useEffect(() => {
     if (count <= 1 || isPaused) return;
@@ -173,7 +184,7 @@ export default function LayeredCategoryCarousel({
     return diff;
   }
 
-  function getProductsForCategory(cat: CategorySlideItem, slideIdx: number): CategoryProductPreview[] {
+  function getProductsForCategory(cat: CategorySlideItem): CategoryProductPreview[] {
     if (!products.length) return [];
     const childIds = new Set((cat.children || []).map((c) => c.id));
     const childSlugs = new Set((cat.children || []).map((c) => c.slug));
@@ -185,16 +196,7 @@ export default function LayeredCategoryCarousel({
         (p.category?.slug && childSlugs.has(p.category.slug))
     );
 
-    if (directMatches.length >= 2) return directMatches.slice(0, 2);
-
-    const pool = [...directMatches];
-    for (let i = 0; i < products.length && pool.length < 2; i++) {
-      const candidate = products[(slideIdx * 2 + i) % products.length];
-      if (!pool.some((p) => p.id === candidate.id)) {
-        pool.push(candidate);
-      }
-    }
-    return pool;
+    return directMatches.slice(0, 2);
   }
 
   function getOffsetTransform(offset: number) {
@@ -307,12 +309,10 @@ export default function LayeredCategoryCarousel({
               const { translateX, scale, opacity, zIndex } = getOffsetTransform(offset);
               const toneGradient = theme.toneGradients[idx % theme.toneGradients.length];
               const fallbackCover = theme.fallbackCovers[idx % theme.fallbackCovers.length];
-              const coverSrc = normalizeImageUrl(cat.imageUrl) || fallbackCover;
-              const slideProducts = getProductsForCategory(cat, idx);
-              const previewImgSrc =
-                normalizeImageUrl(cat.imageUrl) ||
-                normalizeImageUrl(slideProducts[0]?.images?.[0]?.imageUrl) ||
-                fallbackCover;
+              const slideProducts = getProductsForCategory(cat);
+              const firstProdImg = slideProducts[0]?.images?.[0]?.imageUrl;
+              const coverSrc = safeImageSrc(cat.imageUrl || firstProdImg, fallbackCover);
+              const previewImgSrc = safeImageSrc(cat.imageUrl || firstProdImg, fallbackCover);
 
               const kickerText =
                 cat.tagline ||
@@ -352,6 +352,7 @@ export default function LayeredCategoryCarousel({
                     alt={cat.name}
                     fill
                     sizes="320px"
+                    onError={() => markImageFailed(coverSrc)}
                     className="object-cover"
                   />
                   {/* Metallic Atmospheric Gradient Overlay */}
@@ -390,6 +391,7 @@ export default function LayeredCategoryCarousel({
                             alt={cat.name}
                             fill
                             sizes="180px"
+                            onError={() => markImageFailed(previewImgSrc)}
                             className="object-cover group-hover:scale-105 transition-transform duration-500 motion-reduce:transition-none"
                           />
                         </div>
@@ -411,10 +413,9 @@ export default function LayeredCategoryCarousel({
                     {/* Bottom Mini Shoppable Product Cards + Story Progress Segments */}
                     <div className="space-y-1.5">
                       {isActive && slideProducts.length > 0 && (
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className={`grid gap-2 ${slideProducts.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
                           {slideProducts.map((prod) => {
-                            const thumb =
-                              normalizeImageUrl(prod.images?.[0]?.imageUrl) || fallbackCover;
+                            const thumb = safeImageSrc(prod.images?.[0]?.imageUrl, fallbackCover);
                             const price = prod.variants?.[0]?.price
                               ? formatINR(Number(prod.variants[0].price))
                               : null;
@@ -430,6 +431,7 @@ export default function LayeredCategoryCarousel({
                                     alt={prod.name}
                                     fill
                                     sizes="36px"
+                                    onError={() => markImageFailed(thumb)}
                                     className="object-cover"
                                   />
                                 </span>
@@ -447,6 +449,16 @@ export default function LayeredCategoryCarousel({
                             );
                           })}
                         </div>
+                      )}
+                      {isActive && slideProducts.length === 0 && (
+                        <Link
+                          href={`${categoryQueryPrefix}${cat.slug}`}
+                          prefetch={true}
+                          className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-black/45 backdrop-blur-md border border-white/20 ${theme.productHoverBorder} text-[10px] font-bold uppercase tracking-wider text-white transition-all`}
+                        >
+                          <span>Explore {cat.name}</span>
+                          <span>→</span>
+                        </Link>
                       )}
 
                       {/* Bottom Progress Bar Segments */}

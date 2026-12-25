@@ -86,7 +86,7 @@ const CURATED_VISUAL_TILES = [
   {
     label: "Openable Kadas",
     href: "/shop?store=jewellery&category=bangles-kadas",
-    img: "https://images.unsplash.com/photo-1611591475836-4188c035626a?w=400&auto=format&fit=crop&q=80",
+    img: "https://images.unsplash.com/photo-1602173574767-37ac01994b2a?w=400&auto=format&fit=crop&q=80",
   },
   {
     label: "Cocktail Rings",

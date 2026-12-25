@@ -76,7 +76,7 @@ export default async function JewelleryHomePage() {
             id: "cat-bangles",
             name: "Bangles & Kadas",
             slug: "bangles-kadas",
-            imageUrl: "https://images.unsplash.com/photo-1611591475836-4188c035626a?w=600&auto=format&fit=crop&q=80",
+            imageUrl: "https://images.unsplash.com/photo-1602173574767-37ac01994b2a?w=600&auto=format&fit=crop&q=80",
             children: [
               { id: "sub-kadas", name: "Openable Kadas", slug: "openable-kadas" },
               { id: "sub-tennis", name: "Tennis Bracelets", slug: "tennis-bracelets" },
@@ -135,7 +135,7 @@ export default async function JewelleryHomePage() {
       title: "Heritage Temple Jewellery",
       subtitle: "Antique Matte Gold & Lakshmi Motifs",
       tag: "Handcrafted",
-      image: "https://images.unsplash.com/photo-1611591475836-4188c035626a?w=800&auto=format&fit=crop&q=80",
+      image: "https://images.unsplash.com/photo-1602173574767-37ac01994b2a?w=800&auto=format&fit=crop&q=80",
       buttonText: "Explore Temple Haar",
       href: "/shop?store=jewellery&category=bangles-kadas",
     },

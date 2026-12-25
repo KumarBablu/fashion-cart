@@ -23,20 +23,6 @@ export async function GET(req: NextRequest) {
   const includeInactive = req.nextUrl.searchParams.get("includeInactive") === "true" || !!admin;
   const activeFilter = {
     isActive: true,
-    OR: [
-      { products: { some: { status: "ACTIVE" as const } } },
-      {
-        children: {
-          some: {
-            isActive: true,
-            OR: [
-              { products: { some: { status: "ACTIVE" as const } } },
-              { children: { some: { isActive: true, products: { some: { status: "ACTIVE" as const } } } } },
-            ],
-          },
-        },
-      },
-    ],
   };
 
   const whereClause = includeInactive ? {} : activeFilter;

@@ -222,7 +222,7 @@ export async function GET(req: NextRequest) {
             "4.8",
             "29",
             "24",
-            "https://images.unsplash.com/photo-1611591475836-4188c035626a?w=800",
+            "https://images.unsplash.com/photo-1602173574767-37ac01994b2a?w=800",
             "",
             "",
             "",
