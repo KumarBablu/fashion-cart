@@ -71,15 +71,12 @@ export default function GoogleSignInButton({
       }
 
       if (typeof window !== "undefined") {
-        sessionStorage.setItem("fc_user_session", "active");
-        sessionStorage.setItem("fc_window_session", "active");
+        const { markClientSessionActive } = await import("@/lib/auth/client-session");
+        markClientSessionActive(data.user?.role === "ADMIN");
         sessionStorage.setItem("fc_just_logged_in", "true");
         sessionStorage.setItem("fc_session_start_time", Date.now().toString());
         sessionStorage.removeItem("fc_promo_modal_closed_in_view");
         sessionStorage.removeItem("fc_promo_banner_dismissed");
-        if (data.user?.role === "ADMIN") {
-          sessionStorage.setItem("fc_admin_session", "active");
-        }
       }
 
       if (data.user?.role === "ADMIN") {

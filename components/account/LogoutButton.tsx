@@ -1,16 +1,22 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { clearClientSessionMarkers } from "@/lib/auth/client-session";
 
 export default function LogoutButton() {
   const router = useRouter();
   async function logout() {
-    await fetch("/api/auth/logout", { method: "POST" });
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch {
+      // ignore
+    }
+    clearClientSessionMarkers("manual");
     router.push("/");
     router.refresh();
   }
   return (
-    <button onClick={logout} className="block py-1.5 text-left text-fc-red hover:underline">
+    <button onClick={logout} className="block py-1.5 text-left text-fc-red hover:underline cursor-pointer">
       Logout
     </button>
   );

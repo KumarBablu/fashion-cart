@@ -1,9 +1,54 @@
 import { NextRequest, NextResponse } from "next/server";
 
 const SESSION_COOKIE = "fc_session";
+const SESSION_IDLE_COOKIE = "fc_idle_exp";
 
 // Secret randomized admin portal path (customizable in .env via ADMIN_SECRET_PATH)
 const ADMIN_SECRET_PATH = process.env.ADMIN_SECRET_PATH || "atelier-studio-7k9x";
+
+function getSessionSecret(): string {
+  return process.env.SESSION_SECRET || process.env.JWT_SECRET || "fc-auth-security-salt-v1";
+}
+
+function constantTimeHexEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+async function isSignedIdleCookieExpired(cookieValue?: string): Promise<boolean> {
+  if (!cookieValue) return false;
+  const dotIdx = cookieValue.indexOf(".");
+  if (dotIdx <= 0) return true;
+
+  const payload = cookieValue.slice(0, dotIdx);
+  const sig = cookieValue.slice(dotIdx + 1).toLowerCase();
+  if (!/^\d+$/.test(payload) || !/^[a-f0-9]{64}$/.test(sig)) return true;
+
+  try {
+    const encoder = new TextEncoder();
+    const key = await crypto.subtle.importKey(
+      "raw",
+      encoder.encode(getSessionSecret()),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"]
+    );
+    const macBuf = await crypto.subtle.sign("HMAC", key, encoder.encode(payload));
+    const expectedHex = Array.from(new Uint8Array(macBuf))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+    if (!constantTimeHexEqual(sig, expectedHex)) return true;
+  } catch {
+    return false;
+  }
+
+  const deadlineMs = Number(payload);
+  return !Number.isFinite(deadlineMs) || deadlineMs <= Date.now();
+}
 
 // Known vulnerability scanners and scraping attack user agents
 const BLOCKED_BOT_AGENTS = [
@@ -31,10 +76,13 @@ const PROBE_PATHS = [
   "/.aws",
 ];
 
-export function middleware(req: NextRequest) {
-  const { pathname } = req.nextUrl;
+export async function middleware(req: NextRequest) {
+  const { pathname, search } = req.nextUrl;
   const userAgent = (req.headers.get("user-agent") || "").toLowerCase();
-  const hasSession = req.cookies.has(SESSION_COOKIE);
+  const hasSessionCookie = req.cookies.has(SESSION_COOKIE);
+  const idleCookie = req.cookies.get(SESSION_IDLE_COOKIE)?.value;
+  const idleExpired = hasSessionCookie && idleCookie ? await isSignedIdleCookieExpired(idleCookie) : false;
+  const hasActiveSession = hasSessionCookie && !idleExpired;
 
   // 1. Anti-Reconnaissance: Block exploit probes
   if (PROBE_PATHS.some((probe) => pathname.toLowerCase().startsWith(probe))) {
@@ -48,32 +96,59 @@ export function middleware(req: NextRequest) {
 
   // 3. Secret Admin Login & Portal Routes: Allow immediate execution
   if (pathname === `/${ADMIN_SECRET_PATH}` || pathname.startsWith(`/${ADMIN_SECRET_PATH}/`)) {
-    return NextResponse.next();
+    const res = NextResponse.next();
+    if (idleExpired) {
+      res.cookies.delete(SESSION_COOKIE);
+      res.cookies.delete(SESSION_IDLE_COOKIE);
+    }
+    return res;
   }
 
   // 4. Disguise default /admin/login from unauthenticated visitors/bots (Return 404)
-  if (pathname === "/admin/login" && !hasSession) {
+  if (pathname === "/admin/login" && !hasActiveSession) {
     return new NextResponse("404 Not Found", { status: 404 });
   }
 
   // 5. Protect direct unauthenticated /admin/* access
   const isAdminArea = pathname.startsWith("/admin") && pathname !== "/admin/login";
-  if (isAdminArea && !hasSession) {
+  if (isAdminArea && !hasActiveSession) {
     const url = req.nextUrl.clone();
     url.pathname = `/${ADMIN_SECRET_PATH}/login`;
-    return NextResponse.redirect(url);
+    if (idleExpired) url.searchParams.set("reason", "timeout");
+    const res = NextResponse.redirect(url);
+    if (idleExpired) {
+      res.cookies.delete(SESSION_COOKIE);
+      res.cookies.delete(SESSION_IDLE_COOKIE);
+    }
+    res.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
+    return res;
   }
 
-  // 6. Fast Edge Auth Guard for protected account area
-  const isAccountArea = pathname.startsWith("/account");
-  if (isAccountArea && !hasSession) {
+  // 6. Fast Edge Auth Guard for protected account and checkout areas
+  const isAccountArea = pathname.startsWith("/account") || pathname.startsWith("/checkout");
+  if (isAccountArea && !hasActiveSession) {
     const url = req.nextUrl.clone();
     url.pathname = "/login";
-    url.searchParams.set("next", pathname);
-    return NextResponse.redirect(url);
+    if (idleExpired) url.searchParams.set("reason", "timeout");
+    url.searchParams.set("next", `${pathname}${search || ""}`);
+    const res = NextResponse.redirect(url);
+    if (idleExpired) {
+      res.cookies.delete(SESSION_COOKIE);
+      res.cookies.delete(SESSION_IDLE_COOKIE);
+    }
+    res.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
+    return res;
   }
 
-  return NextResponse.next();
+  const response = NextResponse.next();
+  if (idleExpired) {
+    response.cookies.delete(SESSION_COOKIE);
+    response.cookies.delete(SESSION_IDLE_COOKIE);
+  }
+  if (isAdminArea || isAccountArea) {
+    response.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
+  }
+  return response;
 }
 
 export const config = {

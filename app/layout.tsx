@@ -5,6 +5,7 @@ import "./globals.css";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { ToastProvider } from "@/components/providers/ToastProvider";
 import NavigationProgress from "@/components/providers/NavigationProgress";
+import SessionSecurityGuard from "@/components/auth/SessionSecurityGuard";
 
 const fraunces = Fraunces({
   subsets: ["latin"],
@@ -172,6 +173,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <ToastProvider>
             <Suspense fallback={null}>
               <NavigationProgress />
+              <SessionSecurityGuard />
             </Suspense>
             {children}
           </ToastProvider>

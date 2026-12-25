@@ -8,6 +8,11 @@ import {
   verifyOtpChallengeToken,
   maskEmail,
 } from "@/lib/auth/admin-otp";
+import {
+  SESSION_IDLE_TTL_MS,
+  signIdleExpiry,
+  verifyIdleExpiry,
+} from "@/lib/auth/session";
 import { rateLimit } from "@/lib/rate-limit";
 
 describe("Security Regressions: Cryptography & Auth Verification", () => {
@@ -254,6 +259,20 @@ describe("Security Regressions: Admin 2FA OTP Challenge Cryptography", () => {
   it("masks admin email addresses without exposing the full local part", () => {
     expect(maskEmail("bablusoni2825@gmail.com")).toBe("ba***25@gmail.com");
     expect(maskEmail("a@b.com")).toBe("a***@b.com");
+  });
+
+  it("enforces a strict 30-minute idle timeout and rejects tampered signed idle cookies", () => {
+    expect(SESSION_IDLE_TTL_MS).toBe(30 * 60 * 1000);
+
+    const futureDeadline = Date.now() + SESSION_IDLE_TTL_MS;
+    const signed = signIdleExpiry(futureDeadline);
+    expect(verifyIdleExpiry(signed)).toBe(futureDeadline);
+
+    const [ts, sig] = signed.split(".");
+    const tamperedTs = `${Number(ts) + 999999}.${sig}`;
+    expect(verifyIdleExpiry(tamperedTs)).toBeNull();
+    expect(verifyIdleExpiry(`${ts}.${"0".repeat(64)}`)).toBeNull();
+    expect(verifyIdleExpiry("invalid-cookie")).toBeNull();
   });
 });
 

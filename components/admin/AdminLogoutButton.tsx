@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { clearClientSessionMarkers } from "@/lib/auth/client-session";
 
 export default function AdminLogoutButton({ className }: { className?: string }) {
-  const router = useRouter();
   const [loggingOut, setLoggingOut] = useState(false);
 
   async function logout() {
@@ -12,11 +11,7 @@ export default function AdminLogoutButton({ className }: { className?: string })
     setLoggingOut(true);
     try {
       await fetch("/api/auth/logout", { method: "POST" });
-      if (typeof window !== "undefined") {
-        sessionStorage.removeItem("fc_admin_session");
-        sessionStorage.removeItem("fc_user_session");
-        sessionStorage.removeItem("fc_window_session");
-      }
+      clearClientSessionMarkers("manual");
     } catch {
       // ignore
     } finally {

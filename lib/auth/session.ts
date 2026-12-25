@@ -5,11 +5,44 @@ import { NextRequest } from "next/server";
 import { prisma, getDb } from "@/lib/db";
 import type { User } from "@prisma/client";
 
-const SESSION_COOKIE = "fc_session";
-const SESSION_TTL_DAYS = 30;
+export const SESSION_COOKIE = "fc_session";
+export const SESSION_IDLE_COOKIE = "fc_idle_exp";
+export const SESSION_IDLE_TTL_MS = 30 * 60 * 1000; // 30 minutes inactivity timeout
+const SESSION_RENEW_THRESHOLD_MS = 25 * 60 * 1000; // Renew DB/cookie sliding window after 5 min of activity
+
+function getSessionSecret(): string {
+  return process.env.SESSION_SECRET || process.env.JWT_SECRET || "fc-auth-security-salt-v1";
+}
 
 function hashToken(token: string): string {
   return crypto.createHash("sha256").update(token).digest("hex");
+}
+
+export function signIdleExpiry(expiresAtMs: number): string {
+  const payload = String(expiresAtMs);
+  const sig = crypto.createHmac("sha256", getSessionSecret()).update(payload).digest("hex");
+  return `${payload}.${sig}`;
+}
+
+export function verifyIdleExpiry(value?: string | null): number | null {
+  if (!value) return null;
+  const dotIdx = value.indexOf(".");
+  if (dotIdx <= 0) return null;
+  const payload = value.slice(0, dotIdx);
+  const sig = value.slice(dotIdx + 1);
+  if (!/^\d+$/.test(payload) || !/^[a-f0-9]{64}$/i.test(sig)) return null;
+
+  const expected = crypto.createHmac("sha256", getSessionSecret()).update(payload).digest("hex");
+  try {
+    if (!crypto.timingSafeEqual(Buffer.from(sig, "hex"), Buffer.from(expected, "hex"))) {
+      return null;
+    }
+  } catch {
+    return null;
+  }
+
+  const parsed = Number(payload);
+  return Number.isFinite(parsed) ? parsed : null;
 }
 
 /**
@@ -19,7 +52,7 @@ function hashToken(token: string): string {
  */
 export async function createSession(userId: string, userAgent?: string | null) {
   const rawToken = crypto.randomBytes(32).toString("hex");
-  const expiresAt = new Date(Date.now() + SESSION_TTL_DAYS * 24 * 60 * 60 * 1000);
+  const expiresAt = new Date(Date.now() + SESSION_IDLE_TTL_MS);
 
   await prisma.session.create({
     data: {
@@ -33,11 +66,21 @@ export async function createSession(userId: string, userAgent?: string | null) {
   return { rawToken, expiresAt };
 }
 
-export async function setSessionCookie(rawToken: string, _expiresAt?: Date) {
+export async function setSessionCookie(rawToken: string, expiresAt?: Date) {
   const cookieStore = await cookies();
+  const isProd = process.env.NODE_ENV === "production";
+  const idleDeadlineMs = expiresAt ? expiresAt.getTime() : Date.now() + SESSION_IDLE_TTL_MS;
+
+  // Browser session cookies (no maxAge/expires) so closing the browser clears them cleanly
   cookieStore.set(SESSION_COOKIE, rawToken, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: isProd,
+    sameSite: "lax",
+    path: "/",
+  });
+  cookieStore.set(SESSION_IDLE_COOKIE, signIdleExpiry(idleDeadlineMs), {
+    httpOnly: true,
+    secure: isProd,
     sameSite: "lax",
     path: "/",
   });
@@ -46,6 +89,7 @@ export async function setSessionCookie(rawToken: string, _expiresAt?: Date) {
 export async function clearSessionCookie() {
   const cookieStore = await cookies();
   cookieStore.delete(SESSION_COOKIE);
+  cookieStore.delete(SESSION_IDLE_COOKIE);
 }
 
 export async function getRawSessionToken(req?: NextRequest): Promise<string | undefined> {
@@ -61,13 +105,45 @@ export async function getRawSessionToken(req?: NextRequest): Promise<string | un
   }
 }
 
+async function getRawIdleCookie(req?: NextRequest): Promise<string | undefined> {
+  if (req) {
+    const fromReq = req.cookies.get(SESSION_IDLE_COOKIE)?.value;
+    if (fromReq) return fromReq;
+  }
+  try {
+    const cookieStore = await cookies();
+    return cookieStore.get(SESSION_IDLE_COOKIE)?.value;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Resolves the current request's session to a User from either database. Memoized per request. */
 export const getCurrentUser = cache(async (req?: NextRequest): Promise<User | null> => {
   const rawToken = await getRawSessionToken(req);
   if (!rawToken) return null;
 
   const tHash = hashToken(rawToken);
+  const idleCookie = await getRawIdleCookie(req);
 
+  // If the signed idle-deadline cookie exists and has expired or been tampered with, reject immediately
+  if (idleCookie) {
+    const idleDeadlineMs = verifyIdleExpiry(idleCookie);
+    if (!idleDeadlineMs || idleDeadlineMs <= Date.now()) {
+      await Promise.all([
+        prisma.session.deleteMany({ where: { tokenHash: tHash } }).catch(() => {}),
+        getDb("jewellery").session.deleteMany({ where: { tokenHash: tHash } }).catch(() => {}),
+      ]);
+      try {
+        await clearSessionCookie();
+      } catch {
+        // cookie mutation is ignored during RSC render
+      }
+      return null;
+    }
+  }
+
+  let sessionStore: "garments" | "jewellery" = "garments";
   let session = await prisma.session.findUnique({
     where: { tokenHash: tHash },
     include: { user: true },
@@ -79,17 +155,69 @@ export const getCurrentUser = cache(async (req?: NextRequest): Promise<User | nu
         where: { tokenHash: tHash },
         include: { user: true },
       });
+      if (session) sessionStore = "jewellery";
     } catch {
       // ignore
     }
   }
 
-  if (!session || session.expiresAt < new Date() || !session.user.isActive) {
+  if (!session || session.expiresAt <= new Date() || !session.user.isActive) {
+    if (session) {
+      await getDb(sessionStore).session.deleteMany({ where: { tokenHash: tHash } }).catch(() => {});
+    }
+    try {
+      await clearSessionCookie();
+    } catch {
+      // ignore in RSC read
+    }
     return null;
+  }
+
+  // Sliding inactivity renewal when user stays active (>5 min since last DB refresh)
+  const remainingMs = session.expiresAt.getTime() - Date.now();
+  if (remainingMs < SESSION_RENEW_THRESHOLD_MS) {
+    const nextExpiry = new Date(Date.now() + SESSION_IDLE_TTL_MS);
+    getDb(sessionStore).session
+      .update({
+        where: { id: session.id },
+        data: { expiresAt: nextExpiry },
+      })
+      .catch(() => {});
   }
 
   return session.user;
 });
+
+/**
+ * Validates and extends the current session's 30-minute idle timer (both DB & cookie).
+ * Called by /api/auth/ping during active browsing/checkout.
+ */
+export async function touchCurrentSession(req?: NextRequest): Promise<{
+  authenticated: boolean;
+  expiresAt?: string;
+  role?: string;
+}> {
+  const rawToken = await getRawSessionToken(req);
+  if (!rawToken) return { authenticated: false };
+
+  const user = await getCurrentUser(req);
+  if (!user) return { authenticated: false };
+
+  const tHash = hashToken(rawToken);
+  const nextExpiry = new Date(Date.now() + SESSION_IDLE_TTL_MS);
+
+  await Promise.all([
+    prisma.session.updateMany({ where: { tokenHash: tHash }, data: { expiresAt: nextExpiry } }).catch(() => {}),
+    getDb("jewellery").session.updateMany({ where: { tokenHash: tHash }, data: { expiresAt: nextExpiry } }).catch(() => {}),
+  ]);
+
+  await setSessionCookie(rawToken, nextExpiry);
+  return {
+    authenticated: true,
+    expiresAt: nextExpiry.toISOString(),
+    role: user.role,
+  };
+}
 
 /**
  * Unified SSO helper: Resolves the authenticated user and automatically synchronizes
@@ -169,12 +297,13 @@ export async function syncUserToStore(masterUser: User, store: string = "garment
 
 export async function destroyCurrentSession(req?: NextRequest) {
   const rawToken = await getRawSessionToken(req);
-  if (!rawToken) return;
-  const tHash = hashToken(rawToken);
-  await Promise.all([
-    prisma.session.deleteMany({ where: { tokenHash: tHash } }).catch(() => {}),
-    getDb("jewellery").session.deleteMany({ where: { tokenHash: tHash } }).catch(() => {}),
-  ]);
+  if (rawToken) {
+    const tHash = hashToken(rawToken);
+    await Promise.all([
+      prisma.session.deleteMany({ where: { tokenHash: tHash } }).catch(() => {}),
+      getDb("jewellery").session.deleteMany({ where: { tokenHash: tHash } }).catch(() => {}),
+    ]);
+  }
   await clearSessionCookie();
 }
 

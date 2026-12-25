@@ -22,6 +22,16 @@ export default function AdminLoginPage() {
   const [resending, setResending] = useState(false);
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    const reason = new URLSearchParams(window.location.search).get("reason");
+    if (reason === "timeout") {
+      setInfoMessage("For security, your Atelier session locked after 30 minutes of inactivity. Please sign in again.");
+    } else if (reason === "closed") {
+      setInfoMessage("Your previous Atelier session was securely closed when the window exited. Please re-authenticate.");
+    }
+  }, []);
+
+  useEffect(() => {
     if (!otpStep || otpCountdown <= 0) return;
     const timer = setInterval(() => {
       setOtpCountdown((prev) => (prev > 0 ? prev - 1 : 0));
@@ -92,9 +102,8 @@ export default function AdminLoginPage() {
       }
 
       if (typeof window !== "undefined") {
-        sessionStorage.setItem("fc_admin_session", "active");
-        sessionStorage.setItem("fc_user_session", "active");
-        sessionStorage.setItem("fc_window_session", "active");
+        const { markClientSessionActive } = await import("@/lib/auth/client-session");
+        markClientSessionActive(true);
       }
 
       window.location.href = "/admin/dashboard";
@@ -125,9 +134,8 @@ export default function AdminLoginPage() {
       }
 
       if (typeof window !== "undefined") {
-        sessionStorage.setItem("fc_admin_session", "active");
-        sessionStorage.setItem("fc_user_session", "active");
-        sessionStorage.setItem("fc_window_session", "active");
+        const { markClientSessionActive } = await import("@/lib/auth/client-session");
+        markClientSessionActive(true);
       }
 
       window.location.href = "/admin/dashboard";
@@ -252,6 +260,12 @@ export default function AdminLoginPage() {
                 </div>
               )}
 
+              {infoMessage && !error && (
+                <div className="p-3 rounded-xl bg-[#FAF7F2] border border-[#C8A464]/50 text-xs text-[#0F3D3E] font-medium">
+                  {infoMessage}
+                </div>
+              )}
+
               <button
                 type="submit"
                 disabled={loading || !identifier || !password}
@@ -315,6 +329,12 @@ export default function AdminLoginPage() {
               {error && (
                 <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-semibold">
                   {error}
+                </div>
+              )}
+
+              {infoMessage && !error && (
+                <div className="p-3 rounded-xl bg-[#FAF7F2] border border-[#C8A464]/50 text-xs text-[#0F3D3E] font-medium">
+                  {infoMessage}
                 </div>
               )}
 

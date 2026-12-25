@@ -3,6 +3,7 @@ import Image from "next/image";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import LogoutButton from "@/components/account/LogoutButton";
+import AccountSessionGuard from "@/components/account/AccountSessionGuard";
 
 export default async function AccountLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
@@ -92,7 +93,9 @@ export default async function AccountLayout({ children }: { children: React.Reac
           </nav>
         </aside>
 
-        <main className="min-w-0">{children}</main>
+        <main className="min-w-0">
+          <AccountSessionGuard>{children}</AccountSessionGuard>
+        </main>
       </div>
     </div>
   );

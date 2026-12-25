@@ -25,6 +25,7 @@ function LoginForm() {
 
   const { success } = useToast();
   const next = searchParams.get("next") || "/";
+  const reason = searchParams.get("reason");
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -57,15 +58,12 @@ function LoginForm() {
       }
 
       if (typeof window !== "undefined") {
-        sessionStorage.setItem("fc_user_session", "active");
-        sessionStorage.setItem("fc_window_session", "active");
+        const { markClientSessionActive } = await import("@/lib/auth/client-session");
+        markClientSessionActive(data.user?.role === "ADMIN");
         sessionStorage.setItem("fc_just_logged_in", "true");
         sessionStorage.setItem("fc_session_start_time", Date.now().toString());
         sessionStorage.removeItem("fc_promo_modal_closed_in_view");
         sessionStorage.removeItem("fc_promo_banner_dismissed");
-        if (data.user?.role === "ADMIN") {
-          sessionStorage.setItem("fc_admin_session", "active");
-        }
       }
 
       if (data.user?.role === "ADMIN") {
@@ -102,9 +100,8 @@ function LoginForm() {
       }
 
       if (typeof window !== "undefined") {
-        sessionStorage.setItem("fc_user_session", "active");
-        sessionStorage.setItem("fc_window_session", "active");
-        sessionStorage.setItem("fc_admin_session", "active");
+        const { markClientSessionActive } = await import("@/lib/auth/client-session");
+        markClientSessionActive(true);
       }
 
       success("Administrator Portal 👑", "OTP verified. Redirecting to Admin Console...");
@@ -215,6 +212,18 @@ function LoginForm() {
 
   return (
     <div className="space-y-5">
+      {(reason === "timeout" || reason === "closed") && (
+        <div className="p-3.5 rounded-2xl border border-[#C8A464]/50 bg-[#C8A464]/10 text-xs text-fc-text space-y-1">
+          <p className="font-bold uppercase tracking-wider text-[10px] text-[#8E6C0C] dark:text-[#C8A464]">
+            {reason === "timeout" ? "Session Timed Out (30 Min Inactivity)" : "Session Locked on Close"}
+          </p>
+          <p className="leading-relaxed text-dim">
+            {reason === "timeout"
+              ? "For your security, you were signed out after 30 minutes of inactivity. Sign in to resume seamlessly."
+              : "Your previous session ended when the site was closed. Sign in below to continue right where you left off."}
+          </p>
+        </div>
+      )}
       <form onSubmit={onSubmit} className="space-y-4">
         <div>
           <label className="block text-xs font-bold uppercase tracking-wider text-dim mb-1">

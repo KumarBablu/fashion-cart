@@ -36,8 +36,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   ];
 
   return (
-    <div className="fixed inset-0 h-screen w-screen overflow-hidden flex bg-[#FAF8F5] text-[#0C3B2E]">
-      <AdminWindowSessionGuard />
+    <AdminWindowSessionGuard>
+      <div className="fixed inset-0 h-screen w-screen overflow-hidden flex bg-[#FAF8F5] text-[#0C3B2E]">
       {/* Sidebar Desktop */}
       <aside className="hidden md:flex w-64 shrink-0 flex-col h-full border-r border-[#E8E3D8] bg-white transition-colors">
         {/* Brand Header */}
@@ -144,5 +144,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </div>
       </main>
     </div>
+    </AdminWindowSessionGuard>
   );
 }
