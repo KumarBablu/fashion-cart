@@ -119,8 +119,24 @@ export default function JewelleryCategoryNav({
 }) {
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<MegaTabId>("category");
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const navScrollRef = useRef<HTMLDivElement>(null);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const syncScrollIndicators = () => {
+    const el = navScrollRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  };
+
+  useEffect(() => {
+    syncScrollIndicators();
+    window.addEventListener("resize", syncScrollIndicators);
+    return () => window.removeEventListener("resize", syncScrollIndicators);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -205,8 +221,23 @@ export default function JewelleryCategoryNav({
       className="relative z-30 w-full bg-white/95 backdrop-blur-md border-b border-[#E0E3EB] shadow-[0_2px_10px_rgba(27,30,38,0.03)]"
     >
       {/* Top horizontal icon strip */}
-      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-start lg:justify-between gap-1 sm:gap-2 overflow-x-auto no-scrollbar">
+      <div className="relative mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
+        {canScrollLeft && (
+          <button
+            type="button"
+            onClick={() => navScrollRef.current?.scrollBy({ left: -200, behavior: "smooth" })}
+            aria-label="Scroll jewellery categories left"
+            className="absolute left-1 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white/95 border border-[#D8DCE6] text-[#1E232E] shadow-sm flex items-center justify-center text-xs font-bold hover:border-[#B89348] transition-all cursor-pointer"
+          >
+            ‹
+          </button>
+        )}
+
+        <div
+          ref={navScrollRef}
+          onScroll={syncScrollIndicators}
+          className="flex items-center justify-start xl:justify-between gap-0.5 sm:gap-1 overflow-x-auto no-scrollbar scroll-smooth"
+        >
           {TOP_NAV_ITEMS.map((item) => {
             const active = isNavItemActive(item);
             return (
@@ -219,7 +250,7 @@ export default function JewelleryCategoryNav({
                   href={item.href}
                   prefetch={true}
                   onFocus={() => openItem(item)}
-                  className={`relative flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-3.5 text-[12px] sm:text-[13px] whitespace-nowrap transition-colors ${
+                  className={`relative flex items-center gap-1.5 px-2 xl:px-2.5 py-3 text-[11.5px] xl:text-[12.5px] whitespace-nowrap transition-colors ${
                     active
                       ? "text-[#1E232E] font-bold"
                       : "text-[#4E5566] hover:text-[#1E232E] font-medium"
@@ -246,6 +277,17 @@ export default function JewelleryCategoryNav({
             );
           })}
         </div>
+
+        {canScrollRight && (
+          <button
+            type="button"
+            onClick={() => navScrollRef.current?.scrollBy({ left: 200, behavior: "smooth" })}
+            aria-label="Scroll jewellery categories right"
+            className="absolute right-1 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white/95 border border-[#D8DCE6] text-[#1E232E] shadow-sm flex items-center justify-center text-xs font-bold hover:border-[#B89348] transition-all cursor-pointer"
+          >
+            ›
+          </button>
+        )}
       </div>
 
       {/* Split Tabbed Mega-Menu Panel (Desktop) */}

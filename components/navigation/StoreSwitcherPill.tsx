@@ -131,15 +131,28 @@ export default function StoreSwitcherPill({
   }
 
   function handleSelectStore(target: StoreKey) {
+    const isChangingHouse = target !== activeStore;
     setActiveStore(target);
     persistAndBroadcastStore(target);
     onSwitch?.(target);
 
     const dest = getStoreSwitchDestination(target, pathname, searchParams);
-    if (!dest) return;
-
     const currentFull = searchParams?.toString() ? `${pathname}?${searchParams.toString()}` : pathname;
-    if (dest.href === currentFull) return;
+    const isActualRouteChange = Boolean(dest && dest.href !== currentFull && !dest.replace);
+
+    if (typeof window !== "undefined" && isChangingHouse) {
+      window.dispatchEvent(
+        new CustomEvent("start-navigation-progress", {
+          detail: {
+            targetStore: target,
+            storeSwitch: true,
+            autoComplete: !isActualRouteChange,
+          },
+        })
+      );
+    }
+
+    if (!dest || dest.href === currentFull) return;
 
     if (dest.replace) {
       router.replace(dest.href, { scroll: false });

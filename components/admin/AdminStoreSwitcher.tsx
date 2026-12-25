@@ -35,11 +35,24 @@ export default function AdminStoreSwitcher() {
     setActiveStore(newStore);
     document.cookie = `fc_admin_store=${newStore}; path=/; max-age=31536000; SameSite=Lax`;
     sessionStorage.setItem("fc_admin_active_store", newStore);
-    
+
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("start-navigation-progress", {
+          detail: {
+            targetStore: newStore === "jewellery" ? "jewellery" : "garments",
+            storeSwitch: true,
+          },
+        })
+      );
+    }
+
     // Hard navigate with query param so all Server Components and API routes immediately load from selected DB
     const params = new URLSearchParams(searchParams.toString());
     params.set("store", newStore);
-    window.location.href = `${pathname}?${params.toString()}`;
+    setTimeout(() => {
+      window.location.href = `${pathname}?${params.toString()}`;
+    }, 240);
   }
 
   return (
