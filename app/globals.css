@@ -403,11 +403,8 @@ main {
   }
 }
 
-/* Mobile-First Swipeable Horizontal Snap Strip */
+/* Mobile-First Swipeable Horizontal Snap Strip (yields display to md:grid) */
 .luxury-snap-strip {
-  display: flex;
-  gap: 0.75rem;
-  overflow-x: auto;
   scroll-snap-type: x mandatory;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
@@ -420,6 +417,21 @@ main {
 
 .luxury-snap-strip > * {
   scroll-snap-align: start;
+}
+
+@media (min-width: 768px) {
+  .luxury-snap-strip {
+    scroll-snap-type: none;
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Single-Row Continuous Horizontal Auto-Scroll Strip */

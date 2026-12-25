@@ -215,7 +215,12 @@ export default function SubcategoriesGrid({
   store?: "garments" | "jewellery";
 }) {
   const [selectedDeptSlug, setSelectedDeptSlug] = useState<string>("ALL");
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
   const isJewellery = store === "jewellery";
+
+  const fallbackImg = isJewellery
+    ? "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=800&auto=format&fit=crop&q=80"
+    : "https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=800&auto=format&fit=crop&q=80";
 
   const filteredSubcategories =
     selectedDeptSlug === "ALL"
@@ -229,11 +234,11 @@ export default function SubcategoriesGrid({
       {/* Subcategories Section Header */}
       <ScrollReveal direction="up" distance={20}>
         <div
-          className={`flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 border-b pb-3.5 sm:pb-4 ${
+          className={`flex flex-col lg:flex-row lg:items-end justify-between gap-3 sm:gap-4 border-b pb-3.5 sm:pb-4 ${
             isJewellery ? "border-[#DDE0EA]" : "border-[#E5DFD5]"
           }`}
         >
-          <div>
+          <div className="shrink-0">
             <span
               className={`text-[10px] sm:text-xs font-bold uppercase tracking-wider ${
                 isJewellery ? "text-[#9A7732]" : "text-[#A45D3D]"
@@ -251,11 +256,11 @@ export default function SubcategoriesGrid({
           </div>
 
           {/* Compact Scrollable Filter Pills */}
-          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-1">
+          <div className="flex items-center lg:flex-wrap lg:justify-end gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-1 max-w-full">
             <button
               type="button"
               onClick={() => setSelectedDeptSlug("ALL")}
-              className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-bold transition-all duration-200 cursor-pointer whitespace-nowrap shadow-2xs ${
+              className={`px-3 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-bold transition-all duration-200 cursor-pointer whitespace-nowrap shadow-2xs shrink-0 ${
                 selectedDeptSlug === "ALL"
                   ? isJewellery
                     ? "bg-[#1B1E26] text-[#F2E3BF] border border-[#1B1E26]"
@@ -275,7 +280,7 @@ export default function SubcategoriesGrid({
                   type="button"
                   key={dept.id}
                   onClick={() => setSelectedDeptSlug(dept.slug)}
-                  className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-bold transition-all duration-200 cursor-pointer whitespace-nowrap shadow-2xs flex items-center gap-1.5 ${
+                  className={`px-3 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-bold transition-all duration-200 cursor-pointer whitespace-nowrap shadow-2xs shrink-0 flex items-center gap-1.5 ${
                     isActive
                       ? isJewellery
                         ? "bg-[#1B1E26] text-[#F2E3BF] border border-[#1B1E26]"
@@ -294,78 +299,86 @@ export default function SubcategoriesGrid({
         </div>
       </ScrollReveal>
 
-      {/* Mobile: Compact 3D Horizontal Snap Small-Cards Strip | Desktop: 4/5-Col 3D Cards */}
-      <div
-        role="region"
-        aria-label="Subcategories"
-        tabIndex={0}
-        className="luxury-3d-stage luxury-snap-strip -mx-4 px-4 pb-2 md:mx-0 md:px-0 md:grid md:grid-cols-4 lg:grid-cols-5 md:gap-4"
-      >
-        {filteredSubcategories.map((sub) => {
-          const meta = getSubcategoryMeta(sub.slug, sub.imageUrl, sub.parentName, isJewellery);
-          const subHref = isJewellery
-            ? `/shop?store=jewellery&category=${sub.slug}`
-            : `/shop?category=${sub.slug}`;
-          return (
-            <Link
-              key={sub.id}
-              href={subHref}
-              prefetch={true}
-              className={`luxury-3d-card luxury-card-hover group relative shrink-0 w-[43vw] max-w-[172px] md:w-full md:max-w-none aspect-[3/4] rounded-2xl sm:rounded-3xl overflow-hidden border shadow-sm flex flex-col justify-end p-3 sm:p-4 cursor-pointer block ${
-                isJewellery
-                  ? "bg-[#181B24] border-[#DDE0EA] hover:border-[#C5A059]"
-                  : "bg-[#111D32] border-[#E5DFD5] hover:border-[#A45D3D]"
-              }`}
-            >
-              <Image
-                src={meta.image}
-                alt={sub.name}
-                fill
-                sizes="(max-width: 768px) 44vw, 20vw"
-                className="object-cover transition-transform duration-700 ease-out group-hover:scale-108"
-              />
-              <div
-                className={`absolute inset-0 bg-gradient-to-t ${
+      {/* Mobile: Compact 3D Horizontal Snap Small-Cards Strip | Desktop: 5/6-Col 3D Cards */}
+      <div className="luxury-3d-stage">
+        <div
+          role="region"
+          aria-label="Subcategories"
+          tabIndex={0}
+          className="luxury-snap-strip flex flex-nowrap overflow-x-auto gap-3 -mx-4 px-4 pb-3 md:mx-0 md:px-0 md:pb-0 md:overflow-visible md:grid md:grid-cols-3 lg:grid-cols-5 md:gap-4"
+        >
+          {filteredSubcategories.map((sub) => {
+            const meta = getSubcategoryMeta(sub.slug, sub.imageUrl, sub.parentName, isJewellery);
+            const subHref = isJewellery
+              ? `/shop?store=jewellery&category=${sub.slug}`
+              : `/shop?category=${sub.slug}`;
+            const imgSrc = failedImages[sub.id] ? fallbackImg : meta.image;
+            return (
+              <Link
+                key={sub.id}
+                href={subHref}
+                prefetch={true}
+                className={`luxury-3d-card luxury-card-hover group relative shrink-0 w-[43vw] max-w-[168px] md:w-auto md:max-w-none aspect-[3/4] rounded-2xl sm:rounded-3xl overflow-hidden border shadow-sm flex flex-col justify-end p-3 sm:p-4 cursor-pointer ${
                   isJewellery
-                    ? "from-[#141720]/95 via-[#181B24]/38 to-transparent"
-                    : "from-[#111D32]/95 via-[#111D32]/40 to-transparent"
+                    ? "bg-[#181B24] border-[#DDE0EA] hover:border-[#C5A059]"
+                    : "bg-[#111D32] border-[#E5DFD5] hover:border-[#A45D3D]"
                 }`}
-              />
-
-              <div className="relative z-10 space-y-1">
-                <span
-                  className={`inline-block px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider shadow-2xs ${
-                    isJewellery
-                      ? "bg-[#1E232E]/90 text-[#F2E3BF] border border-[#D4B46A]/45"
-                      : "bg-white text-[#111D32]"
-                  }`}
-                >
-                  {meta.tag}
-                </span>
-                <h3
-                  className={`font-display text-xs sm:text-sm font-bold leading-snug line-clamp-2 transition-colors ${
-                    isJewellery
-                      ? "text-white group-hover:text-[#F2E3BF]"
-                      : "text-white group-hover:text-[#F5E4D8]"
-                  }`}
-                >
-                  {sub.name}
-                </h3>
-                <p className="text-[10px] text-white/75 line-clamp-1 hidden sm:block">
-                  {meta.subtitle}
-                </p>
+              >
+                <Image
+                  src={imgSrc}
+                  alt={sub.name}
+                  fill
+                  sizes="(max-width: 768px) 44vw, (max-width: 1280px) 20vw, 17vw"
+                  onError={() =>
+                    setFailedImages((prev) =>
+                      prev[sub.id] ? prev : { ...prev, [sub.id]: true }
+                    )
+                  }
+                  className="object-cover transition-transform duration-700 ease-out group-hover:scale-108"
+                />
                 <div
-                  className={`pt-0.5 flex items-center gap-1 text-[10px] sm:text-xs font-bold group-hover:translate-x-1 transition-transform ${
-                    isJewellery ? "text-[#D9BE80]" : "text-[#E6C4AD]"
+                  className={`absolute inset-0 bg-gradient-to-t ${
+                    isJewellery
+                      ? "from-[#141720]/95 via-[#181B24]/38 to-transparent"
+                      : "from-[#111D32]/95 via-[#111D32]/40 to-transparent"
                   }`}
-                >
-                  <span>Explore</span>
-                  <span>→</span>
+                />
+
+                <div className="relative z-10 space-y-1">
+                  <span
+                    className={`inline-block px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider shadow-2xs ${
+                      isJewellery
+                        ? "bg-[#1E232E]/90 text-[#F2E3BF] border border-[#D4B46A]/45"
+                        : "bg-white text-[#111D32]"
+                    }`}
+                  >
+                    {meta.tag}
+                  </span>
+                  <h3
+                    className={`font-display text-xs sm:text-sm font-bold leading-snug line-clamp-2 transition-colors ${
+                      isJewellery
+                        ? "text-white group-hover:text-[#F2E3BF]"
+                        : "text-white group-hover:text-[#F5E4D8]"
+                    }`}
+                  >
+                    {sub.name}
+                  </h3>
+                  <p className="text-[10px] text-white/75 line-clamp-1 hidden sm:block">
+                    {meta.subtitle}
+                  </p>
+                  <div
+                    className={`pt-0.5 flex items-center gap-1 text-[10px] sm:text-xs font-bold group-hover:translate-x-1 transition-transform ${
+                      isJewellery ? "text-[#D9BE80]" : "text-[#E6C4AD]"
+                    }`}
+                  >
+                    <span>Explore</span>
+                    <span>→</span>
+                  </div>
                 </div>
-              </div>
-            </Link>
-          );
-        })}
+              </Link>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
