@@ -4,7 +4,6 @@ import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { normalizeImageUrl } from "@/lib/utils/imageUrl";
-import { formatINR } from "@/lib/format";
 
 export type CategorySlideItem = {
   id: string;
@@ -241,7 +240,6 @@ export default function LayeredCategoryCarousel({
 
   const categoryQueryPrefix =
     store === "jewellery" ? "/shop?store=jewellery&category=" : "/shop?category=";
-  const productQuerySuffix = store === "jewellery" ? "?store=jewellery" : "";
 
   return (
     <section
@@ -422,56 +420,22 @@ export default function LayeredCategoryCarousel({
                       </Link>
                     </div>
 
-                    {/* Bottom Mini Shoppable Product Cards + Story Progress Segments */}
+                    {/* Bottom Category Explore CTA + Story Progress Segments */}
                     <div className="space-y-1.5">
-                      {isActive && slideProducts.length > 0 && (
-                        <div className={`grid gap-2 ${slideProducts.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
-                          {slideProducts.map((prod) => {
-                            const thumb = safeImageSrc(prod.images?.[0]?.imageUrl, fallbackCover);
-                            const price = prod.variants?.[0]?.price
-                              ? formatINR(Number(prod.variants[0].price))
-                              : null;
-                            return (
-                              <Link
-                                key={prod.id}
-                                href={`/products/${prod.slug}${productQuerySuffix}`}
-                                className={`flex items-center gap-2 p-1.5 rounded-xl bg-black/55 backdrop-blur-md border border-white/20 ${theme.productHoverBorder} transition-all group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F7EED7]`}
-                              >
-                                <span className="relative w-9 h-9 rounded-lg overflow-hidden bg-white shrink-0">
-                                  <Image
-                                    src={thumb}
-                                    alt={prod.name}
-                                    fill
-                                    sizes="36px"
-                                    onError={() => markImageFailed(thumb)}
-                                    className="object-cover"
-                                  />
-                                </span>
-                                <span className="min-w-0 flex-1 text-left">
-                                  <span className="block text-[9px] font-semibold text-white line-clamp-1 leading-tight">
-                                    {prod.name}
-                                  </span>
-                                  {price && (
-                                    <span className={`block text-[9px] font-mono font-bold mt-0.5 ${theme.priceColor}`}>
-                                      {price}
-                                    </span>
-                                  )}
-                                </span>
-                              </Link>
-                            );
-                          })}
-                        </div>
-                      )}
-                      {isActive && slideProducts.length === 0 && (
-                        <Link
-                          href={`${categoryQueryPrefix}${cat.slug}`}
-                          prefetch={true}
-                          className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-black/45 backdrop-blur-md border border-white/20 ${theme.productHoverBorder} text-[10px] font-bold uppercase tracking-wider text-white transition-all`}
-                        >
-                          <span>Explore {cat.name}</span>
-                          <span>→</span>
-                        </Link>
-                      )}
+                      <Link
+                        href={`${categoryQueryPrefix}${cat.slug}`}
+                        prefetch={isActive}
+                        onClick={(e) => {
+                          if (!isActive) e.preventDefault();
+                        }}
+                        tabIndex={isActive ? 0 : -1}
+                        className={`flex items-center justify-center gap-1.5 py-2 px-2.5 sm:py-2.5 sm:px-3.5 rounded-xl bg-black/50 backdrop-blur-md border border-white/20 ${theme.productHoverBorder} text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-white text-center leading-tight transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F7EED7] ${
+                          isActive ? "opacity-100" : "opacity-80 pointer-events-none"
+                        }`}
+                      >
+                        <span>Explore {cat.name}</span>
+                        <span className="shrink-0">→</span>
+                      </Link>
 
                       {/* Bottom Progress Bar Segments */}
                       <nav className="flex items-center gap-1.5 px-1" aria-label={`Choose a ${store} category`}>
