@@ -18,6 +18,7 @@
 .theme-garments {
   --font-fraunces: 'Fraunces', Georgia, serif;
   --font-inter: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-cormorant: 'Cormorant Garamond', Georgia, serif;
   --font-sans: var(--font-inter);
   --font-display: var(--font-fraunces);
 
