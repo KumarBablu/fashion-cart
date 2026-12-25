@@ -129,7 +129,7 @@ export default function BuyNowSizeModal({
   const pct = discountPercent(price, compareAt);
   const thumbUrl = product.images[0]?.imageUrl
     ? normalizeImageUrl(product.images[0].imageUrl)
-    : "/fashion-cart-logo-transparent.svg";
+    : "/jyomera-monogram.svg";
 
   function handleColourSelect(newColour: string) {
     if (!product) return;

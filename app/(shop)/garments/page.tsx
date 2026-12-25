@@ -310,7 +310,7 @@ export default async function HomePage() {
           <div className="p-8 sm:p-12 rounded-3xl border border-[#E5DFD5] bg-white shadow-lg grid grid-cols-1 lg:grid-cols-12 gap-8 items-center luxury-card-hover">
             <div className="lg:col-span-8 space-y-3">
               <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-[#F8EFE8] text-[#7C3F23] border border-[#A45D3D]/40">
-                ✦ Fashion Cart Privilege
+                ✦ JYOMERA Privilege
               </span>
               <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#161B26]">
                 Experience Everyday Luxury with Complete Peace of Mind

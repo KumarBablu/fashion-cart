@@ -124,7 +124,7 @@ export default function SellersManager({
           productMasterId: p.productId || `FC-PRD-${p.slug.slice(0, 8).toUpperCase()}`,
           productName: p.name,
           slug: p.slug,
-          brand: p.brand || "Fashion Cart",
+          brand: p.brand || "JYOMERA",
           categoryPath: catPath,
           imageUrl: p.primaryImage,
           sku: `FC-SKU-${p.slug.slice(0, 8).toUpperCase()}`,
@@ -146,7 +146,7 @@ export default function SellersManager({
             productMasterId: p.productId || `FC-PRD-${p.slug.slice(0, 8).toUpperCase()}`,
             productName: p.name,
             slug: p.slug,
-            brand: p.brand || "Fashion Cart",
+            brand: p.brand || "JYOMERA",
             categoryPath: catPath,
             imageUrl: p.primaryImage,
             sku: v.sku,
@@ -252,7 +252,7 @@ export default function SellersManager({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `fashion-cart-product-seller-mapping-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `jyomera-product-seller-mapping-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
     success("Mapping Exported 🎉", `Downloaded ${filteredRows.length} mapped SKU records.`);
@@ -610,7 +610,7 @@ export default function SellersManager({
                           {row.sellerPhone && (
                             <a
                               href={`https://wa.me/91${row.sellerPhone.replace(/[^0-9]/g, "").slice(-10)}?text=${encodeURIComponent(
-                                `Hello ${row.sellerName}, order inquiry from Fashion Cart for Product ID: ${row.productMasterId}, SKU: ${row.sku} (${row.productName}).`
+                                `Hello ${row.sellerName}, order inquiry from JYOMERA for Product ID: ${row.productMasterId}, SKU: ${row.sku} (${row.productName}).`
                               )}`}
                               target="_blank"
                               rel="noopener noreferrer"

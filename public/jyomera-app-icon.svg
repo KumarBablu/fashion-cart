@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-labelledby="jyomera-app-icon-title">
+  <title id="jyomera-app-icon-title">JYOMERA Mobile App Icon</title>
+  <defs>
+    <radialGradient id="emeraldGlow" cx="50%" cy="46%" r="58%" fx="50%" fy="46%">
+      <stop offset="0%" stop-color="#19595B" />
+      <stop offset="60%" stop-color="#0F3D3E" />
+      <stop offset="100%" stop-color="#092829" />
+    </radialGradient>
+    <linearGradient id="iconGold" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#DFC186" />
+      <stop offset="50%" stop-color="#C8A464" />
+      <stop offset="100%" stop-color="#B08B49" />
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="1024" height="1024" rx="224" ry="224" fill="url(#emeraldGlow)" />
+  <g transform="translate(262, 164) scale(2.85)">
+    <path fill="url(#iconGold)" d="M 58 46
+      C 96 46, 122 72, 122 116
+      L 122 162
+      C 122 204, 92 226, 56 226
+      C 26 226, 8 202, 8 174
+      C 8 150, 24 134, 42 134
+      C 56 134, 66 144, 66 158
+      C 66 170, 56 176, 50 182
+      C 44 188, 44 202, 58 206
+      C 78 212, 92 194, 92 162
+      L 92 84
+      C 92 64, 80 54, 58 54
+      Z" />
+    <path fill="url(#iconGold)" fill-rule="evenodd" d="M 134 8 Q 140 38, 168 46 Q 140 54, 134 84 Q 128 54, 100 46 Q 128 38, 134 8 Z
+      M 134 30 Q 138 42, 150 46 Q 138 50, 134 62 Q 130 50, 118 46 Q 130 42, 134 30 Z" />
+  </g>
+</svg>

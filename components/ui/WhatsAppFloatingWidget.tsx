@@ -66,7 +66,7 @@ export default function WhatsAppFloatingWidget() {
         onMouseEnter={() => setShowTooltip(true)}
         onMouseLeave={() => setShowTooltip(false)}
         className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#25D366] text-white flex items-center justify-center shadow-md hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#25D366]/40"
-        aria-label="Connect directly with Fashion Cart on WhatsApp"
+        aria-label="Connect directly with JYOMERA on WhatsApp"
         title="Chat with Stylist on WhatsApp"
       >
         {/* WhatsApp Official SVG Icon */}

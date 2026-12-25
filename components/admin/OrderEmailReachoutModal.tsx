@@ -46,27 +46,27 @@ export default function OrderEmailReachoutModal({
   const [statusMessage, setStatusMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const isJewellery = store === "jewellery";
-  const atelierTitle = isJewellery ? "Fashion Cart Imperial Jewels Atelier" : "Fashion Cart Haute Couture";
+  const atelierTitle = isJewellery ? "JYOMERA Imperial Jewels Atelier" : "JYOMERA Haute Couture";
 
   // Pre-configured Luxury Templates
   const applyTemplate = (key: TemplateKey) => {
     setActiveTemplate(key);
     setStatusMessage(null);
 
-    const baseUrl = typeof window !== "undefined" ? window.location.origin : "https://fashioncartstore.vercel.app";
+    const baseUrl = typeof window !== "undefined" ? window.location.origin : "https://jyomera.vercel.app";
     const orderLink = `${baseUrl}/account/orders/${orderNumber}`;
 
     if (key === "PAYMENT_REMINDER") {
       setSubject(`Gentle Reminder: Complete Payment Verification for Order #${orderNumber}`);
       setMessage(
-        `Dear ${customerName},\n\nWe have reserved your chosen items for Order #${orderNumber} at our ${atelierTitle}.\n\nTo begin artisan packaging and priority dispatch, we kindly request you to complete your UPI transfer and upload the payment confirmation screenshot or UTR reference.\n\nOnce received, our finance desk will verify and issue your official tax invoice immediately.\n\nThank you for choosing Fashion Cart!`
+        `Dear ${customerName},\n\nWe have reserved your chosen items for Order #${orderNumber} at our ${atelierTitle}.\n\nTo begin artisan packaging and priority dispatch, we kindly request you to complete your UPI transfer and upload the payment confirmation screenshot or UTR reference.\n\nOnce received, our finance desk will verify and issue your official tax invoice immediately.\n\nThank you for choosing JYOMERA!`
       );
       setActionText("Upload Payment Proof & View Order →");
       setActionUrl(orderLink);
     } else if (key === "ATELIER_PROCESSING") {
       setSubject(`Atelier Update: We are preparing Order #${orderNumber} for you`);
       setMessage(
-        `Dear ${customerName},\n\nWe are delighted to share that your Order #${orderNumber} has entered our atelier for tailoring inspection and luxury gift-box packaging.\n\nEvery piece is undergoing strict 6-point quality assurance to ensure flawless perfection upon arrival at your doorstep.\n\nYou will receive a live express AWB tracking link as soon as your parcel is handed over to our courier partner.\n\nWarm regards,\nFashion Cart Atelier Team`
+        `Dear ${customerName},\n\nWe are delighted to share that your Order #${orderNumber} has entered our atelier for tailoring inspection and luxury gift-box packaging.\n\nEvery piece is undergoing strict 6-point quality assurance to ensure flawless perfection upon arrival at your doorstep.\n\nYou will receive a live express AWB tracking link as soon as your parcel is handed over to our courier partner.\n\nWarm regards,\nJYOMERA Atelier Team`
       );
       setActionText("Track Your Order →");
       setActionUrl(orderLink);
@@ -78,14 +78,14 @@ export default function OrderEmailReachoutModal({
       setActionText("Review Order Address →");
       setActionUrl(orderLink);
     } else if (key === "COURIER_UPDATE") {
-      setSubject(`Logistics Update for your Fashion Cart Order #${orderNumber}`);
+      setSubject(`Logistics Update for your JYOMERA Order #${orderNumber}`);
       setMessage(
         `Dear ${customerName},\n\nHere is an update regarding the shipment of your Order #${orderNumber}.\n\nYour parcel is securely packed in tamper-evident luxury casing and is currently in transit with our premium courier partners.\n\nShould you need any assistance during transit, our concierge team is always at your service.`
       );
       setActionText("Track Consignment →");
       setActionUrl(orderLink);
     } else {
-      setSubject(`Regarding your Fashion Cart Order #${orderNumber}`);
+      setSubject(`Regarding your JYOMERA Order #${orderNumber}`);
       setMessage(`Dear ${customerName},\n\n`);
       setActionText("View Order Details →");
       setActionUrl(orderLink);
@@ -358,7 +358,7 @@ export default function OrderEmailReachoutModal({
                         type="text"
                         value={actionUrl}
                         onChange={(e) => setActionUrl(e.target.value)}
-                        placeholder="https://fashioncartstore.vercel.app/account/orders/..."
+                        placeholder="https://jyomera.vercel.app/account/orders/..."
                         className="w-full px-3 py-2 rounded-lg border border-[#E7DFD5] bg-white text-xs font-mono text-[11px]"
                       />
                     </div>

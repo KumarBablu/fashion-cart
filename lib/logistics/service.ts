@@ -56,7 +56,7 @@ export async function getDefaultPickupLocation(store: "garments" | "jewellery" =
         locationCode: `HUB-${store.toUpperCase()}-01`,
         store: "all",
         nickname: "Primary Logistics Dispatch Hub",
-        contactPerson: "Fashion Cart Logistics",
+        contactPerson: "JYOMERA Logistics",
         phone: "9876543210",
         addressLine1: "Ring Road Textile & Jewellery Hub",
         city: "Surat",
@@ -419,7 +419,7 @@ export async function getOrderShippingLabelPdf(orderId: string, store: "garments
 
   return generateShippingLabelPdf({
     orderNumber: order.orderNumber,
-    storeName: store === "jewellery" ? "Fashion Cart — Imperial Fine Jewellery" : "Fashion Cart — Atelier Haute Couture",
+    storeName: store === "jewellery" ? "JYOMERA — Imperial Fine Jewellery" : "JYOMERA — Couture Apparel",
     awbNumber: awb,
     carrierName: carrier,
     routingCode: order.shipment?.routingCode || `${addr.state.slice(0, 3).toUpperCase()}-01`,
@@ -428,7 +428,7 @@ export async function getOrderShippingLabelPdf(orderId: string, store: "garments
     weightKg: Number(order.shipment?.packageWeightKg || 0.5),
     customer: addr,
     sender: {
-      businessName: "Fashion Cart Logistics Hub",
+      businessName: "JYOMERA Logistics Hub",
       contactPerson: pickup.contactPerson,
       phone: pickup.phone,
       addressLine1: pickup.addressLine1,

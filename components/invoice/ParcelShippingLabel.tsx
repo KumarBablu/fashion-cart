@@ -78,17 +78,17 @@ export default function ParcelShippingLabel({ order, business }: ParcelProps) {
         {/* Top Carrier / Barcode Header */}
         <div className="flex items-center justify-between border-b-2 border-black pb-2.5">
           <div className="flex items-center gap-2.5">
-            <div className="relative h-8 w-8 overflow-hidden shrink-0">
+            <div className="relative h-8 w-24 overflow-hidden shrink-0">
               <Image
-                src="/fashion-cart-logo-transparent.svg"
-                alt="Logo"
+                src="/jyomera-logo-light.svg"
+                alt="JYOMERA Logo"
                 fill
-                sizes="32px"
-                className="object-contain"
+                sizes="96px"
+                className="object-contain object-left"
               />
             </div>
             <div>
-              <p className="font-black text-sm tracking-wider uppercase">{business?.businessName || "Fashion Cart"}</p>
+              <p className="font-black text-sm tracking-wider uppercase">{business?.businessName || "JYOMERA"}</p>
               <p className="text-[9px] uppercase tracking-widest text-slate-600">Luxury Logistics &amp; Express Delivery</p>
             </div>
           </div>
@@ -107,7 +107,7 @@ export default function ParcelShippingLabel({ order, business }: ParcelProps) {
             dangerouslySetInnerHTML={{ __html: barcodeSvg }}
           />
           <p className="text-[9px] font-mono text-slate-600">
-            AWB: {order.trackingNumber || `AWB-FC-${order.orderNumber.replace(/[^0-9]/g, "").slice(-8)}`} · Carrier: {order.carrierName || "Delhivery / BlueDart Express"}
+            AWB: {order.trackingNumber || `AWB-JYO-${order.orderNumber.replace(/[^0-9]/g, "").slice(-8)}`} · Carrier: {order.carrierName || "Delhivery / BlueDart Express"}
           </p>
         </div>
 
@@ -152,7 +152,7 @@ export default function ParcelShippingLabel({ order, business }: ParcelProps) {
           {/* Dispatcher Return Address */}
           <div className="border border-black p-2 rounded bg-slate-50">
             <p className="font-bold uppercase text-[9px] tracking-wider text-slate-600">IF UNDELIVERED, RETURN TO:</p>
-            <p className="font-extrabold text-slate-900 mt-0.5">{business?.businessName || "Fashion Cart"} (Returns Dept)</p>
+            <p className="font-extrabold text-slate-900 mt-0.5">{business?.businessName || "JYOMERA"} (Returns Dept)</p>
             <p className="text-slate-600 leading-tight">
               {business?.businessAddress || "Sonar Toli, City: Siwan, State: Bihar, PIN: 841226"}
             </p>

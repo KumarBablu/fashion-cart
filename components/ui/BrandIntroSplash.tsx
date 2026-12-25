@@ -59,7 +59,7 @@ export default function BrandIntroSplash() {
         backgroundColor: "var(--fc-bg)",
         backgroundImage: "radial-gradient(circle at 50% 45%, color-mix(in oklab, var(--fc-accent) 14%, transparent) 0%, var(--fc-bg) 75%)",
       }}
-      aria-label="Fashion Cart Luxury Entrance"
+      aria-label="JYOMERA Luxury Entrance"
     >
       {/* Subtle Cinematic Runway Silhouette Background */}
       <div className="absolute inset-0 opacity-12 mix-blend-multiply pointer-events-none">
@@ -83,22 +83,25 @@ export default function BrandIntroSplash() {
         {/* Monogram Emblem with Soft Aura */}
         <div className="relative">
           <div className="absolute -inset-6 bg-fc-accent/25 rounded-full blur-2xl animate-pulse" />
-          <div className="relative h-24 w-24 sm:h-32 sm:w-32 drop-shadow-xl transition-transform duration-500 hover:scale-105">
+          <div className="relative h-24 w-24 sm:h-28 sm:w-28 rounded-3xl bg-[#0F3D3E] p-4 border border-[#C8A464]/40 drop-shadow-xl transition-transform duration-500 hover:scale-105">
             <Image
-              src="/fashion-cart-logo-transparent.svg"
-              alt="Fashion Cart Luxury Monogram Emblem"
+              src="/jyomera-monogram.svg"
+              alt="JYOMERA Luxury Monogram Emblem"
               fill
               priority
-              sizes="128px"
-              className="object-contain"
+              sizes="112px"
+              className="object-contain p-3"
             />
           </div>
         </div>
 
         {/* Brand Wordmark & Tagline */}
         <div className="space-y-2">
-          <h1 className="font-display text-2xl sm:text-3xl font-black tracking-tight text-fc-text uppercase">
-            Fashion Cart
+          <h1
+            className="text-3xl sm:text-4xl font-medium tracking-[0.22em] text-fc-text uppercase"
+            style={{ fontFamily: "var(--font-cormorant), var(--font-fraunces), Georgia, serif" }}
+          >
+            JYOMERA
           </h1>
           
           {/* Accent Filament Divider */}
@@ -109,7 +112,7 @@ export default function BrandIntroSplash() {
           </div>
 
           <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.35em] font-semibold text-fc-accent">
-            The Premium Outlet · Siwan, Bihar
+            Fine Apparel &amp; Imperial Jewellery · Siwan
           </p>
         </div>
 

@@ -214,7 +214,7 @@ export async function POST(req: NextRequest) {
           try {
             const { buffer, invoiceNumber } = await generateInvoiceBufferForOrder(order.id);
             invoiceBuffer = buffer;
-            invoiceFilename = `FashionCart-Invoice-${order.orderNumber}-${invoiceNumber}.pdf`;
+            invoiceFilename = `JYOMERA-Invoice-${order.orderNumber}-${invoiceNumber}.pdf`;
           } catch (invErr) {
             console.error("Invoice generation error on payment verification:", invErr);
           }

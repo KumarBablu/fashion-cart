@@ -31,8 +31,8 @@ export default function DownloadCsvButton({
       a.href = url;
       const filename =
         type === "template"
-          ? "fashion-cart-bulk-upload-template.csv"
-          : `fashion-cart-${type}-${new Date().toISOString().split("T")[0]}.csv`;
+          ? "jyomera-bulk-upload-template.csv"
+          : `jyomera-${type}-${new Date().toISOString().split("T")[0]}.csv`;
       a.download = filename;
       document.body.appendChild(a);
       a.click();

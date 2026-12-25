@@ -2,7 +2,7 @@ import { getDb } from "@/lib/db";
 
 /**
  * Generates a sequential, store-isolated, human-friendly order/invoice number
- * (e.g. FC-GAR-2026-000001 for Garments, FC-JW-2026-000001 for Jewellery).
+ * (e.g. JYO-GAR-2026-000001 for Garments, JYO-JW-2026-000001 for Jewellery).
  * Uses an atomic upsert+increment on each respective store database.
  */
 async function nextSequence(store: "garments" | "jewellery", counterId: string): Promise<number> {
@@ -18,13 +18,13 @@ async function nextSequence(store: "garments" | "jewellery", counterId: string):
 export async function generateOrderNumber(store: "garments" | "jewellery" = "garments"): Promise<string> {
   const year = new Date().getFullYear();
   const seq = await nextSequence(store, `order-${store}-${year}`);
-  const prefix = store === "jewellery" ? "FC-JW" : "FC-GAR";
+  const prefix = store === "jewellery" ? "JYO-JW" : "JYO-GAR";
   return `${prefix}-${year}-${String(seq).padStart(6, "0")}`;
 }
 
 export async function generateInvoiceNumber(store: "garments" | "jewellery" = "garments"): Promise<string> {
   const year = new Date().getFullYear();
   const seq = await nextSequence(store, `invoice-${store}-${year}`);
-  const prefix = store === "jewellery" ? "FC-JWINV" : "FC-GARINV";
+  const prefix = store === "jewellery" ? "JYO-JWINV" : "JYO-GARINV";
   return `${prefix}-${year}-${String(seq).padStart(6, "0")}`;
 }

@@ -15,25 +15,20 @@ export default function AuthCard({
       <div className="w-full max-w-md space-y-6">
         {/* Brand Header with Official Logo */}
         <div className="text-center space-y-3">
-          <Link href="/" className="inline-flex flex-col items-center gap-1.5 group">
-            <div className="relative h-14 w-14 overflow-hidden transition-transform duration-200 group-hover:scale-105">
+          <Link href="/" className="inline-flex flex-col items-center gap-1 group">
+            <div className="relative h-12 w-40 overflow-hidden transition-transform duration-200 group-hover:scale-[1.03]">
               <Image
-                src="/fashion-cart-logo-transparent.svg"
-                alt="Fashion Cart Official Logo"
+                src="/jyomera-logo-light.svg"
+                alt="JYOMERA Official Logo"
                 fill
-                sizes="56px"
+                sizes="160px"
                 priority
                 className="object-contain"
               />
             </div>
-            <div className="flex flex-col items-center">
-              <span className="font-display font-black text-xl tracking-tight text-fc-text">
-                Fashion CART
-              </span>
-              <span className="text-[9px] uppercase tracking-[0.24em] font-bold text-fc-accent mt-0.5">
-                Premium Outlet
-              </span>
-            </div>
+            <span className="text-[9px] uppercase tracking-[0.24em] font-bold text-fc-accent">
+              Couture Apparel &amp; Imperial Jewels
+            </span>
           </Link>
           <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-fc-text">
             {title}

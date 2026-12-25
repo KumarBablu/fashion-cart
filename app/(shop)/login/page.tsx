@@ -281,7 +281,7 @@ function LoginForm() {
             </div>
             {errorCode === "ACCOUNT_NOT_FOUND" && (
               <div className="pt-2 border-t border-rose-500/20 flex items-center justify-between">
-                <span className="text-[11px] font-normal text-dim">New to Fashion CART?</span>
+                <span className="text-[11px] font-normal text-dim">New to JYOMERA?</span>
                 <Link
                   href="/register"
                   className="text-[11px] font-bold text-primary hover:underline flex items-center gap-1"
@@ -348,7 +348,7 @@ export default function LoginPage() {
   return (
     <AuthCard
       title="Welcome Back"
-      subtitle="Sign in to your Fashion CART account with your email or mobile number"
+      subtitle="Sign in to your JYOMERA account with your email or mobile number"
     >
       <Suspense fallback={<div className="text-xs text-dim text-center py-6">Loading sign in portal…</div>}>
         <LoginForm />

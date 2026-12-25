@@ -489,9 +489,9 @@ export default function CheckoutPage() {
         key: data.keyId,
         amount: data.amount,
         currency: data.currency || "INR",
-        name: store === "jewellery" ? "Fashion Cart Jewellery" : "Fashion Cart",
+        name: store === "jewellery" ? "JYOMERA Jewellery" : "JYOMERA",
         description: `Order #${data.orderNumber}`,
-        image: "/fashion-cart-logo-transparent.svg",
+        image: "/jyomera-icon-512.png",
         order_id: data.razorpayOrderId,
         prefill: {
           name: data.customer?.name || "",
@@ -682,18 +682,18 @@ export default function CheckoutPage() {
       {/* Header + 2-Step Guided Stepper */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-fc-border">
         <div className="flex items-center gap-3">
-          <div className="relative h-9 w-9 overflow-hidden">
+          <div className="relative h-9 w-9 rounded-xl bg-[#0F3D3E] p-1.5 overflow-hidden">
             <Image
-              src="/fashion-cart-logo-transparent.svg"
-              alt="Fashion Cart Logo"
+              src="/jyomera-monogram.svg"
+              alt="JYOMERA Logo"
               fill
               sizes="36px"
-              className="object-contain"
+              className="object-contain p-1.5"
             />
           </div>
           <div>
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-fc-text">Secure Checkout</h1>
-            <p className="text-[11px] text-fc-accent font-semibold">Official Fashion CART Storefront</p>
+            <p className="text-[11px] text-fc-accent font-semibold">Official JYOMERA Storefront</p>
           </div>
         </div>
 
@@ -789,7 +789,7 @@ export default function CheckoutPage() {
                   {items.map((item) => {
                     const img = item.product.images?.[0]?.imageUrl
                       ? normalizeImageUrl(item.product.images[0].imageUrl)
-                      : "/fashion-cart-logo-transparent.svg";
+                      : "/jyomera-monogram.svg";
                     const unitPrice = Number(item.variant.price);
                     const compareAt = item.variant.compareAtPrice
                       ? Number(item.variant.compareAtPrice)
@@ -1283,7 +1283,7 @@ export default function CheckoutPage() {
                                   Scan Store UPI QR &amp; Upload Receipt
                                 </span>
                                 <span className="text-[11px] text-fc-text-dim block">
-                                  Direct transfer to Fashion Cart UPI · Zero convenience fee
+                                  Direct transfer to JYOMERA UPI · Zero convenience fee
                                 </span>
                               </div>
                             </div>
@@ -1418,7 +1418,7 @@ export default function CheckoutPage() {
                   src={
                     items[0].product.images?.[0]?.imageUrl
                       ? normalizeImageUrl(items[0].product.images[0].imageUrl)
-                      : "/fashion-cart-logo-transparent.svg"
+                      : "/jyomera-monogram.svg"
                   }
                   alt={items[0].product.name}
                   fill

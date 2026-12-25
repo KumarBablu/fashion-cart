@@ -46,7 +46,7 @@ function getBaseUrl(): string {
     (process.env.VERCEL_PROJECT_PRODUCTION_URL
       ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
       : null) ||
-    "https://fashioncartstore.vercel.app";
+    "https://jyomera.vercel.app";
   return raw.replace(/\/+$/, "");
 }
 
@@ -150,8 +150,8 @@ function buildItemDescription(product: FeedProduct, store: StoreType): string {
 
   const suffix =
     store === "jewellery"
-      ? "Shop authentic fine jewellery at Fashion CART with fast delivery across India."
-      : "Shop curated premium apparel at Fashion CART with fast delivery across India.";
+      ? "Shop authentic fine jewellery at JYOMERA with fast delivery across India."
+      : "Shop curated premium apparel at JYOMERA with fast delivery across India.";
 
   return cleanText([existing || product.name, details, suffix].filter(Boolean).join(" "), 5000);
 }
@@ -180,7 +180,7 @@ function buildXmlItemsForStore(
         ? `${baseUrl}/products/${encodeURIComponent(product.slug)}?store=jewellery`
         : `${baseUrl}/products/${encodeURIComponent(product.slug)}`;
 
-    const brand = cleanText(product.brand, 70) || "Fashion CART";
+    const brand = cleanText(product.brand, 70) || "JYOMERA";
     const description = buildItemDescription(product, store);
     const gender = inferGender(product, store);
     const googleCategory = inferGoogleProductCategory(product, store);
@@ -345,9 +345,9 @@ export async function GET() {
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">',
     "  <channel>",
-    "    <title>Fashion CART — Product Feed</title>",
+    "    <title>JYOMERA — Product Feed</title>",
     `    <link>${escapeXml(baseUrl)}</link>`,
-    "    <description>Curated apparel, ethnic wear, and fine jewellery from Fashion CART.</description>",
+    "    <description>Curated apparel, ethnic wear, and fine jewellery from JYOMERA.</description>",
     ...items,
     "  </channel>",
     "</rss>",

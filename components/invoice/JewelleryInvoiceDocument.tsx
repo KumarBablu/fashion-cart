@@ -25,7 +25,7 @@ export default function JewelleryInvoiceDocument({
   const appBase =
     typeof window !== "undefined"
       ? window.location.origin
-      : process.env.NEXT_PUBLIC_APP_URL || "https://fashioncartstore.vercel.app";
+      : process.env.NEXT_PUBLIC_APP_URL || "https://jyomera.vercel.app";
   const verificationUrl = `${appBase}/invoices/${order.id}`;
 
   useEffect(() => {
@@ -65,7 +65,7 @@ export default function JewelleryInvoiceDocument({
           </button>
           <a
             href={`/api/invoices/${order.id}`}
-            download={`FashionCart-Jewellery-Invoice-${order.orderNumber}-${inv.invoiceNumber.replace(/\//g, "-")}.pdf`}
+            download={`JYOMERA-Jewellery-Invoice-${order.orderNumber}-${inv.invoiceNumber.replace(/\//g, "-")}.pdf`}
             target="_blank"
             rel="noopener noreferrer"
             className="px-4 sm:px-5 py-2.5 rounded-full font-bold text-xs uppercase tracking-wider bg-gradient-to-r from-[#D4B46A] via-[#B89348] to-[#9E7B33] text-[#171921] border border-[#E6D4A2] hover:brightness-105 shadow-sm flex items-center gap-1.5 transition-all cursor-pointer"
@@ -80,13 +80,13 @@ export default function JewelleryInvoiceDocument({
         {/* 1. Top Brand Header */}
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-1">
           <div className="flex items-center gap-3">
-            <div className="relative h-10 w-10 shrink-0">
+            <div className="relative h-10 w-32 shrink-0">
               <Image
-                src="/fashion-cart-logo-transparent.svg"
-                alt="Fashion Cart"
+                src="/jyomera-logo-light.svg"
+                alt="JYOMERA"
                 fill
-                sizes="40px"
-                className="object-contain"
+                sizes="128px"
+                className="object-contain object-left"
               />
             </div>
             <div>

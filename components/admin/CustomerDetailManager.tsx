@@ -64,7 +64,7 @@ export default function CustomerDetailManager({ customer: initialCustomer }: Cus
   });
 
   // Reach Form State
-  const [reachSubject, setReachSubject] = useState(`Fashion Cart Assistance — ${customer.name}`);
+  const [reachSubject, setReachSubject] = useState(`JYOMERA Assistance — ${customer.name}`);
   const [reachMessage, setReachMessage] = useState("");
   const [sendingReach, setSendingReach] = useState(false);
 
@@ -402,7 +402,7 @@ export default function CustomerDetailManager({ customer: initialCustomer }: Cus
                 <>
                   <a
                     href={`https://wa.me/91${customer.phone.replace(/[^0-9]/g, "").slice(-10)}?text=${encodeURIComponent(
-                      `Namaste ${customer.name}! 👗 Welcome to Fashion Cart Luxury Atelier. Use code *FIRST10* for 10% OFF + Free Delivery: https://fashion-cart-5p7k.vercel.app/shop`
+                      `Namaste ${customer.name}! 👗 Welcome to JYOMERA Luxury Atelier. Use code *FIRST10* for 10% OFF + Free Delivery: https://jyomera.vercel.app/shop`
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -413,7 +413,7 @@ export default function CustomerDetailManager({ customer: initialCustomer }: Cus
 
                   <a
                     href={`https://wa.me/91${customer.phone.replace(/[^0-9]/g, "").slice(-10)}?text=${encodeURIComponent(
-                      `Namaste ${customer.name}! 🛍️ Quick update from Fashion Cart regarding your orders: https://fashion-cart-5p7k.vercel.app/account`
+                      `Namaste ${customer.name}! 🛍️ Quick update from JYOMERA regarding your orders: https://jyomera.vercel.app/account`
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -424,7 +424,7 @@ export default function CustomerDetailManager({ customer: initialCustomer }: Cus
 
                   <a
                     href={`https://wa.me/91${customer.phone.replace(/[^0-9]/g, "").slice(-10)}?text=${encodeURIComponent(
-                      `Hello ${customer.name}! How can we assist you today at Fashion Cart?`
+                      `Hello ${customer.name}! How can we assist you today at JYOMERA?`
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"

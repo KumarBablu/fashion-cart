@@ -169,9 +169,9 @@ function PaymentContent({ params }: { params: Promise<{ orderId: string }> }) {
         key: rzpData.keyId,
         amount: rzpData.amount,
         currency: rzpData.currency || "INR",
-        name: activeStore === "jewellery" ? "Fashion Cart Jewellery" : "Fashion Cart",
+        name: activeStore === "jewellery" ? "JYOMERA Jewellery" : "JYOMERA",
         description: `Order #${rzpData.orderNumber}`,
-        image: "/fashion-cart-logo-transparent.svg",
+        image: "/jyomera-icon-512.png",
         order_id: rzpData.razorpayOrderId,
         prefill: {
           name: rzpData.customer?.name || "",

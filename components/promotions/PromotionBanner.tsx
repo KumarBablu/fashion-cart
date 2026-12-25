@@ -115,7 +115,7 @@ export default function PromotionBanner() {
 
     loadBanners();
 
-    // Listen for custom promotion refresh events (e.g. clicking Fashion Cart logo)
+    // Listen for custom promotion refresh events (e.g. clicking JYOMERA logo)
     const handleRefresh = () => {
       if (typeof window !== "undefined") {
         sessionStorage.removeItem("fc_promo_banner_dismissed");

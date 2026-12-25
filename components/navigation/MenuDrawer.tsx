@@ -122,24 +122,19 @@ export default function MenuDrawer({
         >
           {/* 1. Header Section */}
           <div className="p-4 sm:p-5 border-b border-fc-border bg-white flex items-center justify-between shrink-0 shadow-xs">
-            <div className="flex items-center gap-2.5 sm:gap-3">
-              <div className="relative h-9 w-9 shrink-0">
+            <div className="flex items-center gap-2.5">
+              <div className="relative h-9 w-32 shrink-0">
                 <Image
-                  src="/fashion-cart-logo-transparent.svg"
-                  alt="Fashion Cart Luxury Monogram"
+                  src="/jyomera-logo-light.svg"
+                  alt="JYOMERA Luxury Wordmark"
                   fill
-                  sizes="36px"
-                  className="object-contain"
+                  sizes="128px"
+                  className="object-contain object-left"
                 />
               </div>
-              <div className="flex flex-col justify-center">
-                <h2 className="font-display text-base sm:text-lg font-black text-fc-text tracking-tight leading-none">
-                  Fashion CART
-                </h2>
-                <p className="text-[9px] text-fc-accent uppercase tracking-[0.22em] font-bold mt-0.5 leading-none">
-                  Premium Outlet
-                </p>
-              </div>
+              <span className="text-[9px] text-fc-accent uppercase tracking-[0.18em] font-bold border-l border-fc-border pl-2">
+                {isJewellery ? "Jewels" : "Apparel"}
+              </span>
             </div>
 
             <button
@@ -206,7 +201,7 @@ export default function MenuDrawer({
             ) : (
               <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-fc-primary to-fc-primary-hover text-white space-y-2.5 shadow-sm">
                 <div>
-                  <h4 className="font-display text-sm font-bold text-white">Welcome to Fashion Cart</h4>
+                  <h4 className="font-display text-sm font-bold text-white">Welcome to JYOMERA</h4>
                   <p className="text-[11px] text-white/75 mt-0.5 leading-relaxed">
                     Sign in to track orders, save wishlists, and unlock member discounts.
                   </p>
@@ -350,7 +345,7 @@ export default function MenuDrawer({
                 className="flex items-center gap-2.5 p-3 rounded-2xl bg-white border border-fc-border text-xs font-bold text-fc-text hover:border-fc-accent hover:text-fc-accent transition-all shadow-2xs"
               >
                 <span>🏛️</span>
-                <span>About Fashion Cart</span>
+                <span>About JYOMERA</span>
               </Link>
               <Link
                 href="/contact"
@@ -394,7 +389,7 @@ export default function MenuDrawer({
                 </Link>
                 <WhatsAppConciergeButton
                   className="w-full flex items-center justify-between py-1 text-fc-text hover:text-fc-accent transition-colors cursor-pointer bg-transparent border-none p-0 text-left font-semibold text-xs"
-                  customMessage="Hi Fashion Cart Stylist, I am exploring your catalog from the menu drawer and would like personalized styling advice."
+                  customMessage="Hi JYOMERA Stylist, I am exploring your catalog from the menu drawer and would like personalized styling advice."
                 >
                   <span>💬 WhatsApp Stylist Concierge</span>
                   <span>→</span>
@@ -406,7 +401,7 @@ export default function MenuDrawer({
 
           {/* 5. Bottom Footer */}
           <div className="p-3.5 border-t border-fc-border bg-white flex items-center justify-between text-xs text-fc-text-dim shrink-0">
-            <span className="text-[11px]">Fashion Cart Premium Outlet · 2026</span>
+            <span className="text-[11px]">JYOMERA Luxury Atelier · 2026</span>
             <Link
               href="/contact"
               onClick={onClose}

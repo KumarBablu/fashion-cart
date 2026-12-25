@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
   if (!result || !result.product) {
     return {
-      title: "Product Not Found | Fashion Cart",
+      title: "Product Not Found | JYOMERA",
     };
   }
 
@@ -30,11 +30,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const primaryImage = product.images[0]?.imageUrl || "/og-image.png";
 
   return {
-    title: `${product.name} | Fashion Cart Luxury Atelier`,
-    description: product.description || `Discover ${product.name} mastercrafted with certified quality at Fashion Cart.`,
+    title: `${product.name} | JYOMERA Luxury Atelier`,
+    description: product.description || `Discover ${product.name} mastercrafted with certified quality at JYOMERA.`,
     openGraph: {
-      title: `${product.name} | Fashion Cart Luxury Atelier`,
-      description: product.description || `Discover ${product.name} at Fashion Cart.`,
+      title: `${product.name} | JYOMERA Luxury Atelier`,
+      description: product.description || `Discover ${product.name} at JYOMERA.`,
       images: [
         {
           url: primaryImage,
@@ -44,8 +44,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     },
     twitter: {
       card: "summary_large_image",
-      title: `${product.name} | Fashion Cart Luxury Atelier`,
-      description: product.description || `Discover ${product.name} at Fashion Cart.`,
+      title: `${product.name} | JYOMERA Luxury Atelier`,
+      description: product.description || `Discover ${product.name} at JYOMERA.`,
       images: [primaryImage],
     },
   };

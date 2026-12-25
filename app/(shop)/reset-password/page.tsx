@@ -215,7 +215,7 @@ export default function ResetPasswordPage() {
   return (
     <AuthCard
       title="Create New Password"
-      subtitle="Set a new secure password for your Fashion Cart account"
+      subtitle="Set a new secure password for your JYOMERA account"
     >
       <Suspense fallback={<div className="text-center text-xs text-dim py-6">Loading reset form…</div>}>
         <ResetPasswordForm />

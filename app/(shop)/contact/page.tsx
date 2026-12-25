@@ -79,8 +79,8 @@ export default function ContactPage() {
                 <span className="text-xl">✉️</span>
                 <div>
                   <p className="font-bold">Email Support Desk</p>
-                  <a href="mailto:Fashioncart.support@gmail.com" className="text-dim hover:text-primary transition-colors font-medium">
-                    Fashioncart.support@gmail.com
+                  <a href="mailto:jyomera.support@gmail.com" className="text-dim hover:text-primary transition-colors font-medium">
+                    jyomera.support@gmail.com
                   </a>
                   <p className="text-[10px] text-dim mt-0.5">Average response time: &lt; 2 hours</p>
                 </div>
@@ -92,7 +92,7 @@ export default function ContactPage() {
                   <p className="font-bold">WhatsApp Concierge Desk</p>
                   <WhatsAppConciergeButton
                     className="text-fc-accent font-bold hover:underline bg-transparent border-none p-0 cursor-pointer text-xs text-left"
-                    customMessage="Hi Fashion Cart Concierge, I have an inquiry and would like personal assistance."
+                    customMessage="Hi JYOMERA Concierge, I have an inquiry and would like personal assistance."
                   >
                     +91 97710 39201 ↗
                   </WhatsAppConciergeButton>
@@ -105,7 +105,7 @@ export default function ContactPage() {
                 <div>
                   <p className="font-bold">Registered Office &amp; Logistics Hub</p>
                   <p className="text-dim leading-relaxed">
-                    Fashion Cart Premium Outlet<br />
+                    JYOMERA Luxury Atelier<br />
                     Sonar Toli, City: Siwan, State: Bihar, PIN: 841226
                   </p>
                 </div>
@@ -135,9 +135,9 @@ export default function ContactPage() {
             </p>
             <div className="text-[11px] text-dim space-y-1 pt-1 bg-black/5 dark:bg-white/5 p-3 rounded-xl">
               <p><strong>Designation:</strong> Head of Grievance Redressal &amp; Compliance</p>
-              <p><strong>Entity:</strong> Fashion Cart</p>
+              <p><strong>Entity:</strong> JYOMERA</p>
               <p><strong>Address:</strong> Sonar Toli, Siwan, Bihar - 841226, India</p>
-              <p><strong>Email:</strong> <a href="mailto:Fashioncart.support@gmail.com" className="text-primary underline">Fashioncart.support@gmail.com</a></p>
+              <p><strong>Email:</strong> <a href="mailto:jyomera.support@gmail.com" className="text-primary underline">jyomera.support@gmail.com</a></p>
               <p className="text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold pt-0.5">
                 ✓ Acknowledgment within 48 hours · Resolution within 30 days
               </p>

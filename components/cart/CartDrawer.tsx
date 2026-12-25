@@ -179,13 +179,13 @@ export default function CartDrawer({
           {/* 1. Header Section */}
           <div className="p-4 sm:p-5 border-b border-fc-border bg-white flex items-center justify-between shrink-0 shadow-xs">
             <div className="flex items-center gap-3">
-              <div className="relative h-9 w-9 shrink-0">
+              <div className="relative h-9 w-9 rounded-xl bg-[#0F3D3E] p-1.5 shrink-0">
                 <Image
-                  src="/fashion-cart-logo-transparent.svg"
-                  alt="Fashion Cart Luxury Monogram"
+                  src="/jyomera-monogram.svg"
+                  alt="JYOMERA Luxury Monogram"
                   fill
                   sizes="36px"
-                  className="object-contain"
+                  className="object-contain p-1.5"
                 />
               </div>
               <div>
@@ -200,7 +200,7 @@ export default function CartDrawer({
                   )}
                 </div>
                 <p className="text-[10px] text-fc-accent uppercase tracking-[0.2em] font-bold mt-0.5">
-                  Fashion Cart Premium Outlet
+                  JYOMERA Luxury Atelier
                 </p>
               </div>
             </div>

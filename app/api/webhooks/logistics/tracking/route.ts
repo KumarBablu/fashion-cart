@@ -3,7 +3,7 @@ import { processLogisticsWebhook } from "@/lib/logistics/service";
 
 export async function GET() {
   return NextResponse.json(
-    { status: "ok", message: "Fashion Cart Logistics Webhook Receiver Active" },
+    { status: "ok", message: "JYOMERA Logistics Webhook Receiver Active" },
     {
       status: 200,
       headers: {

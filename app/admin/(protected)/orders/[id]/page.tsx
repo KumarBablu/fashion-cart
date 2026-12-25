@@ -175,7 +175,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
           {addr?.mobileNumber && (
             <a
               href={`https://wa.me/${addr.mobileNumber.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(
-                `Hello ${addr.fullName}, this is Fashion Cart Concierge regarding your Order #${order.orderNumber}.`
+                `Hello ${addr.fullName}, this is JYOMERA Concierge regarding your Order #${order.orderNumber}.`
               )}`}
               target="_blank"
               rel="noopener noreferrer"

@@ -93,7 +93,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
       try {
         const { buffer, invoiceNumber } = await generateInvoiceBufferForOrder(payment.orderId);
         invoiceBuffer = buffer;
-        invoiceFilename = `FashionCart-Invoice-${payment.order.orderNumber}-${invoiceNumber}.pdf`;
+        invoiceFilename = `JYOMERA-Invoice-${payment.order.orderNumber}-${invoiceNumber}.pdf`;
       } catch (err) {
         console.error("Invoice generation failed for order", payment.orderId, err);
       }

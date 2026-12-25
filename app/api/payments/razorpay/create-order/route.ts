@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
     }
 
     const addressSnapshot = (fullOrder?.shippingAddressSnapshot || order.shippingAddressSnapshot) as Record<string, string> | null;
-    const appUrl = process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || "https://fashioncartstore.vercel.app";
+    const appUrl = process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || "https://jyomera.vercel.app";
 
     // Format rich items summary for the Razorpay transaction dashboard
     const itemsSummary = fullOrder?.items?.length

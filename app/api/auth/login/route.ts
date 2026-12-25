@@ -126,7 +126,7 @@ export async function POST(req: NextRequest) {
     if (hasLiveSmsGateway && user.phone) {
       sendMobileSms({
         to: user.phone,
-        message: `Fashion Cart Admin OTP: ${challenge.otpCode}. Valid for 10 minutes. Do not share this code with anyone.`,
+        message: `JYOMERA Admin OTP: ${challenge.otpCode}. Valid for 10 minutes. Do not share this code with anyone.`,
         templateType: "OTP",
       }).catch((err) => console.error("Admin OTP SMS dispatch error:", err));
     }

@@ -8,7 +8,7 @@ import { formatINR } from "@/lib/format";
 const APP_URL =
   process.env.NEXT_PUBLIC_APP_URL ||
   (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : null) ||
-  "https://fashion-cart-5p7k.vercel.app";
+  "https://jyomera.vercel.app";
 
 export const BOUTIQUE_PHONE = process.env.NEXT_PUBLIC_SUPPORT_PHONE || "919771039201";
 
@@ -46,7 +46,7 @@ export function getCustomerInquiryWhatsAppMessage(params: {
   customMessage?: string | null;
 }): string {
   const lines: string[] = [
-    "Namaste Fashion Cart Outlet! 🛍️",
+    "Namaste JYOMERA! 🛍️",
     "",
     "*Customer Information:*",
   ];
@@ -90,7 +90,7 @@ export function getCustomerInquiryWhatsAppMessage(params: {
   lines.push("*Message / Query:*");
   lines.push(
     params.customMessage ||
-      "Hi Fashion Cart team, I would like assistance with outfit styling, sizing details, or placing an order."
+      "Hi JYOMERA team, I would like assistance with outfit styling, sizing details, or placing an order."
   );
 
   return lines.join("\n");
@@ -100,8 +100,8 @@ export function getCustomerInquiryWhatsAppMessage(params: {
 // 2. Welcome / Signup WhatsApp
 // -------------------------------------------------------------
 export function getWelcomeWhatsAppMessage(name: string): string {
-  return `Namaste ${name}! 👗 Welcome to Fashion Cart Premium Outlet.
-Your shopping account is now active. Enjoy our mastercrafted kurtis, tailored shirts, and luxury apparel.
+  return `Namaste ${name}! 👗 Welcome to JYOMERA.
+Your shopping account is now active. Enjoy our mastercrafted kurtis, tailored shirts, and imperial jewellery.
 
 🎁 Special Welcome Gift: Use code *FIRST10* at checkout for 10% OFF + Free Express Delivery.
 Explore latest collection: ${APP_URL}/shop`;
@@ -118,7 +118,7 @@ export function getOrderPlacedWhatsAppMessage(order: {
 }): string {
   const name = order.user?.name || "Shopper";
   return `Namaste ${name}! 🛍️
-Thank you for shopping with Fashion Cart! Your order *#${order.orderNumber}* for *${formatINR(order.total)}* has been successfully received.
+Thank you for shopping with JYOMERA! Your order *#${order.orderNumber}* for *${formatINR(order.total)}* has been successfully received.
 
 📦 View live order status & invoice:
 ${APP_URL}/account/orders/${order.id}`;
@@ -134,7 +134,7 @@ export function getPaymentVerifiedWhatsAppMessage(order: {
 }): string {
   const name = order.user?.name || "Customer";
   return `Namaste ${name}! 🎉
-Your payment for Fashion Cart Order *#${order.orderNumber}* has been verified!
+Your payment for JYOMERA Order *#${order.orderNumber}* has been verified!
 Our master packaging team is now preparing and packing your pieces for dispatch.
 
 📄 Download Official GST Tax Invoice PDF:
@@ -155,7 +155,7 @@ export function getOrderShippedWhatsAppMessage(order: {
   const carrier = order.carrierName || "Express Courier";
   const awb = order.trackingNumber || "Assigned";
   return `Namaste ${name}! 🚚
-Your Fashion Cart package *#${order.orderNumber}* has shipped!
+Your JYOMERA package *#${order.orderNumber}* has shipped!
 
 📦 Carrier: *${carrier}*
 🔖 Tracking AWB: *${awb}*
@@ -174,7 +174,7 @@ export function getOrderDeliveredWhatsAppMessage(order: {
 }): string {
   const name = order.user?.name || "Customer";
   return `Namaste ${name}! 🎁
-Your Fashion Cart Order *#${order.orderNumber}* has been delivered!
+Your JYOMERA Order *#${order.orderNumber}* has been delivered!
 We hope you love your new outfit.
 
 ⭐ Please leave a quick review to help other shoppers:
@@ -185,7 +185,7 @@ ${APP_URL}/account/orders/${order.id}`;
 // 7. Payment Proof Submission WhatsApp (Customer to Store Owner)
 // -------------------------------------------------------------
 export function getPaymentProofWhatsAppMessage(orderNumber: string, total: any, utr?: string | null): string {
-  return `Namaste Fashion Cart Boutique! 💳
+  return `Namaste JYOMERA Boutique! 💳
 I have completed UPI payment for Order *#${orderNumber}* (Total: ${formatINR(total)}).
 
 UTR / Transaction ID: *${utr || "Attached"}*
@@ -196,7 +196,7 @@ Please find my payment screenshot attached for verification.`;
 // 8. Password Recovery / Account Assistance WhatsApp
 // -------------------------------------------------------------
 export function getPasswordResetSupportWhatsAppMessage(emailOrPhone: string): string {
-  return `Namaste Fashion Cart Support! 🔑
+  return `Namaste JYOMERA Support! 🔑
 I need assistance recovering/resetting my account login password.
 Registered Identifier: *${emailOrPhone}*`;
 }

@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import PromotionsManager from "@/components/admin/PromotionsManager";
 
 export const metadata = {
-  title: "Promotions & Banners | Fashion Cart Admin",
+  title: "Promotions & Banners | JYOMERA Admin",
 };
 
 export const dynamic = "force-dynamic";

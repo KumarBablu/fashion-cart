@@ -224,7 +224,7 @@ export default function JewelleryDetailsSection({
 
                 {openAccordions.general && (
                   <div className="px-6 pb-6 pt-1 grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-5">
-                    <SpecItem value={brand || "Fashion Cart Atelier"} label="Brand / Line" />
+                    <SpecItem value={brand || "JYOMERA Atelier"} label="Brand / Line" />
                     <SpecItem value={productType || "Fashion Jewellery"} label="Product Type" />
                     <SpecItem value={displayOccasion} label="Occasion" />
                     <SpecItem value={origin} label="Country of Origin" />

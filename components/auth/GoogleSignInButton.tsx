@@ -49,7 +49,7 @@ export default function GoogleSignInButton({
   const { success, error: toastError } = useToast();
 
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
-  const isConfigured = Boolean(clientId && !clientId.includes("fashioncartdemo"));
+  const isConfigured = Boolean(clientId && !clientId.includes("fashioncartdemo") && !clientId.includes("jyomerademo"));
 
   async function handleCredentialResponse(response: { credential: string }) {
     if (!response.credential) return;
@@ -217,7 +217,7 @@ export default function GoogleSignInButton({
                 <li>Click <strong>Create Credentials &gt; OAuth Client ID</strong> (Web Application)</li>
                 <li>
                   Add Authorized Javascript origin: <br />
-                  <code className="px-1.5 py-0.5 bg-slate-200 rounded font-mono text-[10px] select-all">https://fashion-cart-5p7k.vercel.app</code>
+                  <code className="px-1.5 py-0.5 bg-slate-200 rounded font-mono text-[10px] select-all">https://jyomera.vercel.app</code>
                 </li>
                 <li>
                   Copy your Client ID and set in Vercel Environment Variables as: <br />

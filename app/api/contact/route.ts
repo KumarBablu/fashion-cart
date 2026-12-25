@@ -49,17 +49,17 @@ export async function POST(req: NextRequest) {
     <div style="font-family: sans-serif; color: #f3f4f6; background-color: #14171d; padding: 24px; border-radius: 12px;">
       <h2 style="color: #fbbf24; margin-top: 0;">We have received your message! ✉️</h2>
       <p>Hello ${safeName},</p>
-      <p>Thank you for reaching out to Fashion Cart. Our customer care team has received your inquiry regarding <strong>"${safeSubject}"</strong> and will get back to you within 24 hours.</p>
+      <p>Thank you for reaching out to JYOMERA. Our customer care team has received your inquiry regarding <strong>"${safeSubject}"</strong> and will get back to you within 24 hours.</p>
       <div style="background-color: #1b2029; padding: 16px; border-radius: 8px; border: 1px solid #282f3d; margin: 16px 0;">
         <p style="margin: 0; font-size: 13px; color: #d1d5db;"><strong>Your Message:</strong><br />${safeMessage}</p>
       </div>
-      <p style="font-size: 12px; color: #9ca3af;">Warm regards,<br />Fashion Cart Support Team</p>
+      <p style="font-size: 12px; color: #9ca3af;">Warm regards,<br />JYOMERA Support Team</p>
     </div>
   `;
 
   sendEmail({
     to: email,
-    subject: `Message Received: ${fullSubject} (Fashion Cart)`,
+    subject: `Message Received: ${fullSubject} (JYOMERA)`,
     html: ackHtml,
     templateName: "CONTACT_ACK",
   }).catch(() => null);

@@ -30,23 +30,23 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const formattedHtml = `
       <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E8E3D8; border-radius: 16px; overflow: hidden; color: #0C3B2E;">
         <div style="background-color: #0C3B2E; padding: 24px; text-align: center;">
-          <h1 style="color: #FFFFFF; margin: 0; font-size: 20px; font-weight: 800; letter-spacing: 1px;">Fashion Cart</h1>
+          <h1 style="color: #FFFFFF; margin: 0; font-size: 20px; font-weight: 800; letter-spacing: 1px;">JYOMERA</h1>
           <p style="color: #FFBA00; margin: 4px 0 0 0; font-size: 11px; text-transform: uppercase; letter-spacing: 2px;">Customer Support &amp; Boutique Concierge</p>
         </div>
         <div style="padding: 28px 24px; line-height: 1.6; font-size: 14px; color: #2C483F;">
           <p style="margin-top: 0;">Hello <strong>${customer.name}</strong>,</p>
           <div style="background-color: #FAF8F5; border: 1px solid #E8E3D8; border-radius: 12px; padding: 18px; margin: 20px 0; white-space: pre-wrap; font-size: 14px; color: #0C3B2E; line-height: 1.6;">${message}</div>
-          <p style="margin-bottom: 0;">Warm regards,<br /><strong>Fashion Cart Support Team</strong></p>
+          <p style="margin-bottom: 0;">Warm regards,<br /><strong>JYOMERA Support Team</strong></p>
         </div>
         <div style="padding: 16px 24px; background: #FAF8F5; border-top: 1px solid #E8E3D8; text-align: center; font-size: 11px; color: #5B7A6F;">
-          Sent to ${customer.email} · Fashion Cart Luxury Atelier &amp; Fine Apparel
+          Sent to ${customer.email} · JYOMERA Luxury Atelier &amp; Fine Apparel
         </div>
       </div>
     `;
 
     const result = await sendEmail({
       to: customer.email,
-      subject: `${subject} — Fashion Cart`,
+      subject: `${subject} — JYOMERA`,
       html: formattedHtml,
       templateName: "ADMIN_DIRECT_MESSAGE",
       metadata: { customerId: customer.id, sentByAdmin: admin.email },

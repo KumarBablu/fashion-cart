@@ -18,19 +18,19 @@ function slugify(s: string) {
 // Cleans third-party marketplace platform references and promotional noise
 function sanitizeDescription(desc: string, title: string, brand: string, material: string): string {
   if (!desc) {
-    return `${title} crafted with exquisite ${material || "premium materials"} and luxury finishing, curated exclusively for Fashion Cart.`;
+    return `${title} crafted with exquisite ${material || "premium materials"} and luxury finishing, curated exclusively for JYOMERA.`;
   }
 
   let cleaned = desc
     .replace(/Buy\s+.*?\s+For\s+Only\s+Rs\.\s*[0-9.]+\s+Online\s+in\s+India\.?/gi, "")
     .replace(/Shop\s+Online\s+For\s+(?:Apparels|Jewellery)\.?/gi, "")
     .replace(/Huge\s+Collection\s+of\s+Branded\s+(?:Clothes|Jewellery)\s+Only\s+at\s+Flipkart\.com\.?/gi, "")
-    .replace(/\b(Flipkart|Amazon|Meesho|Myntra|Snapdeal|Ajio|Shopsy|TataCliq|Nykaa)\b(?:\.com)?/gi, "Fashion Cart")
+    .replace(/\b(Flipkart|Amazon|Meesho|Myntra|Snapdeal|Ajio|Shopsy|TataCliq|Nykaa)\b(?:\.com)?/gi, "JYOMERA")
     .replace(/\s+/g, " ")
     .trim();
 
   if (cleaned.length < 15) {
-    cleaned = `${title} from ${brand || "Fashion Cart Atelier"} crafted with ${material || "fine craftsmanship"} and tailored for premium elegance and splendour.`;
+    cleaned = `${title} from ${brand || "JYOMERA Atelier"} crafted with ${material || "fine craftsmanship"} and tailored for premium elegance and splendour.`;
   }
 
   return cleaned;
@@ -418,7 +418,7 @@ export async function POST(req: NextRequest) {
 
         const rawTitle = getVal(colIndex.title);
         const title = rawTitle || (isJewellery ? "Imperial Jewellery Masterpiece" : "Luxury Garment Listing");
-        const brand = getVal(colIndex.brand) || (isJewellery ? "Imperial Fine Jewels" : "Fashion Cart Atelier");
+        const brand = getVal(colIndex.brand) || (isJewellery ? "JYOMERA Fine Jewels" : "JYOMERA Atelier");
         const rawCustomProductId = getVal(colIndex.productId);
         const rawSlug = getVal(colIndex.slug);
         const rawSku = getVal(colIndex.sku);

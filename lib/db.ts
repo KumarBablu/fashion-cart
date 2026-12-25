@@ -57,7 +57,7 @@ globalForPrisma.prismaClients["default"] = prisma;
 /**
  * Returns the Prisma client for the requested store ("garments", "jewellery", etc.).
  * Dynamically resolves connection URLs from environment variables:
- * - "jewellery": JEWELLERY_DATABASE_URL (fashion-cart-jwellery Supabase DB)
+ * - "jewellery": JEWELLERY_DATABASE_URL (jyomera-jewellery Supabase DB)
  * - "garments": GARMENTS_DATABASE_URL or DATABASE_URL
  */
 export function getDb(store: string = "garments"): PrismaClient {

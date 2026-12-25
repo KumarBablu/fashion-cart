@@ -41,8 +41,8 @@ async function getEmailTransport() {
   const rawPass = settings?.smtpPassword || process.env.SMTP_PASS;
   const pass = rawPass ? rawPass.replace(/\s+/g, "") : undefined;
   const secure = settings?.smtpSecure ?? (port === 465);
-  const fromEmail = settings?.fromEmail || user || "Fashioncart.support@gmail.com";
-  const fromName = settings?.fromName || process.env.FROM_NAME || "Fashion Cart Premium Outlet";
+  const fromEmail = settings?.fromEmail || user || "jyomera.support@gmail.com";
+  const fromName = settings?.fromName || process.env.FROM_NAME || "JYOMERA";
 
   const isConfigured = !!(host && user && pass);
 
@@ -152,7 +152,7 @@ export async function sendWelcomeEmail(user: { name: string; email: string }) {
   const html = welcomeEmailTemplate(user.name);
   return sendEmail({
     to: user.email,
-    subject: "Welcome to Fashion Cart! 🎉 Your 10% Welcome Gift Inside",
+    subject: "Welcome to JYOMERA! 🎉 Your 10% Welcome Gift Inside",
     html,
     templateName: "WELCOME",
     metadata: { userId: user.name },
@@ -163,7 +163,7 @@ export async function sendPasswordResetEmail(user: { name: string; email: string
   const html = passwordResetEmailTemplate(user.name, resetUrl, recoveryCode);
   return sendEmail({
     to: user.email,
-    subject: "Reset Your Fashion Cart Password (Recovery Link)",
+    subject: "Reset Your JYOMERA Password (Recovery Link)",
     html,
     templateName: "PASSWORD_RESET",
     metadata: { recoveryCode },
@@ -187,7 +187,7 @@ export async function sendOrderPlacedEmail(order: any) {
   // 1. Send confirmation to Customer
   const customerResult = await sendEmail({
     to: order.user.email,
-    subject: `Order Confirmed: #${order.orderNumber} (Fashion Cart)`,
+    subject: `Order Confirmed: #${order.orderNumber} (JYOMERA)`,
     html,
     templateName: "ORDER_PLACED",
     metadata: { orderId: order.id, orderNumber: order.orderNumber, total: order.total },
@@ -196,6 +196,11 @@ export async function sendOrderPlacedEmail(order: any) {
   // 2. Also send alert to Admin
   const settings = await prisma.emailSettings.findFirst().catch(() => null);
   const adminEmail = settings?.notifyAdminEmail || process.env.ADMIN_NOTIFY_EMAIL || "bablusoni2825@gmail.com";
+  const adminBaseUrl = (
+    process.env.NEXT_PUBLIC_APP_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : null) ||
+    "https://jyomera.vercel.app"
+  ).replace(/\/+$/, "");
 
   if (adminEmail && adminEmail !== order.user.email) {
     await sendEmail({
@@ -209,7 +214,7 @@ export async function sendOrderPlacedEmail(order: any) {
           <p><strong>Total Value:</strong> ₹${Number(order.total).toLocaleString("en-IN")}</p>
           <p><strong>Payment Method:</strong> ${order.paymentMethod}</p>
           <p style="margin-top: 20px;">
-            <a href="https://fashion-cart-5p7k.vercel.app/admin/orders/${order.id}" style="background-color: #0C3B2E; color: white; padding: 10px 20px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">
+            <a href="${adminBaseUrl}/admin/orders/${order.id}" style="background-color: #0C3B2E; color: white; padding: 10px 20px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">
               View Order in Admin Dashboard →
             </a>
           </p>
@@ -227,6 +232,11 @@ export async function sendOrderPlacedEmail(order: any) {
 export async function sendPaymentProofSubmittedAdminAlert(order: any, utrNumber?: string | null) {
   const settings = await prisma.emailSettings.findFirst().catch(() => null);
   const adminEmail = settings?.notifyAdminEmail || process.env.ADMIN_NOTIFY_EMAIL || "bablusoni2825@gmail.com";
+  const adminBaseUrl = (
+    process.env.NEXT_PUBLIC_APP_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : null) ||
+    "https://jyomera.vercel.app"
+  ).replace(/\/+$/, "");
 
   if (adminEmail) {
     await sendEmail({
@@ -240,7 +250,7 @@ export async function sendPaymentProofSubmittedAdminAlert(order: any, utrNumber?
           <p><strong>Customer:</strong> ${order.user?.name || "Customer"}</p>
           <p><strong>UTR / Transaction ID:</strong> <span style="font-family: monospace; font-weight: bold;">${utrNumber || "N/A"}</span></p>
           <p style="margin-top: 20px;">
-            <a href="https://fashion-cart-5p7k.vercel.app/admin/payments" style="background-color: #FFBA00; color: #0C3B2E; padding: 10px 20px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">
+            <a href="${adminBaseUrl}/admin/payments" style="background-color: #FFBA00; color: #0C3B2E; padding: 10px 20px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">
               Open Payment Verification Desk →
             </a>
           </p>
@@ -307,7 +317,7 @@ export async function sendOrderCancelledEmail(order: any, reason?: string | null
 
 export async function sendContactInquiryEmail(name: string, email: string, subject: string, message: string) {
   const settings = await prisma.emailSettings.findFirst().catch(() => null);
-  const notifyEmail = settings?.notifyAdminEmail || process.env.ADMIN_NOTIFY_EMAIL || "admin@fashioncart.shop";
+  const notifyEmail = settings?.notifyAdminEmail || process.env.ADMIN_NOTIFY_EMAIL || "jyomera.support@gmail.com";
 
   const html = contactInquiryEmailTemplate(name, email, subject, message);
   return sendEmail({
@@ -334,7 +344,7 @@ export async function sendLoginAlertEmail({
   const html = loginAlertEmailTemplate(name, identifier, timestamp, userAgent);
   return sendEmail({
     to: email,
-    subject: "🔐 Security Notice: Successful Login (Fashion Cart)",
+    subject: "🔐 Security Notice: Successful Login (JYOMERA)",
     html,
     templateName: "LOGIN_ALERT",
     metadata: { identifier, timestamp, userAgent },
@@ -356,7 +366,7 @@ export async function sendFailedLoginAlertEmail({
   const html = failedLoginAlertEmailTemplate(name, identifier, timestamp, userAgent);
   return sendEmail({
     to: email,
-    subject: "⚠️ Security Warning: Unsuccessful Login Attempt (Fashion Cart)",
+    subject: "⚠️ Security Warning: Unsuccessful Login Attempt (JYOMERA)",
     html,
     templateName: "FAILED_LOGIN_ALERT",
     metadata: { identifier, timestamp, userAgent },
@@ -375,7 +385,7 @@ export async function sendProfileUpdatedEmail({
   const html = profileUpdatedEmailTemplate(name, email, changesSummary);
   return sendEmail({
     to: email,
-    subject: "👤 Notice: Your Fashion Cart Profile Was Updated",
+    subject: "👤 Notice: Your JYOMERA Profile Was Updated",
     html,
     templateName: "PROFILE_UPDATED",
     metadata: { changesSummary },
@@ -418,7 +428,7 @@ export async function sendAccountDeletedEmail(user: { name: string; email: strin
   const html = accountDeletedEmailTemplate(user.name, user.email);
   return sendEmail({
     to: user.email,
-    subject: "Notice: Your Fashion Cart Account Has Been Closed",
+    subject: "Notice: Your JYOMERA Account Has Been Closed",
     html,
     templateName: "ACCOUNT_DELETED",
     metadata: { userEmail: user.email },
@@ -471,10 +481,10 @@ export async function sendAdminLoginOtpEmail({
   const timestamp = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
   const html = adminLoginOtpEmailTemplate(name, otpCode, expiryMinutes, timestamp, userAgent);
 
-  // If the admin account uses an internal placeholder domain (@fashioncart.shop),
+  // If the admin account uses an internal placeholder domain (@fashioncart.shop or @jyomera.shop),
   // deliver the OTP to the configured admin notification mailbox as well so it isn't lost.
   let targetEmail = email;
-  if (email.toLowerCase().endsWith("@fashioncart.shop")) {
+  if (email.toLowerCase().endsWith("@fashioncart.shop") || email.toLowerCase().endsWith("@jyomera.shop")) {
     const settings = await prisma.emailSettings.findFirst().catch(() => null);
     const fallbackAdmin = settings?.notifyAdminEmail || process.env.ADMIN_NOTIFY_EMAIL || "bablusoni2825@gmail.com";
     if (fallbackAdmin) {
@@ -484,7 +494,7 @@ export async function sendAdminLoginOtpEmail({
 
   const result = await sendEmail({
     to: targetEmail,
-    subject: "🔐 Fashion Cart Admin Login OTP Verification Code",
+    subject: "🔐 JYOMERA Admin Login OTP Verification Code",
     html,
     templateName: "ADMIN_LOGIN_OTP",
     metadata: { adminEmail: email, deliveredTo: targetEmail, expiryMinutes, timestamp },

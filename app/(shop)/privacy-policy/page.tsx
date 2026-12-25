@@ -1,6 +1,6 @@
 export const metadata = {
-  title: "Privacy Policy & Data Protection — Fashion Cart",
-  description: "Learn how Fashion Cart collects, safeguards, and processes your personal information in compliance with Indian DPDP Act and international data standards.",
+  title: "Privacy Policy & Data Protection — JYOMERA",
+  description: "Learn how JYOMERA collects, safeguards, and processes your personal information in compliance with Indian DPDP Act and international data standards.",
 };
 
 export default function PrivacyPolicyPage() {
@@ -24,7 +24,7 @@ export default function PrivacyPolicyPage() {
             1. Our Commitment to Your Privacy
           </h2>
           <p>
-            At Fashion Cart (referred to as &quot;we&quot;, &quot;our&quot;, or &quot;us&quot;), protecting your personal privacy is fundamental to our boutique values. We collect only the information necessary to fulfill your orders, deliver personalized fashion recommendations, and ensure frictionless customer support.
+            At JYOMERA (referred to as &quot;we&quot;, &quot;our&quot;, or &quot;us&quot;), protecting your personal privacy is fundamental to our boutique values. We collect only the information necessary to fulfill your orders, deliver personalized fashion recommendations, and ensure frictionless customer support.
           </p>
           <p className="font-semibold text-fc-text">
             We do NOT sell, rent, trade, or monetize your personal information to any third-party advertisers under any circumstances.
@@ -55,7 +55,7 @@ export default function PrivacyPolicyPage() {
             All direct payments (UPI, QR Codes, Credit/Debit Cards, and NetBanking) are processed through RBI-authorized, PCI-DSS Level 1 compliant payment gateways via 256-bit SSL encrypted channels.
           </p>
           <p>
-            <strong>Zero Card Data Storage:</strong> In strict adherence to Reserve Bank of India (RBI) card tokenization directives, Fashion Cart does <strong>never</strong> store your credit/debit card numbers, CVV codes, UPI PINs, or internet banking passwords on our servers.
+            <strong>Zero Card Data Storage:</strong> In strict adherence to Reserve Bank of India (RBI) card tokenization directives, JYOMERA does <strong>never</strong> store your credit/debit card numbers, CVV codes, UPI PINs, or internet banking passwords on our servers.
           </p>
         </section>
 
@@ -105,7 +105,7 @@ export default function PrivacyPolicyPage() {
             Under the Indian Digital Personal Data Protection (DPDP) Act, 2023, you have the right to access, rectify, or request permanent deletion of your personal account data.
           </p>
           <p>
-            To request data export or account closure, please email our Data Protection Officer at <a href="mailto:Fashioncart.support@gmail.com" className="text-fc-accent font-bold underline">Fashioncart.support@gmail.com</a>. Requests are fulfilled within 7 business days.
+            To request data export or account closure, please email our Data Protection Officer at <a href="mailto:jyomera.support@gmail.com" className="text-fc-accent font-bold underline">jyomera.support@gmail.com</a>. Requests are fulfilled within 7 business days.
           </p>
         </section>
 
@@ -118,9 +118,9 @@ export default function PrivacyPolicyPage() {
           </p>
           <div className="p-4 rounded-xl border border-fc-border bg-fc-bg text-xs space-y-1">
             <p><strong>Designation:</strong> Grievance Redressal &amp; Data Privacy Officer</p>
-            <p><strong>Entity Name:</strong> Fashion Cart</p>
+            <p><strong>Entity Name:</strong> JYOMERA</p>
             <p><strong>Registered Address:</strong> Sonar Toli, City: Siwan, State: Bihar, PIN: 841226, India</p>
-            <p><strong>Email:</strong> <a href="mailto:Fashioncart.support@gmail.com" className="text-fc-accent font-bold underline">Fashioncart.support@gmail.com</a></p>
+            <p><strong>Email:</strong> <a href="mailto:jyomera.support@gmail.com" className="text-fc-accent font-bold underline">jyomera.support@gmail.com</a></p>
             <p><strong>Direct Helpline:</strong> +91 97710 39201 (Mon – Sun, 10:00 AM – 9:00 PM IST)</p>
           </div>
         </section>

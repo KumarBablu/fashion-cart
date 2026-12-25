@@ -15,7 +15,7 @@ type SmsOptions = {
 const APP_URL =
   process.env.NEXT_PUBLIC_APP_URL ||
   (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : null) ||
-  "https://fashion-cart-5p7k.vercel.app";
+  "https://jyomera.vercel.app";
 
 /**
  * Dispatches an SMS via configured gateway (Fast2SMS / Twilio / Msg91) or logs in dev/simulation mode.
@@ -107,21 +107,21 @@ export async function sendMobileSms(opts: SmsOptions): Promise<{ success: boolea
 // -------------------------------------------------------------
 
 export function formatOrderPlacedSms(order: { orderNumber: string; total: any; user: { name: string }; id: string }) {
-  return `Fashion Cart: Namaste ${order.user.name}! Your order #${order.orderNumber} for ${formatINR(order.total)} is received and confirmed. Track status: ${APP_URL}/account/orders/${order.id}`;
+  return `JYOMERA: Namaste ${order.user.name}! Your order #${order.orderNumber} for ${formatINR(order.total)} is received and confirmed. Track status: ${APP_URL}/account/orders/${order.id}`;
 }
 
 export function formatPaymentVerifiedSms(order: { orderNumber: string; user: { name: string }; id: string }) {
-  return `Fashion Cart: Great news ${order.user.name}! Payment for order #${order.orderNumber} is verified. Your package is now processing for dispatch. Invoice: ${APP_URL}/account/orders/${order.id}`;
+  return `JYOMERA: Great news ${order.user.name}! Payment for order #${order.orderNumber} is verified. Your package is now processing for dispatch. Invoice: ${APP_URL}/account/orders/${order.id}`;
 }
 
 export function formatOrderShippedSms(order: { orderNumber: string; user: { name: string }; carrierName?: string | null; trackingNumber?: string | null; id: string }) {
   const carrier = order.carrierName || "Express Courier";
   const awb = order.trackingNumber || "Assigned";
-  return `Fashion Cart: Your order #${order.orderNumber} has shipped with ${carrier} (AWB: ${awb}). Track live package: ${APP_URL}/account/orders/${order.id}`;
+  return `JYOMERA: Your order #${order.orderNumber} has shipped with ${carrier} (AWB: ${awb}). Track live package: ${APP_URL}/account/orders/${order.id}`;
 }
 
 export function formatOrderDeliveredSms(order: { orderNumber: string; user: { name: string }; id: string }) {
-  return `Fashion Cart: Your order #${order.orderNumber} has been delivered! Hope you love your new outfit. Leave a quick review: ${APP_URL}/account/orders/${order.id}`;
+  return `JYOMERA: Your order #${order.orderNumber} has been delivered! Hope you love your new outfit. Leave a quick review: ${APP_URL}/account/orders/${order.id}`;
 }
 
 /**

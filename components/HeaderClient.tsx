@@ -165,27 +165,22 @@ export default function HeaderClient({
         <Link
           href={isJewellery ? "/jewellery" : "/"}
           prefetch={true}
-          className="flex items-center gap-2 sm:gap-2.5 group shrink-0"
-          aria-label="Fashion Cart Homepage"
+          className="flex items-center gap-2 group shrink-0"
+          aria-label="JYOMERA Homepage"
         >
-          <div className="relative h-9 w-9 sm:h-10 sm:w-10 overflow-hidden transition-transform duration-200 group-hover:scale-105 shrink-0">
+          <div className="relative h-9 w-28 sm:h-11 sm:w-36 overflow-hidden transition-transform duration-200 group-hover:scale-[1.02] shrink-0">
             <Image
-              src="/fashion-cart-logo-transparent.svg"
-              alt="Fashion Cart Luxury Monogram Logo"
+              src="/jyomera-logo-light.svg"
+              alt="JYOMERA — Fine Apparel & Imperial Jewellery"
               fill
-              sizes="40px"
+              sizes="(max-width: 640px) 112px, 144px"
               priority
-              className="object-contain"
+              className="object-contain object-left"
             />
           </div>
-          <div className="flex flex-col justify-center">
-            <span className="font-display font-black text-base sm:text-lg lg:text-xl tracking-tight text-fc-text leading-none">
-              Fashion CART
-            </span>
-            <span className="text-[8px] sm:text-[9px] uppercase tracking-[0.24em] font-bold text-fc-accent leading-none mt-0.5 sm:mt-1">
-              Premium Outlet
-            </span>
-          </div>
+          <span className="hidden lg:inline-flex items-center rounded-full border border-fc-border bg-fc-badge-bg px-2 py-0.5 text-[9px] uppercase tracking-[0.18em] font-bold text-fc-accent">
+            {isJewellery ? "Imperial Jewels" : "Fine Apparel"}
+          </span>
         </Link>
       </div>
 

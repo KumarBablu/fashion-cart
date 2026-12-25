@@ -13,7 +13,7 @@ describe("Email Templates", () => {
     const html = welcomeEmailTemplate("Asha Verma");
     expect(html).toContain("Asha Verma");
     expect(html).toContain("FIRST10");
-    expect(html).toContain("Fashion Cart");
+    expect(html).toContain("JYOMERA");
   });
 
   it("renders password reset template with recovery link and 6-digit code", () => {

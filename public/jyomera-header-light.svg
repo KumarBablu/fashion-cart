@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 280" width="960" height="280" role="img" aria-labelledby="jyomera-light-title">
+  <title id="jyomera-light-title">JYOMERA Primary Horizontal Logo — Deep Emerald and Gold on Warm Silk Ivory</title>
+  <defs>
+    <linearGradient id="jyomeraGoldAccent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#DFC186" />
+      <stop offset="50%" stop-color="#C8A464" />
+      <stop offset="100%" stop-color="#B08B49" />
+    </linearGradient>
+  </defs>
+  <rect width="960" height="280" fill="#FAF7F2" />
+  <g transform="translate(86, 26) scale(0.95)">
+    <path fill="#0F3D3E" d="M 58 46
+      C 96 46, 122 72, 122 116
+      L 122 162
+      C 122 204, 92 226, 56 226
+      C 26 226, 8 202, 8 174
+      C 8 150, 24 134, 42 134
+      C 56 134, 66 144, 66 158
+      C 66 170, 56 176, 50 182
+      C 44 188, 44 202, 58 206
+      C 78 212, 92 194, 92 162
+      L 92 84
+      C 92 64, 80 54, 58 54
+      Z" />
+    <path fill="url(#jyomeraGoldAccent)" fill-rule="evenodd" d="M 134 8 Q 140 38, 168 46 Q 140 54, 134 84 Q 128 54, 100 46 Q 128 38, 134 8 Z
+      M 134 30 Q 138 42, 150 46 Q 138 50, 134 62 Q 130 50, 118 46 Q 130 42, 134 30 Z" />
+  </g>
+  <text x="292" y="168"
+        fill="#0F3D3E"
+        font-family="'Cormorant Garamond', 'Didot', 'Bodoni MT', 'Playfair Display', Georgia, serif"
+        font-size="82"
+        font-weight="500"
+        letter-spacing="22">JYOMERA</text>
+</svg>

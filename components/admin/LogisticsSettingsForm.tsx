@@ -25,7 +25,7 @@ export default function LogisticsSettingsForm({
 
   // Pickup Hub info
   const [nickname, setNickname] = useState(initialPickup?.nickname || "Primary Logistics Dispatch Hub");
-  const [contactPerson, setContactPerson] = useState(initialPickup?.contactPerson || "Fashion Cart Logistics");
+  const [contactPerson, setContactPerson] = useState(initialPickup?.contactPerson || "JYOMERA Logistics");
   const [phone, setPhone] = useState(initialPickup?.phone || "9876543210");
   const [addressLine1, setAddressLine1] = useState(initialPickup?.addressLine1 || "Ring Road Textile Hub");
   const [city, setCity] = useState(initialPickup?.city || "Surat");

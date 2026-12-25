@@ -24,8 +24,8 @@ export default function EmailSettingsForm({ initial }: { initial?: EmailSettings
   const [smtpUser, setSmtpUser] = useState(initial?.smtpUser || "");
   const [smtpPassword, setSmtpPassword] = useState(initial?.smtpPassword || "");
   const [smtpSecure, setSmtpSecure] = useState(initial?.smtpSecure || false);
-  const [fromEmail, setFromEmail] = useState(initial?.fromEmail || "notifications@fashioncart.shop");
-  const [fromName, setFromName] = useState(initial?.fromName || "Fashion Cart");
+  const [fromEmail, setFromEmail] = useState(initial?.fromEmail || "jyomera.support@gmail.com");
+  const [fromName, setFromName] = useState(initial?.fromName || "JYOMERA");
   const [notifyAdminEmail, setNotifyAdminEmail] = useState(initial?.notifyAdminEmail || "");
 
   const [testEmail, setTestEmail] = useState("");
@@ -130,7 +130,7 @@ export default function EmailSettingsForm({ initial }: { initial?: EmailSettings
             required
             value={fromName}
             onChange={(e) => setFromName(e.target.value)}
-            placeholder="e.g. Fashion Cart"
+            placeholder="e.g. JYOMERA"
             className="w-full px-3.5 py-2 rounded-xl border text-xs outline-none focus:border-primary"
             style={{ backgroundColor: "var(--fc-bg)", borderColor: "var(--fc-border)" }}
           />
@@ -143,7 +143,7 @@ export default function EmailSettingsForm({ initial }: { initial?: EmailSettings
             required
             value={fromEmail}
             onChange={(e) => setFromEmail(e.target.value)}
-            placeholder="notifications@fashioncart.shop"
+            placeholder="jyomera.support@gmail.com"
             className="w-full px-3.5 py-2 rounded-xl border text-xs outline-none focus:border-primary"
             style={{ backgroundColor: "var(--fc-bg)", borderColor: "var(--fc-border)" }}
           />
@@ -155,7 +155,7 @@ export default function EmailSettingsForm({ initial }: { initial?: EmailSettings
             type="email"
             value={notifyAdminEmail}
             onChange={(e) => setNotifyAdminEmail(e.target.value)}
-            placeholder="admin@fashioncart.shop"
+            placeholder="admin@jyomera.shop"
             className="w-full px-3.5 py-2 rounded-xl border text-xs outline-none focus:border-primary"
             style={{ backgroundColor: "var(--fc-bg)", borderColor: "var(--fc-border)" }}
           />
@@ -208,7 +208,7 @@ export default function EmailSettingsForm({ initial }: { initial?: EmailSettings
             style={{ backgroundColor: "var(--fc-bg)", borderColor: "var(--fc-border)" }}
           />
           <p className="text-[11px] text-dim mt-1">
-            Note: If left unconfigured, Fashion Cart automatically operates in resilient local simulation &amp; logging mode without interrupting customer workflows.
+            Note: If left unconfigured, JYOMERA automatically operates in resilient local simulation &amp; logging mode without interrupting customer workflows.
           </p>
         </div>
       </div>

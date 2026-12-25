@@ -371,7 +371,7 @@ export default function BulkProductUploadModal({
               />
               <a
                 href="/api/admin/export?type=jewellery-template"
-                download="fashion-cart-jewellery-72col-template.csv"
+                download="jyomera-jewellery-72col-template.csv"
                 className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-[#C59B27] hover:bg-[#B0881E] text-white transition-all duration-200 cursor-pointer shadow-sm shrink-0"
               >
                 <span>💍</span>

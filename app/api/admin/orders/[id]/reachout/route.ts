@@ -79,7 +79,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     }
 
     const customerName = order.user?.name || (order.shippingAddressSnapshot as any)?.fullName || "Valued Patron";
-    const storeName = targetStore === "jewellery" ? "Fashion Cart Imperial Jewels Atelier" : "Fashion Cart Haute Couture";
+    const storeName = targetStore === "jewellery" ? "JYOMERA Imperial Jewels Atelier" : "JYOMERA Haute Couture";
 
     const emailItems = (order.items || []).map((item) => ({
       name: item.productNameSnapshot,

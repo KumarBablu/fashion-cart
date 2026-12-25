@@ -1,8 +1,8 @@
 import Link from "next/link";
 
 export const metadata = {
-  title: "7-Day Return & Exchange Policy — Fashion Cart",
-  description: "Read Fashion Cart's 7-Day Hassle-Free Return, Size Exchange, and 100% Refund Policy. Simple reverse doorstep pickup with zero hidden charges.",
+  title: "7-Day Return & Exchange Policy — JYOMERA",
+  description: "Read JYOMERA's 7-Day Hassle-Free Return, Size Exchange, and 100% Refund Policy. Simple reverse doorstep pickup with zero hidden charges.",
 };
 
 export default function ReturnPolicyPage() {
@@ -45,7 +45,7 @@ export default function ReturnPolicyPage() {
             1. 7-Day Window for Returns &amp; Size Exchanges
           </h2>
           <p>
-            We want you to be absolutely thrilled with the fit and quality of your Fashion Cart outfits. If a garment doesn&apos;t fit properly or meet your expectations, you have <strong>7 calendar days</strong> from the date of recorded delivery to request a size exchange or full refund.
+            We want you to be absolutely thrilled with the fit and quality of your JYOMERA pieces. If an item doesn&apos;t fit properly or meet your expectations, you have <strong>7 calendar days</strong> from the date of recorded delivery to request a size exchange or full refund.
           </p>
           <p>
             <strong>Zero Reverse Pickup Fee:</strong> For all size exchanges and defective items, reverse pickup is 100% free with no courier deduction.
@@ -121,7 +121,7 @@ export default function ReturnPolicyPage() {
           <ul className="list-disc pl-5 space-y-1.5 text-xs">
             <li><strong>Cancellation Prior to Dispatch:</strong> You can cancel your order at any time before it has been dispatched from our warehouse directly from your <Link href="/account" className="text-fc-accent font-bold hover:underline">My Account Dashboard</Link> or by contacting customer support. A 100% full refund is credited immediately to your original payment method.</li>
             <li><strong>Cancellation Post Dispatch:</strong> If your parcel has already been handed over to the courier partner, you can simply decline the parcel upon delivery. Once marked as &quot;Return to Origin (RTO)&quot;, your refund will be processed promptly.</li>
-            <li><strong>Cancellation Fee:</strong> Fashion Cart charges <strong>₹0 (Zero) cancellation fees</strong> on all eligible orders.</li>
+            <li><strong>Cancellation Fee:</strong> JYOMERA charges <strong>₹0 (Zero) cancellation fees</strong> on all eligible orders.</li>
           </ul>
         </section>
 

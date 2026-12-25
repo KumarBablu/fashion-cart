@@ -3,7 +3,7 @@ import { PrismaClient } from "@prisma/client";
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log("Seeding demo data for Fashion Cart...");
+  console.log("Seeding demo data for JYOMERA...");
 
   // ---- Categories ----
   const men = await prisma.category.upsert({
@@ -69,7 +69,7 @@ async function main() {
       name: "Classic Cotton Formal Shirt",
       slug: "classic-cotton-formal-shirt",
       categoryId: menShirts.id,
-      brand: "Fashion Cart Basics",
+      brand: "JYOMERA Basics",
       fabric: "100% Cotton",
       description: "A crisp, breathable formal shirt tailored for everyday elegance and office wear. Features reinforced seam stitching, premium mother-of-pearl style buttons, and a structured collar.",
       isFeatured: true,
@@ -88,7 +88,7 @@ async function main() {
       name: "Slim Fit Casual Shirt",
       slug: "slim-fit-casual-shirt",
       categoryId: menShirts.id,
-      brand: "Fashion Cart Basics",
+      brand: "JYOMERA Basics",
       fabric: "Cotton Blend",
       description: "A relaxed slim-fit casual shirt tailored for weekends and evening outings. Soft pre-washed finish with dual chest pockets.",
       isNewArrival: true,
@@ -104,7 +104,7 @@ async function main() {
       name: "Straight Fit Denim Jeans",
       slug: "straight-fit-denim-jeans",
       categoryId: menJeans.id,
-      brand: "Fashion Cart Denim",
+      brand: "JYOMERA Denim",
       fabric: "Denim Stretch",
       description: "Everyday straight-fit authentic indigo denim jeans with a comfortable 2-way stretch. Classic 5-pocket styling and antique brass rivets.",
       isBestSeller: true,
@@ -120,7 +120,7 @@ async function main() {
       name: "Printed Straight Rayon Kurti",
       slug: "printed-straight-kurti",
       categoryId: womenKurtis.id,
-      brand: "Fashion Cart Ethnic",
+      brand: "JYOMERA Ethnic",
       fabric: "100% Rayon",
       description: "A breezy printed straight kurti crafted with vibrant ethnic block patterns. Ultra-comfortable for all-day daily wear and festive gatherings.",
       isFeatured: true,
@@ -138,7 +138,7 @@ async function main() {
       name: "Floral A-Line Chiffon Dress",
       slug: "floral-a-line-dress",
       categoryId: womenDresses.id,
-      brand: "Fashion Cart Studio",
+      brand: "JYOMERA Studio",
       fabric: "Georgette & Chiffon",
       description: "An ethereal floral A-line dress featuring a gentle flare, sweetheart neckline, and a lightweight silhouette perfect for warm summer days.",
       isBestSeller: true,
@@ -154,7 +154,7 @@ async function main() {
       name: "Kids Organic Cotton T-Shirt",
       slug: "kids-cotton-tshirt",
       categoryId: kidsWear.id,
-      brand: "Fashion Cart Kids",
+      brand: "JYOMERA Kids",
       fabric: "100% Organic Cotton",
       description: "Hypoallergenic, ultra-soft combed cotton tee for energetic kids. Non-toxic organic dyes that withstand active play and repeat washes.",
       isNewArrival: true,
@@ -170,7 +170,7 @@ async function main() {
       name: "Relaxed Fit Chino Trousers",
       slug: "relaxed-fit-trousers",
       categoryId: men.id,
-      brand: "Fashion Cart Basics",
+      brand: "JYOMERA Basics",
       fabric: "Poly-Cotton Twill",
       description: "Tailored casual chinos engineered with flex-waist technology and deep slant pockets for unmatched daily comfort.",
       averageRating: 4.5,
@@ -185,7 +185,7 @@ async function main() {
       name: "Embroidered Silk Anarkali Kurti",
       slug: "embroidered-anarkali-kurti",
       categoryId: womenKurtis.id,
-      brand: "Fashion Cart Ethnic",
+      brand: "JYOMERA Ethnic",
       fabric: "Chanderi Cotton Silk",
       description: "An opulent royal anarkali kurti decorated with intricate golden zari threadwork and delicate tassel details.",
       isFeatured: true,
@@ -252,7 +252,7 @@ async function main() {
       isActive: true,
     },
     {
-      code: "FASHION200",
+      code: "JYOMERA200",
       description: "Flat ₹200 off on shopping above ₹1299",
       discountType: "FIXED",
       discountValue: 200,
@@ -293,7 +293,7 @@ async function main() {
         isActive: true,
         codEnabled: true,
         codFee: 0,
-        upiId: "fashioncart@okaxis",
+        upiId: "jyomera@okaxis",
         instructions: "Scan QR code or use UPI ID. Pay the exact amount and submit your screenshot with UTR number.",
       },
     });
@@ -304,11 +304,11 @@ async function main() {
   if (!existingBusiness) {
     await prisma.businessSettings.create({
       data: {
-        businessName: "Fashion Cart Boutique",
+        businessName: "JYOMERA Boutique",
         businessAddress: "42 Silk Street, MG Road, Bengaluru, Karnataka - 560001",
         gstin: "29AABCU9603R1ZM",
         phone: "+91 98765 43210",
-        email: "support@fashioncart.shop",
+        email: "jyomera.support@gmail.com",
       },
     });
   }

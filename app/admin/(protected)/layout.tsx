@@ -43,18 +43,18 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         {/* Brand Header */}
         <div className="p-5 border-b border-[#E8E3D8] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="relative h-8 w-8 overflow-hidden">
+            <div className="relative h-8 w-8 rounded-lg bg-[#0F3D3E] p-1.5 overflow-hidden shrink-0">
               <Image
-                src="/fashion-cart-logo-transparent.svg"
-                alt="Fashion Cart Official Logo"
+                src="/jyomera-monogram.svg"
+                alt="JYOMERA Official Logo"
                 fill
                 sizes="32px"
-                className="object-contain"
+                className="object-contain p-1.5"
               />
             </div>
             <div>
               <span className="font-display font-bold text-sm block leading-none text-[#0C3B2E]">
-                Fashion Cart
+                JYOMERA
               </span>
               <span className={`text-[10px] font-bold uppercase tracking-wider ${
                 activeStore === "jewellery" ? "text-[#8E6C0C]" : "text-[#BB8A52]"
@@ -114,7 +114,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <div className="flex items-center gap-3">
             <div>
               <h2 className="font-display text-sm sm:text-base font-bold text-[#0C3B2E]">
-                Fashion Cart Operations
+                JYOMERA Operations
               </h2>
               <p className="text-[10px] text-[#787C87] font-medium hidden sm:block">
                 Connected DB: <span className="font-bold text-slate-800 uppercase">{activeStore}</span> ({activeStore === "jewellery" ? "Sydney Pooler" : "Mumbai Pooler"})

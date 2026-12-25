@@ -154,7 +154,7 @@ describe("Security Regressions: SSRF Host & IP Filtering (Finding 2)", () => {
   it("allows public domain names and public IPs", () => {
     expect(isForbiddenHost("images.unsplash.com")).toBe(false);
     expect(isForbiddenHost("lh3.googleusercontent.com")).toBe(false);
-    expect(isForbiddenHost("cdn.fashioncart.shop")).toBe(false);
+    expect(isForbiddenHost("cdn.jyomera.shop")).toBe(false);
   });
 });
 

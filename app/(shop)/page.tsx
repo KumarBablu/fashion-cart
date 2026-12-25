@@ -7,7 +7,7 @@ import ScrollReveal from "@/components/ui/ScrollReveal";
 export const revalidate = 60;
 
 export const metadata = {
-  title: "Fashion Cart — The Private Luxury Portals | Couture Garments & Imperial Jewels",
+  title: "JYOMERA — The Private Luxury Portals | Fine Apparel & Imperial Jewels",
   description: "Curators of Indian Luxury & Modern Style. Step into our dedicated maisons of artisanal garments or handcrafted 24K micro-plated artificial fine jewellery.",
 };
 
@@ -271,7 +271,7 @@ export default async function StoreGatewayLandingPage() {
       {/* Trust Badges Footer Bar */}
       <footer className="border-t border-[#E5DFD5] bg-white py-8 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#6E778A]">
-          <p>© {new Date().getFullYear()} Fashion Cart. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} JYOMERA. All rights reserved.</p>
           <div className="flex items-center gap-6">
             <Link href="/terms" className="hover:text-[#A45D3D] transition-colors">
               Terms &amp; Conditions

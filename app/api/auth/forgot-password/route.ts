@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
 
   // If active user exists, dispatch password reset email
   if (user && user.isActive) {
-    const origin = req.nextUrl.origin || process.env.NEXT_PUBLIC_APP_URL || "https://fashion-cart-5p7k.vercel.app";
+    const origin = req.nextUrl.origin || process.env.NEXT_PUBLIC_APP_URL || "https://jyomera.vercel.app";
     const { token, code: recoveryCode } = generatePasswordResetToken(user);
     const resetUrl = `${origin}/reset-password?token=${token}`;
 

@@ -88,7 +88,7 @@ export default function InvoiceDocument({ order, business }: InvoiceProps) {
   const appBase =
     typeof window !== "undefined"
       ? window.location.origin
-      : process.env.NEXT_PUBLIC_APP_URL || "https://fashioncartstore.vercel.app";
+      : process.env.NEXT_PUBLIC_APP_URL || "https://jyomera.vercel.app";
   const verificationUrl = `${appBase}/invoices/${order.id}`;
 
   useEffect(() => {
@@ -141,7 +141,7 @@ export default function InvoiceDocument({ order, business }: InvoiceProps) {
           </button>
           <a
             href={`/api/invoices/${order.id}`}
-            download={`FashionCart-Tax-Invoice-${order.orderNumber}-${invoiceNumber}.pdf`}
+            download={`JYOMERA-Tax-Invoice-${order.orderNumber}-${invoiceNumber}.pdf`}
             target="_blank"
             rel="noopener noreferrer"
             className="px-4 py-2.5 rounded-full font-bold text-xs uppercase tracking-wider bg-[#C59B27] text-white hover:bg-[#B0881E] shadow-sm flex items-center gap-1.5 transition-all cursor-pointer"
@@ -158,21 +158,21 @@ export default function InvoiceDocument({ order, business }: InvoiceProps) {
         <div className="p-6 rounded-2xl bg-[#141416] text-white border border-[#27272A] shadow-md flex flex-col sm:flex-row justify-between items-start gap-4">
           <div className="space-y-1.5">
             <div className="flex items-center gap-3">
-              <div className="relative h-11 w-11 overflow-hidden shrink-0">
+              <div className="relative h-10 w-32 overflow-hidden shrink-0">
                 <Image
-                  src="/fashion-cart-logo-transparent.svg"
-                  alt="Fashion Cart Official Monogram"
+                  src="/jyomera-logo-dark.svg"
+                  alt="JYOMERA Official Logo"
                   fill
-                  sizes="44px"
-                  className="object-contain"
+                  sizes="128px"
+                  className="object-contain object-left"
                 />
               </div>
               <div>
-                <span className="font-display text-2xl font-black text-[#C59B27] tracking-tight leading-none block">
-                  {business?.businessName || "Fashion CART"}
+                <span className="font-display text-xl font-black text-[#C8A464] tracking-tight leading-none block">
+                  {business?.businessName || "JYOMERA"}
                 </span>
                 <span className="text-[9px] uppercase tracking-[0.25em] font-semibold text-white/90">
-                  Premium Outlet &amp; Fine Apparel
+                  Fine Apparel &amp; Couture
                 </span>
               </div>
             </div>
@@ -184,7 +184,7 @@ export default function InvoiceDocument({ order, business }: InvoiceProps) {
               GSTIN: <span className="font-mono font-bold text-[#C59B27]">{cleanGstin}</span> · State: Bihar (10)
             </p>
             <p className="text-[10px] text-white/70">
-              Support: {business?.email || "Fashioncart.support@gmail.com"} · Contact: {business?.phone || "+91 97710 39201"}
+              Support: {business?.email || "jyomera.support@gmail.com"} · Contact: {business?.phone || "+91 97710 39201"}
             </p>
           </div>
 
@@ -446,16 +446,16 @@ export default function InvoiceDocument({ order, business }: InvoiceProps) {
           {/* Digital Signature Box */}
           <div className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 text-center space-y-1">
             <p className="text-[9px] font-extrabold uppercase tracking-wider text-slate-500">
-              For {business?.businessName || "Fashion Cart"}
+              For {business?.businessName || "JYOMERA"}
             </p>
-            <div className="h-9 flex items-center justify-center font-display text-base font-bold text-[#C59B27] italic">
-              Fashion Cart Atelier
+            <div className="h-9 flex items-center justify-center font-display text-base font-bold text-[#C8A464] italic">
+              JYOMERA Atelier
             </div>
             <p className="text-[9px] font-bold text-emerald-700 uppercase">
               ✓ Digitally Signed &amp; Authenticated
             </p>
             <p className="text-[8px] text-slate-400 font-mono">
-              Auth ID: FC-{order.orderNumber.replace(/[^0-9]/g, "").slice(-8)}
+              Auth ID: JYO-{order.orderNumber.replace(/[^0-9]/g, "").slice(-8)}
             </p>
           </div>
         </div>

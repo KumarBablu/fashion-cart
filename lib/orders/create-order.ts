@@ -445,7 +445,7 @@ export async function createOrder(
 
             try {
               const { buffer, invoiceNumber } = await generateInvoiceBufferForOrder(order.id);
-              sendPaymentVerifiedEmail(fullOrder, buffer, `FashionCart-Invoice-${order.orderNumber}-${invoiceNumber}.pdf`).catch((err) => {
+              sendPaymentVerifiedEmail(fullOrder, buffer, `JYOMERA-Invoice-${order.orderNumber}-${invoiceNumber}.pdf`).catch((err) => {
                 console.error("Payment verified email failed to dispatch:", err);
               });
             } catch (invoiceErr) {

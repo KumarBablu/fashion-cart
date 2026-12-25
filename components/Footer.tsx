@@ -85,24 +85,19 @@ export default function Footer() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-10">
           {/* Brand & About */}
           <div className="lg:col-span-2 space-y-3">
-            <Link href={homeHref} className="flex items-center gap-2.5 group">
-              <div className="relative h-10 w-10 overflow-hidden bg-white/10 rounded-xl p-1 border border-white/15">
+            <Link href={homeHref} className="inline-flex items-center gap-3 group">
+              <div className="relative h-11 w-36 overflow-hidden">
                 <Image
-                  src="/fashion-cart-logo-transparent.svg"
-                  alt="Fashion Cart Logo"
+                  src="/jyomera-logo-dark.svg"
+                  alt="JYOMERA Logo"
                   fill
-                  sizes="40px"
-                  className="object-contain"
+                  sizes="144px"
+                  className="object-contain object-left"
                 />
               </div>
-              <div className="flex flex-col">
-                <span className="font-display font-black text-xl tracking-tight text-white leading-none">
-                  Fashion CART
-                </span>
-                <span className="text-[9px] uppercase tracking-[0.25em] font-semibold text-fc-highlight leading-tight mt-0.5">
-                  {isJewellery ? "Imperial Jewels" : "Premium Outlet"}
-                </span>
-              </div>
+              <span className="text-[9px] uppercase tracking-[0.25em] font-semibold text-fc-highlight border-l border-white/20 pl-2.5">
+                {isJewellery ? "Imperial Jewels" : "Fine Apparel"}
+              </span>
             </Link>
             <p className="text-xs text-white/80 leading-relaxed max-w-sm">
               {isJewellery
@@ -114,13 +109,13 @@ export default function Footer() {
               <span>·</span>
               <WhatsAppConciergeButton
                 className="text-fc-highlight hover:underline font-bold flex items-center gap-1 bg-transparent border-none p-0 cursor-pointer text-xs"
-                customMessage="Hello Fashion Cart! I have an inquiry regarding your products and orders."
+                customMessage="Hello JYOMERA! I have an inquiry regarding your products and orders."
               >
                 <span>💬</span> WhatsApp Concierge
               </WhatsAppConciergeButton>
               <span>·</span>
-              <a href="mailto:Fashioncart.support@gmail.com" className="hover:text-white">
-                ✉️ Fashioncart.support@gmail.com
+              <a href="mailto:jyomera.support@gmail.com" className="hover:text-white">
+                ✉️ jyomera.support@gmail.com
               </a>
             </div>
           </div>
@@ -150,7 +145,7 @@ export default function Footer() {
           <div className="space-y-2.5">
             <p className="text-xs font-bold uppercase tracking-wider text-fc-highlight">Company &amp; Care</p>
             <ul className="space-y-2 text-xs text-white/80">
-              <li><Link href="/about" className="hover:text-fc-highlight font-semibold transition-colors">About Fashion Cart</Link></li>
+              <li><Link href="/about" className="hover:text-fc-highlight font-semibold transition-colors">About JYOMERA</Link></li>
               <li><Link href="/contact" className="hover:text-fc-highlight transition-colors">Contact Support Desk</Link></li>
               <li><Link href="/account" className="hover:text-fc-highlight transition-colors">Track Your Order</Link></li>
               <li><Link href="/account/wishlist" className="hover:text-fc-highlight transition-colors">My Wishlist</Link></li>
@@ -184,7 +179,7 @@ export default function Footer() {
         </div>
 
         <div className="mt-12 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/60">
-          <p>© {new Date().getFullYear()} Fashion CART. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} JYOMERA. All rights reserved.</p>
           <div className="flex flex-wrap items-center gap-4">
             <Link href="/about" className="hover:text-fc-highlight font-semibold transition-colors">About Us</Link>
             <Link href="/contact" className="hover:text-fc-highlight transition-colors">Contact</Link>

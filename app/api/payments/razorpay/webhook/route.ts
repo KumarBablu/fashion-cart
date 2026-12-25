@@ -222,7 +222,7 @@ export async function POST(req: NextRequest) {
 
               try {
                 const { buffer, invoiceNumber } = await generateInvoiceBufferForOrder(order.id);
-                const invoiceFilename = `FashionCart-Invoice-${order.orderNumber}-${invoiceNumber}.pdf`;
+                const invoiceFilename = `JYOMERA-Invoice-${order.orderNumber}-${invoiceNumber}.pdf`;
                 sendPaymentVerifiedEmail(fullOrder, buffer, invoiceFilename).catch(() => null);
               } catch {
                 sendPaymentVerifiedEmail(fullOrder).catch(() => null);

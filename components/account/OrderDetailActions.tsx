@@ -54,7 +54,7 @@ export default function OrderDetailActions({
           <div className="flex items-center gap-2">
             <a
               href={`/api/invoices/${orderId}`}
-              download={`FashionCart-Tax-Invoice-${orderId}.pdf`}
+              download={`JYOMERA-Tax-Invoice-${orderId}.pdf`}
               className="px-4 py-2 rounded-full font-bold text-xs uppercase tracking-wider bg-[#0C3B2E] text-white hover:bg-[#144E3E] transition-all shadow-sm flex items-center gap-1.5"
             >
               <span>📥</span> Download Tax Invoice (PDF)
@@ -71,7 +71,7 @@ export default function OrderDetailActions({
 
         <WhatsAppConciergeButton
           orderNumber={orderNumber}
-          customMessage={`Hello Fashion Cart Support! I need assistance with my Order Reference #${orderNumber}.`}
+          customMessage={`Hello JYOMERA Support! I need assistance with my Order Reference #${orderNumber}.`}
           className="px-3.5 py-2 rounded-full font-bold text-xs uppercase tracking-wider bg-emerald-600 text-white hover:bg-emerald-700 transition-all shadow-sm flex items-center gap-1 cursor-pointer"
         >
           <span>💬</span> WhatsApp Concierge

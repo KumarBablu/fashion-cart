@@ -18,7 +18,7 @@ export default function RecentlyViewed({ currentSlug }: { currentSlug?: string }
 
   useEffect(() => {
     try {
-      const stored = localStorage.getItem("fashion_cart_recent");
+      const stored = localStorage.getItem("jyomera_recent") || localStorage.getItem("fashion_cart_recent");
       if (stored) {
         const list: ViewedItem[] = JSON.parse(stored);
         setItems(list.filter((i) => i.slug !== currentSlug).slice(0, 6));

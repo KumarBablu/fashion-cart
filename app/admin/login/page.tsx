@@ -184,18 +184,18 @@ export default function AdminLoginPage() {
       <div className="w-full max-w-md space-y-6">
         <div className="text-center space-y-3">
           <Link href="/" className="inline-flex flex-col items-center gap-1.5 group">
-            <div className="relative h-14 w-14 overflow-hidden transition-transform duration-200 group-hover:scale-105">
+            <div className="relative h-14 w-14 rounded-2xl bg-[#0F3D3E] p-2.5 overflow-hidden transition-transform duration-200 group-hover:scale-105">
               <Image
-                src="/fashion-cart-logo-transparent.svg"
-                alt="Fashion Cart Official Logo"
+                src="/jyomera-monogram.svg"
+                alt="JYOMERA Official Logo"
                 fill
                 sizes="56px"
                 priority
-                className="object-contain"
+                className="object-contain p-2.5"
               />
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#141416]">
-              Fashion Cart Admin
+              JYOMERA Admin
             </h1>
           </Link>
           <p className="text-xs text-[#787C87]">
@@ -218,7 +218,7 @@ export default function AdminLoginPage() {
                   autoFocus
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="admin@fashioncart.shop or 9771039201"
+                  placeholder="admin@jyomera.shop or 9771039201"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-[#E7DFD5] bg-[#FAF8F5] text-xs outline-none focus:border-[#C59B27] transition-all text-[#141416]"
                 />
               </div>

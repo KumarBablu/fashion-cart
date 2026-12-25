@@ -11,7 +11,7 @@ export default function GrandGatewayPortal() {
         {/* Brand Header */}
         <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-12">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F8EFE8] text-[#7C3F23] text-[11px] font-bold uppercase tracking-[0.2em] mb-3 border border-[#E5DFD5]">
-            ✨ The Fashion Cart Experience
+            ✨ The JYOMERA Experience
           </span>
           <h2 className="font-display text-2xl sm:text-4xl font-bold text-[#161B26] tracking-tight">
             Choose Your Luxury House

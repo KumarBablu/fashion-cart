@@ -1,8 +1,8 @@
 import Link from "next/link";
 
 export const metadata = {
-  title: "Shipping & Delivery Policy — Fashion Cart",
-  description: "Learn about Fashion Cart's express doorstep shipping timelines, free delivery thresholds, courier logistics partners, real-time AWB tracking, and parcel insurance.",
+  title: "Shipping & Delivery Policy — JYOMERA",
+  description: "Learn about JYOMERA's express doorstep shipping timelines, free delivery thresholds, courier logistics partners, real-time AWB tracking, and parcel insurance.",
 };
 
 export default function ShippingPolicyPage() {

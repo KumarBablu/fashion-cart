@@ -49,12 +49,17 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
     if (sigToken) {
       const crypto = await import("crypto");
-      const secret = process.env.SESSION_SECRET || "fashion-cart-invoice-auth-secret";
-      const expectedSig = crypto.createHmac("sha256", secret).update(`${order.id}:${order.orderNumber}`).digest("hex");
+      const secrets = process.env.SESSION_SECRET
+        ? [process.env.SESSION_SECRET]
+        : ["jyomera-invoice-auth-secret", "fashion-cart-invoice-auth-secret"];
       const sigBuf = Buffer.from(sigToken, "utf-8");
-      const expBuf = Buffer.from(expectedSig, "utf-8");
-      if (sigBuf.length === expBuf.length && crypto.timingSafeEqual(sigBuf, expBuf)) {
-        isSignatureValid = true;
+      for (const secret of secrets) {
+        const expectedSig = crypto.createHmac("sha256", secret).update(`${order.id}:${order.orderNumber}`).digest("hex");
+        const expBuf = Buffer.from(expectedSig, "utf-8");
+        if (sigBuf.length === expBuf.length && crypto.timingSafeEqual(sigBuf, expBuf)) {
+          isSignatureValid = true;
+          break;
+        }
       }
     }
 
@@ -74,7 +79,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     const { buffer } = await generateInvoiceBufferForOrder(order.id);
     const rawCustomerName = (order.shippingAddressSnapshot as any)?.fullName || order.user.name || "Customer";
     const cleanCustomerName = rawCustomerName.trim().replace(/[^a-zA-Z0-9]/g, "-").replace(/-+/g, "-").toUpperCase();
-    const filename = `FashionCart-Tax-Invoice-${order.orderNumber}-${cleanCustomerName}.pdf`;
+    const filename = `JYOMERA-Tax-Invoice-${order.orderNumber}-${cleanCustomerName}.pdf`;
 
     return new Response(new Uint8Array(buffer), {
       status: 200,

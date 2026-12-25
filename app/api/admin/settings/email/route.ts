@@ -10,8 +10,8 @@ const emailSettingsSchema = z.object({
   smtpUser: z.string().optional().nullable(),
   smtpPassword: z.string().optional().nullable(),
   smtpSecure: z.boolean().default(false),
-  fromEmail: z.string().email().default("notifications@fashioncart.shop"),
-  fromName: z.string().default("Fashion Cart"),
+  fromEmail: z.string().email().default("jyomera.support@gmail.com"),
+  fromName: z.string().default("JYOMERA"),
   notifyAdminEmail: z.string().email().optional().nullable(),
   sendTestTo: z.string().email().optional(),
 });
@@ -81,11 +81,11 @@ export async function POST(req: NextRequest) {
   if (sendTestTo) {
     testResult = await sendEmail({
       to: sendTestTo,
-      subject: "Test Notification: Fashion Cart Email Service is Connected! ✉️",
+      subject: "Test Notification: JYOMERA Email Service is Connected! ✉️",
       html: `
         <div style="font-family: sans-serif; background-color: #14171d; color: #f3f4f6; padding: 28px; border-radius: 12px;">
           <h2 style="color: #fbbf24; margin-top: 0;">Email Service Verification Successful! 🎉</h2>
-          <p>This is a test notification confirming that your Fashion Cart email gateway is properly configured and actively delivering transactional messages to customers.</p>
+          <p>This is a test notification confirming that your JYOMERA email gateway is properly configured and actively delivering transactional messages to customers.</p>
           <div style="background-color: #1b2029; padding: 16px; border-radius: 8px; border: 1px solid #282f3d; margin: 16px 0; font-size: 13px;">
             <p style="margin: 0;"><strong>Sender:</strong> ${fromName} &lt;${fromEmail}&gt;<br /><strong>Configured Host:</strong> ${smtpHost || "Local Simulation Mode"}</p>
           </div>

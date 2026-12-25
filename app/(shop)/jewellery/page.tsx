@@ -16,7 +16,7 @@ import JewelleryStylingCarousel from "@/components/jewellery/JewelleryStylingCar
 export const revalidate = 120;
 
 export const metadata = {
-  title: "Imperial Fine & Artificial Jewellery | Fashion Cart",
+  title: "Imperial Fine & Artificial Jewellery | JYOMERA",
   description: "Explore 24K micro-plated Kundan, Polki bridal sets, antique temple jhumkas, openable kadas, and CZ rings.",
 };
 

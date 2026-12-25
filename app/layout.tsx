@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans, Fraunces } from "next/font/google";
+import { Plus_Jakarta_Sans, Fraunces, Cormorant_Garamond } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { ToastProvider } from "@/components/providers/ToastProvider";
@@ -20,34 +20,41 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   weight: ["400", "500", "600", "700", "800"],
 });
 
+const cormorantGaramond = Cormorant_Garamond({
+  subsets: ["latin"],
+  variable: "--font-cormorant",
+  display: "swap",
+  weight: ["500", "600", "700"],
+});
+
 const APP_URL =
   process.env.NEXT_PUBLIC_APP_URL ||
   (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : null) ||
-  "https://fashioncartstore.vercel.app";
+  "https://jyomera.vercel.app";
 
 export const metadata: Metadata = {
   metadataBase: new URL(APP_URL),
   title: {
-    default: "Fashion CART — The Premium Outlet & Fine Apparel",
-    template: "%s | Fashion CART",
+    default: "JYOMERA — Fine Apparel & Imperial Jewellery",
+    template: "%s | JYOMERA",
   },
-  description: "Explore curated artisanal kurtis, pure mulberry silk sarees, bespoke French linen shirts, and imperial jewellery at Fashion CART.",
+  description: "Explore curated artisanal kurtis, pure mulberry silk sarees, bespoke French linen shirts, and imperial jewellery at JYOMERA.",
   keywords: [
-    "Fashion CART",
-    "FashionCart",
-    "Fashion Cart store",
-    "Fashion Cart online shopping",
-    "Fashion Cart Siwan",
-    "Fashion Cart garments",
-    "Fashion Cart jewellery",
+    "JYOMERA",
+    "Jyomera",
+    "Jyomera store",
+    "Jyomera online shopping",
+    "Jyomera Siwan",
+    "Jyomera garments",
+    "Jyomera jewellery",
     "buy kurtis online",
     "sarees online India",
     "designer jewellery online",
     "luxury ethnic wear India",
   ],
-  authors: [{ name: "Fashion CART", url: APP_URL }],
-  creator: "Fashion CART",
-  publisher: "Fashion CART",
+  authors: [{ name: "JYOMERA", url: APP_URL }],
+  creator: "JYOMERA",
+  publisher: "JYOMERA",
   robots: {
     index: true,
     follow: true,
@@ -62,8 +69,8 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "any" },
-      { url: "/fashion-cart-logo.png", type: "image/png" },
-      { url: "/fashion-cart-logo-transparent.svg", type: "image/svg+xml" },
+      { url: "/jyomera-favicon-48.png", type: "image/png", sizes: "48x48" },
+      { url: "/jyomera-monogram.svg", type: "image/svg+xml" },
     ],
     shortcut: "/favicon.ico",
     apple: "/apple-touch-icon.png",
@@ -72,22 +79,22 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_IN",
     url: APP_URL,
-    siteName: "Fashion CART",
-    title: "Fashion CART — The Premium Outlet & Fine Apparel",
-    description: "Explore curated artisanal kurtis, pure mulberry silk sarees, bespoke French linen shirts, and imperial jewellery at Fashion CART.",
+    siteName: "JYOMERA",
+    title: "JYOMERA — Fine Apparel & Imperial Jewellery",
+    description: "Explore curated artisanal kurtis, pure mulberry silk sarees, bespoke French linen shirts, and imperial jewellery at JYOMERA.",
     images: [
       {
         url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: "Fashion CART — Premium Outlet & Fine Apparel",
+        alt: "JYOMERA — Fine Apparel & Imperial Jewellery",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Fashion CART — The Premium Outlet & Fine Apparel",
-    description: "Explore curated artisanal kurtis, pure mulberry silk sarees, bespoke French linen shirts, and imperial jewellery at Fashion CART.",
+    title: "JYOMERA — Fine Apparel & Imperial Jewellery",
+    description: "Explore curated artisanal kurtis, pure mulberry silk sarees, bespoke French linen shirts, and imperial jewellery at JYOMERA.",
     images: ["/og-image.png"],
   },
   verification: {
@@ -103,7 +110,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={`h-full antialiased overflow-x-hidden ${fraunces.variable} ${plusJakartaSans.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`h-full antialiased overflow-x-hidden ${fraunces.variable} ${plusJakartaSans.variable} ${cormorantGaramond.variable}`}>
       <head>
         <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -116,16 +123,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 {
                   "@type": "Organization",
                   "@id": `${APP_URL}/#organization`,
-                  "name": "Fashion CART",
-                  "alternateName": ["Fashion Cart", "FashionCart", "FashionCart Store", "Fashion Cart Siwan"],
+                  "name": "JYOMERA",
+                  "alternateName": ["Jyomera", "Jyomera Store", "Jyomera Boutique", "Jyomera Siwan"],
                   "url": APP_URL,
-                  "logo": `${APP_URL}/fashion-cart-logo-transparent.svg`,
+                  "logo": `${APP_URL}/jyomera-logo-light.svg`,
                   "sameAs": [
                     "https://wa.me/919771039201"
                   ],
                   "contactPoint": {
                     "@type": "ContactPoint",
                     "telephone": "+91-9771039201",
+                    "email": "jyomera.support@gmail.com",
                     "contactType": "customer service",
                     "areaServed": "IN",
                     "availableLanguage": ["en", "hi"]
@@ -143,7 +151,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   "@type": "WebSite",
                   "@id": `${APP_URL}/#website`,
                   "url": APP_URL,
-                  "name": "Fashion CART",
+                  "name": "JYOMERA",
                   "publisher": {
                     "@id": `${APP_URL}/#organization`
                   },

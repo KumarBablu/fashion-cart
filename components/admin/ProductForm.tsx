@@ -86,7 +86,7 @@ export default function ProductForm({
   );
   const [productUrl, setProductUrl] = useState(existing?.productUrl ?? "");
   const [brand, setBrand] = useState(
-    existing?.brand ?? (isJewellery ? "Imperial Fine Jewels" : "Fashion Cart Atelier")
+    existing?.brand ?? (isJewellery ? "JYOMERA Fine Jewels" : "JYOMERA Atelier")
   );
 
   // Garment Attributes

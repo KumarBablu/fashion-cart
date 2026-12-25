@@ -154,7 +154,7 @@ export default function ProductDetailClient({
   // Save product to recently viewed
   useEffect(() => {
     try {
-      const stored = localStorage.getItem("fashion_cart_recent");
+      const stored = localStorage.getItem("jyomera_recent") || localStorage.getItem("fashion_cart_recent");
       const list = stored ? JSON.parse(stored) : [];
       const filtered = list.filter((i: { id: string }) => i.id !== product.id);
       filtered.unshift({
@@ -164,7 +164,7 @@ export default function ProductDetailClient({
         imageUrl: product.images[0]?.imageUrl || "",
         price: selected ? selected.price : product.variants[0]?.price || 0,
       });
-      localStorage.setItem("fashion_cart_recent", JSON.stringify(filtered.slice(0, 10)));
+      localStorage.setItem("jyomera_recent", JSON.stringify(filtered.slice(0, 10)));
     } catch {
       // ignore
     }
@@ -357,21 +357,21 @@ export default function ProductDetailClient({
 
   function shareWhatsApp() {
     if (typeof window !== "undefined") {
-      const text = encodeURIComponent(`Take a look at this ${product.name} on Fashion Cart: ${window.location.href}`);
+      const text = encodeURIComponent(`Take a look at this ${product.name} on JYOMERA: ${window.location.href}`);
       window.open(`https://api.whatsapp.com/send?text=${text}`, "_blank");
     }
   }
 
   function shareTelegram() {
     if (typeof window !== "undefined") {
-      const text = encodeURIComponent(`Look at this ${product.name} on Fashion Cart`);
+      const text = encodeURIComponent(`Look at this ${product.name} on JYOMERA`);
       window.open(`https://t.me/share/url?url=${encodeURIComponent(window.location.href)}&text=${text}`, "_blank");
     }
   }
 
   function shareTwitter() {
     if (typeof window !== "undefined") {
-      const text = encodeURIComponent(`Just found this ${product.name} on Fashion Cart!`);
+      const text = encodeURIComponent(`Just found this ${product.name} on JYOMERA!`);
       window.open(`https://twitter.com/intent/tweet?text=${text}&url=${encodeURIComponent(window.location.href)}`, "_blank");
     }
   }
@@ -524,7 +524,7 @@ export default function ProductDetailClient({
           <div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold uppercase tracking-wider text-fc-accent">
-                {product.brand || "Fashion Cart Studio"}
+                {product.brand || "JYOMERA Studio"}
               </span>
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-fc-badge-bg text-fc-badge-fg border border-fc-accent/40">
                 ✦ FC Certified Quality
@@ -700,7 +700,7 @@ export default function ProductDetailClient({
                 productName={product.name}
                 productPrice={Number(selected?.price || product.variants[0]?.price)}
                 productSku={product.slug}
-                customMessage={`Hi Fashion Cart Stylist, I am looking at "${product.name}" (${colour}/${size}) and would like assistance with sizing, fabric details, or custom order styling.`}
+                customMessage={`Hi JYOMERA Stylist, I am looking at "${product.name}" (${colour}/${size}) and would like assistance with sizing, fabric details, or custom order styling.`}
                 className="w-full py-3 rounded-full border border-[#25D366]/40 bg-[#25D366]/10 hover:bg-[#25D366] text-fc-text hover:text-white font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs"
               >
                 <span>💬</span>
@@ -798,7 +798,7 @@ export default function ProductDetailClient({
             <div className="p-4 grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3.5 text-xs">
               <div>
                 <span className="text-slate-400 block text-[10px] uppercase font-bold tracking-wider">Brand / Line</span>
-                <span className="font-semibold text-slate-800">{product.brand || "Fashion Cart Atelier"}</span>
+                <span className="font-semibold text-slate-800">{product.brand || "JYOMERA Atelier"}</span>
               </div>
               <div>
                 <span className="text-slate-400 block text-[10px] uppercase font-bold tracking-wider">Product Type</span>

@@ -240,7 +240,7 @@ export default function CancellationTracking({
         </div>
         <WhatsAppConciergeButton
           className="px-4 py-2 rounded-full text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition-all shadow-xs cursor-pointer"
-          customMessage={`Hello Fashion Cart Support, I have a question regarding the cancellation & refund of my Order #${orderNumber}.`}
+          customMessage={`Hello JYOMERA Support, I have a question regarding the cancellation & refund of my Order #${orderNumber}.`}
         >
           Chat with Concierge →
         </WhatsAppConciergeButton>

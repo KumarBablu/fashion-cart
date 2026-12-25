@@ -59,7 +59,7 @@ export default function BusinessSettingsForm({ initial }: { initial: Initial }) 
           <input
             value={form.businessName}
             onChange={(e) => setForm({ ...form, businessName: e.target.value })}
-            placeholder="Fashion Cart Luxury Atelier Private Limited"
+            placeholder="JYOMERA Luxury Atelier Private Limited"
             className="mt-1 w-full rounded-xl border px-3.5 py-2.5 text-xs font-semibold outline-none focus:border-[#C59B27] bg-[#FAF8F5]"
             style={{ borderColor: "var(--fc-border)" }}
           />
@@ -103,7 +103,7 @@ export default function BusinessSettingsForm({ initial }: { initial: Initial }) 
             type="email"
             value={form.email}
             onChange={(e) => setForm({ ...form, email: e.target.value })}
-            placeholder="fashioncart.support@gmail.com"
+            placeholder="jyomera.support@gmail.com"
             className="mt-1 w-full rounded-xl border px-3.5 py-2.5 text-xs font-semibold outline-none focus:border-[#C59B27] bg-[#FAF8F5]"
             style={{ borderColor: "var(--fc-border)" }}
           />

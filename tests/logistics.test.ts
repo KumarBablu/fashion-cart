@@ -103,7 +103,7 @@ describe("Logistics Architecture & Provider Adapters", () => {
     it("generates a valid PDF buffer for prepaid orders", async () => {
       const pdfBuffer = await generateShippingLabelPdf({
         orderNumber: "FC-1044",
-        storeName: "Fashion Cart — Atelier Haute Couture",
+        storeName: "JYOMERA — Couture Apparel",
         awbNumber: "DLHV8829104",
         carrierName: "Delhivery Surface",
         routingCode: "DEL-HUB-01",
@@ -119,7 +119,7 @@ describe("Logistics Architecture & Provider Adapters", () => {
           pinCode: "700016",
         },
         sender: {
-          businessName: "Fashion Cart Logistics",
+          businessName: "JYOMERA Logistics",
           phone: "9876543210",
           addressLine1: "Ring Road Hub",
           city: "Surat",
@@ -146,7 +146,7 @@ describe("Logistics Architecture & Provider Adapters", () => {
     it("generates a valid PDF buffer for COD orders with collectible amount", async () => {
       const pdfBuffer = await generateShippingLabelPdf({
         orderNumber: "FC-1045",
-        storeName: "Fashion Cart — Imperial Fine Jewellery",
+        storeName: "JYOMERA — Imperial Fine Jewellery",
         awbNumber: "BD9928174",
         carrierName: "BlueDart Priority Air",
         routingCode: "MUM-VAULT-01",
@@ -162,7 +162,7 @@ describe("Logistics Architecture & Provider Adapters", () => {
           pinCode: "400050",
         },
         sender: {
-          businessName: "Fashion Cart Jewellery Vault",
+          businessName: "JYOMERA Jewellery Vault",
           phone: "9876543210",
           addressLine1: "Diamond District Hub",
           city: "Surat",

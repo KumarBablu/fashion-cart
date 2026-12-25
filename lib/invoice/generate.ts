@@ -116,9 +116,9 @@ export async function generateInvoiceBufferForOrder(orderId: string): Promise<{
 
   // Generate and embed high-resolution QR code with cryptographic signature token
   const crypto = await import("crypto");
-  const secret = process.env.SESSION_SECRET || "fashion-cart-invoice-auth-secret";
+  const secret = process.env.SESSION_SECRET || "jyomera-invoice-auth-secret";
   const sigToken = crypto.createHmac("sha256", secret).update(`${order.id}:${order.orderNumber}`).digest("hex");
-  const appBase = process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || "https://fashioncartstore.vercel.app";
+  const appBase = process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || "https://jyomera.vercel.app";
   const verificationUrl = `${appBase}/invoices/${order.id}?sig=${sigToken}`;
   const qrPngBuffer = await generateQrPngBuffer(verificationUrl, 240);
   const qrImage = await pdfDoc.embedPng(qrPngBuffer);
@@ -136,7 +136,7 @@ export async function generateInvoiceBufferForOrder(orderId: string): Promise<{
   });
 
   // Company Branding on Banner
-  page.drawText(business?.businessName || "Fashion CART", {
+  page.drawText(business?.businessName || "JYOMERA", {
     x: 52,
     y: headerBoxY + 54,
     size: 22,
@@ -144,7 +144,7 @@ export async function generateInvoiceBufferForOrder(orderId: string): Promise<{
     color: goldAccent,
   });
 
-  page.drawText("PREMIUM OUTLET - OFFICIAL GST TAX INVOICE", {
+  page.drawText("FINE APPAREL & COUTURE - OFFICIAL GST TAX INVOICE", {
     x: 52,
     y: headerBoxY + 38,
     size: 8,
@@ -193,7 +193,7 @@ export async function generateInvoiceBufferForOrder(orderId: string): Promise<{
 
   // Left Column: Seller Info
   page.drawText("Sold By / Registered Dispatcher:", { x: 36, y: currentY, size: 8.5, font: fontBold, color: textDark });
-  page.drawText(business?.businessName || "Fashion Cart", { x: 36, y: currentY - 14, size: 9, font: fontBold, color: goldAccent });
+  page.drawText(business?.businessName || "JYOMERA", { x: 36, y: currentY - 14, size: 9, font: fontBold, color: goldAccent });
   page.drawText("Sonar Toli, City: Siwan", { x: 36, y: currentY - 26, size: 7.5, font: fontRegular, color: textMuted });
   page.drawText("State: Bihar, PIN: 841226", { x: 36, y: currentY - 37, size: 7.5, font: fontRegular, color: textMuted });
   page.drawText(`GSTIN: ${cleanGstin} · State: Bihar (10)`, {
@@ -203,7 +203,7 @@ export async function generateInvoiceBufferForOrder(orderId: string): Promise<{
     font: fontBold,
     color: textDark,
   });
-  page.drawText(`Contact: ${business?.email || "Fashioncart.support@gmail.com"} - ${business?.phone || "+91 97710 39201"}`, {
+  page.drawText(`Contact: ${business?.email || "jyomera.support@gmail.com"} - ${business?.phone || "+91 97710 39201"}`, {
     x: 36,
     y: currentY - 60,
     size: 7.5,
@@ -364,7 +364,7 @@ export async function generateInvoiceBufferForOrder(orderId: string): Promise<{
   page.drawText("DECLARATION & TERMS OF SALE:", { x: 36, y: 78, size: 6.5, font: fontBold, color: textDark });
   page.drawText("1. Goods once sold are eligible for replacement or return within 7 calendar days as per store policy.", { x: 36, y: 68, size: 6, font: fontRegular, color: textMuted });
   page.drawText("2. Computer-generated tax invoice issued in accordance with Section 65B of Indian Information Technology Act, 2000.", { x: 36, y: 58, size: 6, font: fontRegular, color: textMuted });
-  page.drawText("Fashion Cart Luxury Atelier - Registered Trade Office - fashioncart.support@gmail.com - +91 97710 39201", { x: 36, y: 44, size: 6.5, font: fontBold, color: goldAccent });
+  page.drawText("JYOMERA Luxury Atelier - Registered Trade Office - jyomera.support@gmail.com - +91 97710 39201", { x: 36, y: 44, size: 6.5, font: fontBold, color: goldAccent });
 
   const pdfBytes = await pdfDoc.save();
   const buffer = Buffer.from(pdfBytes);

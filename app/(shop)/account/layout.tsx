@@ -19,13 +19,13 @@ export default async function AccountLayout({ children }: { children: React.Reac
     <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-10">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-fc-border">
         <div className="flex items-center gap-3">
-          <div className="relative h-10 w-10 overflow-hidden">
+          <div className="relative h-10 w-10 rounded-xl bg-[#0F3D3E] p-1.5 overflow-hidden">
             <Image
-              src="/fashion-cart-logo-transparent.svg"
-              alt="Fashion Cart Logo"
+              src="/jyomera-monogram.svg"
+              alt="JYOMERA Logo"
               fill
               sizes="40px"
-              className="object-contain"
+              className="object-contain p-1.5"
             />
           </div>
           <div>

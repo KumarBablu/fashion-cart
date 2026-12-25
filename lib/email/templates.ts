@@ -4,7 +4,7 @@ const BASE_URL =
   process.env.NEXT_PUBLIC_APP_URL ||
   (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : null) ||
   (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null) ||
-  "https://fashion-cart-5p7k.vercel.app";
+  "https://jyomera.vercel.app";
 
 function layout(title: string, content: string) {
   return `<!DOCTYPE html>
@@ -32,17 +32,16 @@ function layout(title: string, content: string) {
 </head>
 <body>
   <div class="container">
-    <div class="header">
-      <img src="${BASE_URL}/fashion-cart-logo-transparent.svg" alt="Fashion Cart" width="44" height="44" style="margin: 0 auto 6px auto; display: block; border-radius: 8px;" />
-      <div class="brand">Fashion Cart</div>
-      <div style="font-size: 10px; color: #C59B27; margin-top: 4px; text-transform: uppercase; letter-spacing: 2px; font-weight: 700;">The Premium Outlet &amp; Fine Apparel</div>
+    <div class="header" style="background-color: #0F3D3E;">
+      <img src="${BASE_URL}/jyomera-logo-dark.svg" alt="JYOMERA" width="144" height="42" style="margin: 0 auto 6px auto; display: block;" />
+      <div style="font-size: 10px; color: #C8A464; margin-top: 4px; text-transform: uppercase; letter-spacing: 2px; font-weight: 700;">Fine Apparel &amp; Imperial Jewellery</div>
     </div>
     <div class="body">
       ${content}
     </div>
     <div class="footer">
-      <p style="margin: 0 0 6px 0;">&copy; ${new Date().getFullYear()} Fashion Cart Boutique. All rights reserved.</p>
-      <p style="margin: 0;">Need assistance? Contact us at <a href="mailto:Fashioncart.support@gmail.com">Fashioncart.support@gmail.com</a></p>
+      <p style="margin: 0 0 6px 0;">&copy; ${new Date().getFullYear()} JYOMERA Boutique. All rights reserved.</p>
+      <p style="margin: 0;">Need assistance? Contact us at <a href="mailto:jyomera.support@gmail.com">jyomera.support@gmail.com</a></p>
     </div>
   </div>
 </body>
@@ -52,7 +51,7 @@ function layout(title: string, content: string) {
 // 1. Welcome Email
 export function welcomeEmailTemplate(name: string) {
   const content = `
-    <h2 style="color: #0F172A; margin-top: 0;">Welcome to Fashion Cart, ${name}! 👋</h2>
+    <h2 style="color: #0F172A; margin-top: 0;">Welcome to JYOMERA, ${name}! 👋</h2>
     <p>We are thrilled to welcome you to our community. Your account is active and ready for exploring our curated fashion collections, ethnic kurtis, and tailored shirts.</p>
     
     <div class="card">
@@ -66,7 +65,7 @@ export function welcomeEmailTemplate(name: string) {
 
     <p style="font-size: 12px; color: #64748B;">You can manage your saved addresses, track real-time orders, and view invoices anytime from your <a href="${BASE_URL}/account" style="color: #0F172A;">Account Dashboard</a>.</p>
   `;
-  return layout("Welcome to Fashion Cart", content);
+  return layout("Welcome to JYOMERA", content);
 }
 
 // 2. Password Reset / Account Recovery Email
@@ -75,7 +74,7 @@ export function passwordResetEmailTemplate(name: string, resetUrl: string, recov
   const content = `
     <h2 style="color: #0F172A; margin-top: 0;">Reset Your Password</h2>
     <p>Hello ${name},</p>
-    <p>We received a request to reset the password for your Fashion Cart account. Use your 6-digit recovery code or click the button below to update your password:</p>
+    <p>We received a request to reset the password for your JYOMERA account. Use your 6-digit recovery code or click the button below to update your password:</p>
 
     <div class="code-box">
       ${recoveryCode}
@@ -87,7 +86,7 @@ export function passwordResetEmailTemplate(name: string, resetUrl: string, recov
 
     <p style="font-size: 12px; color: #64748B;">This link and recovery code will expire in <strong>20 minutes</strong>. If you did not make this request, you can safely ignore this email.</p>
   `;
-  return layout("Reset Your Fashion Cart Password", content);
+  return layout("Reset Your JYOMERA Password", content);
 }
 
 // 3. Password Changed Confirmation
@@ -95,10 +94,10 @@ export function passwordChangedEmailTemplate(name: string) {
   const content = `
     <h2 style="color: #0F172A; margin-top: 0;">Security Alert: Password Updated</h2>
     <p>Hello ${name},</p>
-    <p>The password for your Fashion Cart account was recently updated. All previous sessions have been invalidated for your protection.</p>
+    <p>The password for your JYOMERA account was recently updated. All previous sessions have been invalidated for your protection.</p>
     
     <div class="card">
-      <p style="margin: 0; font-size: 13px;">If you performed this change, no further action is required. If you did not authorize this change, please contact us immediately at <a href="mailto:fashioncart.support@gmail.com" style="color: #0F172A;">fashioncart.support@gmail.com</a>.</p>
+      <p style="margin: 0; font-size: 13px;">If you performed this change, no further action is required. If you did not authorize this change, please contact us immediately at <a href="mailto:jyomera.support@gmail.com" style="color: #0F172A;">jyomera.support@gmail.com</a>.</p>
     </div>
 
     <div style="text-align: center;">
@@ -399,7 +398,7 @@ export function loginAlertEmailTemplate(name: string, identifier: string, timest
   const content = `
     <h2 style="color: #141416; margin-top: 0;">Account Login Notice 🔐</h2>
     <p>Hello ${name},</p>
-    <p>Your Fashion Cart account was recently accessed with a successful login.</p>
+    <p>Your JYOMERA account was recently accessed with a successful login.</p>
 
     <div class="card">
       <p style="margin: 4px 0;"><strong>Account:</strong> ${identifier}</p>
@@ -421,7 +420,7 @@ export function failedLoginAlertEmailTemplate(name: string, identifier: string, 
   const content = `
     <h2 style="color: #DC2626; margin-top: 0;">⚠️ Security Warning: Unsuccessful Login Attempt</h2>
     <p>Hello ${name},</p>
-    <p>We detected an unsuccessful attempt to log into your Fashion Cart account with an incorrect password.</p>
+    <p>We detected an unsuccessful attempt to log into your JYOMERA account with an incorrect password.</p>
 
     <div class="card" style="border-left: 4px solid #DC2626;">
       <p style="margin: 4px 0;"><strong>Account:</strong> ${identifier}</p>
@@ -444,7 +443,7 @@ export function profileUpdatedEmailTemplate(name: string, email: string, changes
   const content = `
     <h2 style="color: #141416; margin-top: 0;">Account Information Updated 👤</h2>
     <p>Hello ${name},</p>
-    <p>Your Fashion Cart profile information was recently modified.</p>
+    <p>Your JYOMERA profile information was recently modified.</p>
 
     <div class="card">
       <p style="margin: 4px 0;"><strong>Changes:</strong> ${changesSummary}</p>
@@ -464,7 +463,7 @@ export function profileUpdatedEmailTemplate(name: string, email: string, changes
 export function adminAccessAttemptAlertEmailTemplate(attemptEmail: string, timestamp: string, userAgent?: string | null) {
   const content = `
     <h2 style="color: #DC2626; margin-top: 0;">🚨 Admin Console: Unauthorized Access Attempt</h2>
-    <p>A non-administrator or unrecognized user attempted to log into the Fashion Cart Admin Console.</p>
+    <p>A non-administrator or unrecognized user attempted to log into the JYOMERA Admin Console.</p>
 
     <div class="card" style="border-left: 4px solid #DC2626;">
       <p style="margin: 4px 0;"><strong>Attempted Identifier:</strong> ${attemptEmail}</p>
@@ -487,7 +486,7 @@ export function accountDeletedEmailTemplate(name: string, email: string) {
   const content = `
     <h2 style="color: #0F172A; margin-top: 0;">Account Deletion Confirmation</h2>
     <p>Hello ${name},</p>
-    <p>This email confirms that your Fashion Cart account associated with <strong>${email}</strong> has been deleted / closed as requested.</p>
+    <p>This email confirms that your JYOMERA account associated with <strong>${email}</strong> has been deleted / closed as requested.</p>
 
     <div class="card">
       <p style="margin: 4px 0;"><strong>Account:</strong> ${email}</p>
@@ -498,10 +497,10 @@ export function accountDeletedEmailTemplate(name: string, email: string) {
     <p style="font-size: 13px;">If you ever wish to return, you are always welcome to create a fresh account anytime.</p>
 
     <div style="text-align: center; margin-top: 24px;">
-      <a href="${BASE_URL}" class="button">Visit Fashion Cart Boutique →</a>
+      <a href="${BASE_URL}" class="button">Visit JYOMERA Boutique →</a>
     </div>
   `;
-  return layout("Your Fashion Cart Account Has Been Deleted", content);
+  return layout("Your JYOMERA Account Has Been Deleted", content);
 }
 
 // 15. Custom Admin Reachout Email for Orders
@@ -529,7 +528,7 @@ export function orderReachoutEmailTemplate(params: {
     items = [],
     actionUrl,
     actionText = "View Order Details →",
-    storeName = "Fashion Cart Atelier",
+    storeName = "JYOMERA Atelier",
   } = params;
 
   const targetUrl = actionUrl || `${BASE_URL}/account/orders/${orderNumber}`;
@@ -606,7 +605,7 @@ export function orderReachoutEmailTemplate(params: {
     </div>
   `;
 
-  return layout(`${subject} | Fashion Cart`, content);
+  return layout(`${subject} | JYOMERA`, content);
 }
 
 // 16. Admin Login Two-Factor OTP Verification Email
@@ -636,10 +635,10 @@ export function adminLoginOtpEmailTemplate(
     </div>
 
     <p style="font-size: 12px; color: #B91C1C; background: #FEF2F2; border: 1px solid #FECACA; padding: 12px; border-radius: 10px;">
-      <strong>Security Notice:</strong> Never share this verification code with anyone. If you did not attempt to sign in to Fashion Cart Admin, change your password immediately.
+      <strong>Security Notice:</strong> Never share this verification code with anyone. If you did not attempt to sign in to JYOMERA Admin, change your password immediately.
     </p>
   `;
-  return layout("Admin Login OTP Verification (Fashion Cart)", content);
+  return layout("Admin Login OTP Verification (JYOMERA)", content);
 }
 
 

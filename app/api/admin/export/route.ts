@@ -116,7 +116,7 @@ export async function GET(req: NextRequest) {
             "FC-JW-KUN-CHK-01",
             "Mughal Royal Uncut Kundan & Pearl Bridal Choker Set",
             "mughal-royal-uncut-kundan-pearl-bridal-choker-set",
-            "https://atelier.fashioncart.shop/jewellery/kundan-choker-01",
+            "https://jyomera.vercel.app/products/kundan-choker-01",
             "Jewellery",
             "Necklaces & Sets",
             "Kundan Chokers",
@@ -161,7 +161,7 @@ export async function GET(req: NextRequest) {
             "Johari Bazaar, Jaipur, Rajasthan - 302003",
             "India 🇮🇳",
             "kundan choker, bridal necklace, wedding jewellery, 24k gold plated, pearl jhumka",
-            "https://atelier.fashioncart.shop/jewellery/source-kundan-01",
+            "https://jyomera.vercel.app/products/source-kundan-01",
             "2026-08-22T23:00:00Z",
             "1 Set",
             "Bridal Choker Set",
@@ -190,7 +190,7 @@ export async function GET(req: NextRequest) {
             "FC-JW-KAD-24K-26",
             "24K Micro-Plated Antique Openable Royal Kadas (Pair)",
             "24k-micro-plated-antique-openable-royal-kadas-pair",
-            "https://atelier.fashioncart.shop/jewellery/royal-kadas-02",
+            "https://jyomera.vercel.app/products/royal-kadas-02",
             "Jewellery",
             "Bangles & Kadas",
             "Openable Kadas",
@@ -235,7 +235,7 @@ export async function GET(req: NextRequest) {
             "T. Nagar, Chennai, Tamil Nadu",
             "India 🇮🇳",
             "openable kada, antique bangles, temple jewellery, 24k gold kada",
-            "https://atelier.fashioncart.shop/jewellery/source-kada-02",
+            "https://jyomera.vercel.app/products/source-kada-02",
             "2026-08-22T23:00:00Z",
             "2 Units (Pair)",
             "Openable Kada Pair",
@@ -265,7 +265,7 @@ export async function GET(req: NextRequest) {
         return new NextResponse(csv, {
           headers: {
             "Content-Type": "text/csv; charset=utf-8",
-            "Content-Disposition": `attachment; filename="fashion-cart-jewellery-72col-template-${timestamp}.csv"`,
+            "Content-Disposition": `attachment; filename="jyomera-jewellery-72col-template-${timestamp}.csv"`,
           },
         });
       }
@@ -322,7 +322,7 @@ export async function GET(req: NextRequest) {
             "Women",
             "Ethnic Wear",
             "Sarees",
-            "Fashion Cart Atelier",
+            "JYOMERA Atelier",
             "100% Pure Mulberry Silk",
             "Pure Katan Silk with Metallic Zari",
             "Exquisite handloom Banarasi silk saree woven with real metallic zari threads and heritage floral vines.",
@@ -355,7 +355,7 @@ export async function GET(req: NextRequest) {
         return new NextResponse(csv, {
           headers: {
             "Content-Type": "text/csv; charset=utf-8",
-            "Content-Disposition": `attachment; filename="fashion-cart-garments-template-${timestamp}.csv"`,
+            "Content-Disposition": `attachment; filename="jyomera-garments-template-${timestamp}.csv"`,
           },
         });
       }
@@ -405,7 +405,7 @@ export async function GET(req: NextRequest) {
         return new NextResponse(csv, {
           headers: {
             "Content-Type": "text/csv; charset=utf-8",
-            "Content-Disposition": `attachment; filename="fashion-cart-${activeStore}-products-${timestamp}.csv"`,
+            "Content-Disposition": `attachment; filename="jyomera-${activeStore}-products-${timestamp}.csv"`,
           },
         });
       }
@@ -460,7 +460,7 @@ export async function GET(req: NextRequest) {
         return new NextResponse(csv, {
           headers: {
             "Content-Type": "text/csv; charset=utf-8",
-            "Content-Disposition": `attachment; filename="fashion-cart-${activeStore}-payments-${timestamp}.csv"`,
+            "Content-Disposition": `attachment; filename="jyomera-${activeStore}-payments-${timestamp}.csv"`,
           },
         });
       }
@@ -515,7 +515,7 @@ export async function GET(req: NextRequest) {
         return new NextResponse(csv, {
           headers: {
             "Content-Type": "text/csv; charset=utf-8",
-            "Content-Disposition": `attachment; filename="fashion-cart-${activeStore}-orders-${timestamp}.csv"`,
+            "Content-Disposition": `attachment; filename="jyomera-${activeStore}-orders-${timestamp}.csv"`,
           },
         });
       }
@@ -590,7 +590,7 @@ export async function GET(req: NextRequest) {
         return new NextResponse(csv, {
           headers: {
             "Content-Type": "text/csv; charset=utf-8",
-            "Content-Disposition": `attachment; filename="fashion-cart-${filenameSlug}-profit-pnl-${timestamp}.csv"`,
+            "Content-Disposition": `attachment; filename="jyomera-${filenameSlug}-profit-pnl-${timestamp}.csv"`,
           },
         });
       }

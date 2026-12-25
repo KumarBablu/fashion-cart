@@ -245,13 +245,13 @@ function CartContent() {
 
       <div className="flex items-center justify-between pb-4 border-b border-fc-border">
         <div className="flex items-center gap-3">
-          <div className="relative h-9 w-9 overflow-hidden">
+          <div className="relative h-9 w-9 rounded-xl bg-[#0F3D3E] p-1.5 overflow-hidden">
             <Image
-              src="/fashion-cart-logo-transparent.svg"
-              alt="Fashion Cart Logo"
+              src="/jyomera-monogram.svg"
+              alt="JYOMERA Logo"
               fill
               sizes="36px"
-              className="object-contain"
+              className="object-contain p-1.5"
             />
           </div>
           <div>

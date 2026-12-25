@@ -342,10 +342,10 @@ export function computeJewelleryInvoiceData(
       : null);
   const bisReg = business?.bisReg?.trim() || null;
 
-  const businessName = business?.businessName?.trim() || "Fashion CART Fine Jewellery";
+  const businessName = business?.businessName?.trim() || "JYOMERA Fine Jewellery";
   const businessAddress = business?.businessAddress?.trim() || "Sonar Toli, Siwan, Bihar - 841226";
   const businessPhone = business?.phone?.trim() || "+91 97710 39201";
-  const businessEmail = business?.email?.trim() || "fashioncart.support@gmail.com";
+  const businessEmail = business?.email?.trim() || "jyomera.support@gmail.com";
 
   // Resolve Seller & Customer GST State Codes
   const inferredSellerState =

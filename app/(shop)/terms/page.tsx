@@ -1,8 +1,8 @@
 import Link from "next/link";
 
 export const metadata = {
-  title: "Terms & Conditions — Fashion Cart",
-  description: "Review Fashion Cart's terms of service, purchasing agreements, GST billing regulations, intellectual property protections, and Siwan, Bihar legal jurisdiction.",
+  title: "Terms & Conditions — JYOMERA",
+  description: "Review JYOMERA's terms of service, purchasing agreements, GST billing regulations, intellectual property protections, and Siwan, Bihar legal jurisdiction.",
 };
 
 export default function TermsPage() {
@@ -26,7 +26,7 @@ export default function TermsPage() {
             1. Acceptance of Terms
           </h2>
           <p>
-            By accessing, browsing, or making a purchase on the Fashion Cart website (accessible at <Link href="/" className="text-fc-accent underline">fashioncart.shop</Link>), you agree to be bound by these Terms and Conditions, our <Link href="/privacy-policy" className="text-fc-accent underline">Privacy Policy</Link>, and our <Link href="/return-policy" className="text-fc-accent underline">Return Policy</Link>.
+            By accessing, browsing, or making a purchase on the JYOMERA website (accessible at <Link href="/" className="text-fc-accent underline">jyomera.vercel.app</Link>), you agree to be bound by these Terms and Conditions, our <Link href="/privacy-policy" className="text-fc-accent underline">Privacy Policy</Link>, and our <Link href="/return-policy" className="text-fc-accent underline">Return Policy</Link>.
           </p>
         </section>
 
@@ -44,7 +44,7 @@ export default function TermsPage() {
             3. Pricing, GST &amp; Tax Invoices
           </h2>
           <p>
-            All product prices listed on Fashion Cart are inclusive of applicable Goods and Services Tax (GST) under Indian tax laws unless stated otherwise. Every completed purchase generates an authentic computer-generated GST tax invoice downloadable directly from your order dashboard.
+            All product prices listed on JYOMERA are inclusive of applicable Goods and Services Tax (GST) under Indian tax laws unless stated otherwise. Every completed purchase generates an authentic computer-generated GST tax invoice downloadable directly from your order dashboard.
           </p>
           <p>
             We reserve the right to correct pricing typographical errors before an order is dispatched. In the rare event of an obvious pricing error, we will notify you and offer the option to confirm at the correct price or cancel for a 100% full refund.
@@ -82,7 +82,7 @@ export default function TermsPage() {
             6. Intellectual Property Rights
           </h2>
           <p>
-            All branding, logos, trademarks, high-resolution garment &amp; jewelry imagery, lookbook photographs, software, and design system elements on this website are the exclusive intellectual property of Fashion Cart. Unauthorized commercial reproduction, web scraping, framing, or unauthorized redistribution is strictly prohibited and subject to legal action under Indian copyright laws.
+            All branding, logos, trademarks, high-resolution garment &amp; jewelry imagery, lookbook photographs, software, and design system elements on this website are the exclusive intellectual property of JYOMERA. Unauthorized commercial reproduction, web scraping, framing, or unauthorized redistribution is strictly prohibited and subject to legal action under Indian copyright laws.
           </p>
         </section>
 
@@ -91,7 +91,7 @@ export default function TermsPage() {
             7. Limitation of Liability
           </h2>
           <p>
-            To the maximum extent permitted by applicable Indian law, Fashion Cart shall not be liable for any indirect, incidental, or consequential damages resulting from the use or inability to use this website, courier transit delays beyond reasonable control (force majeure), or natural calamities. In any event, our total aggregate liability shall not exceed the amount actually paid by you for the specific product in dispute.
+            To the maximum extent permitted by applicable Indian law, JYOMERA shall not be liable for any indirect, incidental, or consequential damages resulting from the use or inability to use this website, courier transit delays beyond reasonable control (force majeure), or natural calamities. In any event, our total aggregate liability shall not exceed the amount actually paid by you for the specific product in dispute.
           </p>
         </section>
 
@@ -109,7 +109,7 @@ export default function TermsPage() {
       <div className="p-6 rounded-2xl border border-fc-border bg-fc-bg-subtle flex flex-col sm:flex-row items-center justify-between gap-4">
         <div>
           <p className="font-bold text-sm text-fc-text">Have legal, regulatory, or merchant compliance questions?</p>
-          <p className="text-xs text-fc-text-dim">Contact our legal compliance team at Fashioncart.support@gmail.com</p>
+          <p className="text-xs text-fc-text-dim">Contact our legal compliance team at jyomera.support@gmail.com</p>
         </div>
         <Link
           href="/contact"

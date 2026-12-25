@@ -2,8 +2,8 @@ import Link from "next/link";
 import Image from "next/image";
 
 export const metadata = {
-  title: "About Fashion CART — Premium Outlet & Fine Apparel",
-  description: "Discover the heritage of Fashion CART — blending timeless Indian craftsmanship with modern architectural silhouettes, certified pure fabrics, and premium everyday fashion.",
+  title: "About JYOMERA — Fine Apparel & Imperial Jewellery",
+  description: "Discover the heritage of JYOMERA — blending timeless Indian craftsmanship with modern architectural silhouettes, certified pure fabrics, and imperial jewellery.",
 };
 
 export default function AboutPage() {
@@ -13,7 +13,7 @@ export default function AboutPage() {
       <section className="relative bg-gradient-to-b from-fc-bg-subtle via-fc-bg to-fc-bg-subtle border-b border-fc-border py-16 sm:py-24">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 text-center space-y-6">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-fc-badge-bg border border-fc-accent/40 text-xs font-bold uppercase tracking-widest text-fc-badge-fg">
-            <span>✦ The Fashion CART Heritage</span>
+            <span>✦ The JYOMERA Heritage</span>
           </div>
 
           <h1 className="font-display text-4xl sm:text-6xl font-bold tracking-tight text-fc-text leading-tight">
@@ -22,7 +22,7 @@ export default function AboutPage() {
           </h1>
 
           <p className="text-sm sm:text-base text-fc-text-muted max-w-2xl mx-auto leading-relaxed">
-            Born out of a deep reverence for fine textiles and precision tailoring, Fashion CART bridges the heritage of Indian master weavers with contemporary global silhouettes.
+            Born out of a deep reverence for fine textiles and precision tailoring, JYOMERA bridges the heritage of Indian master weavers with contemporary global silhouettes.
           </p>
         </div>
       </section>
@@ -36,7 +36,7 @@ export default function AboutPage() {
               Where Ancient Loom Artistry Meets Modern Design
             </h2>
             <p className="text-xs sm:text-sm text-fc-text-muted leading-relaxed">
-              Founded with the vision to make authentic artisanal luxury accessible without unnecessary markups, Fashion CART collaborates directly with certified master weavers in Varanasi, Chanderi, Surat, and Jaipur.
+              Founded with the vision to make authentic artisanal luxury accessible without unnecessary markups, JYOMERA collaborates directly with certified master weavers in Varanasi, Chanderi, Surat, and Jaipur.
             </p>
             <p className="text-xs sm:text-sm text-fc-text-muted leading-relaxed">
               Every garment in our catalog—from hand-embroidered velvet kurta sets to breathable 100% French linen shirts—is crafted with obsessive attention to seam strength, drape, and skin-friendly softness.
@@ -59,7 +59,7 @@ export default function AboutPage() {
           <div className="lg:col-span-6 relative aspect-[4/3] rounded-3xl overflow-hidden shadow-xl border border-fc-border">
             <Image
               src="https://images.unsplash.com/photo-1558769132-cb1aea458c5e?w=1000&auto=format&fit=crop&q=80"
-              alt="Fashion Cart Master Tailoring Outlet"
+              alt="JYOMERA Master Tailoring Atelier"
               fill
               sizes="(min-width: 1024px) 50vw, 100vw"
               className="object-cover"
@@ -76,7 +76,7 @@ export default function AboutPage() {
       <section className="bg-fc-primary text-white py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="text-center space-y-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-fc-accent">The Fashion Cart Standard</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-fc-accent">The JYOMERA Standard</span>
             <h2 className="font-display text-2xl sm:text-4xl font-bold">What Sets Our Garments Apart</h2>
           </div>
 
@@ -124,7 +124,7 @@ export default function AboutPage() {
               📍 Registered Office &amp; Outlet Hub
             </span>
             <h2 className="font-display text-2xl sm:text-3xl font-bold text-fc-text">
-              Experience Fashion Cart in Siwan, Bihar
+              Experience JYOMERA in Siwan, Bihar
             </h2>
             <p className="text-xs sm:text-sm text-fc-text-muted leading-relaxed">
               Visit our flagship boutique outlet to experience fabric textures in person, get personalized sizing consultations, or pick up custom tailored festival edits.
@@ -133,7 +133,7 @@ export default function AboutPage() {
               <p>📍 <strong>Registered Address:</strong> Sonar Toli, City: Siwan, State: Bihar, PIN: 841226</p>
               <p>⏰ <strong>Timings:</strong> Monday to Sunday: 10:00 AM – 9:00 PM IST</p>
               <p>📞 <strong>Direct Concierge:</strong> +91 9771039201</p>
-              <p>✉️ <strong>Support Email:</strong> Fashioncart.support@gmail.com</p>
+              <p>✉️ <strong>Support Email:</strong> jyomera.support@gmail.com</p>
             </div>
             <div className="pt-2 flex flex-wrap gap-3">
               <Link
@@ -143,7 +143,7 @@ export default function AboutPage() {
                 Shop the Online Catalog →
               </Link>
               <a
-                href="https://wa.me/919771039201?text=Hello%20Fashion%20Cart!%20I%20would%20like%20to%20book%20a%20showroom%20styling%20appointment."
+                href="https://wa.me/919771039201?text=Hello%20JYOMERA!%20I%20would%20like%20to%20book%20a%20showroom%20styling%20appointment."
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-6 py-3 rounded-full text-xs font-bold uppercase tracking-wider text-fc-text border border-fc-accent bg-fc-accent/10 hover:bg-fc-accent/20 transition-colors flex items-center gap-1.5"
@@ -156,7 +156,7 @@ export default function AboutPage() {
           <div className="relative aspect-square rounded-2xl overflow-hidden shadow-md border border-fc-border">
             <Image
               src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=800&auto=format&fit=crop&q=80"
-              alt="Fashion Cart Showroom Interior"
+              alt="JYOMERA Showroom Interior"
               fill
               sizes="(min-width: 768px) 50vw, 100vw"
               className="object-cover"
