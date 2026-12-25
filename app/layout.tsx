@@ -61,12 +61,12 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/favicon.ico", sizes: "any" },
-      { url: "/jyomera-favicon-48.png", type: "image/png", sizes: "48x48" },
-      { url: "/jyomera-monogram.svg", type: "image/svg+xml" },
+      { url: "/jyomera-favicon-48.png?v=jyomera2", type: "image/png", sizes: "48x48" },
+      { url: "/jyomera-monogram.svg?v=jyomera2", type: "image/svg+xml" },
+      { url: "/favicon.ico?v=jyomera2", sizes: "any" },
     ],
-    shortcut: "/favicon.ico",
-    apple: "/apple-touch-icon.png",
+    shortcut: "/jyomera-favicon-48.png?v=jyomera2",
+    apple: "/apple-touch-icon.png?v=jyomera2",
   },
   openGraph: {
     type: "website",
@@ -105,8 +105,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning className={`h-full antialiased overflow-x-hidden ${fraunces.variable} ${plusJakartaSans.variable}`}>
       <head>
-        <link rel="icon" href="/favicon.ico" sizes="any" />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <link rel="icon" href="/jyomera-favicon-48.png?v=jyomera2" type="image/png" sizes="48x48" />
+        <link rel="icon" href="/favicon.ico?v=jyomera2" sizes="any" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=jyomera2" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
