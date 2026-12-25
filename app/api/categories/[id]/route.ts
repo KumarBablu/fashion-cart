@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { getCurrentAdmin } from "@/lib/auth/session";
 import { categorySchema } from "@/lib/validation/schemas";
+import { invalidateStoreCatalogCache } from "@/lib/data/cache";
 
 function slugify(s: string) {
   return s
@@ -90,6 +91,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       },
     });
 
+    await invalidateStoreCatalogCache(store);
     return NextResponse.json({ success: true, category });
   } catch (error) {
     console.error("Error updating category:", error);
@@ -132,6 +134,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
       // Now safely delete the subcategory
       await db.category.delete({ where: { id } });
 
+      await invalidateStoreCatalogCache(store);
       return NextResponse.json({
         success: true,
         message: `Subcategory "${target.name}" removed successfully.`,
@@ -164,6 +167,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
     // Delete the parent category
     await db.category.delete({ where: { id } });
 
+    await invalidateStoreCatalogCache(store);
     return NextResponse.json({
       success: true,
       message: `Department "${target.name}" and subcategories deleted cleanly.`,

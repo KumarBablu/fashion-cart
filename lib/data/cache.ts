@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { unstable_cache } from "next/cache";
+import { unstable_cache, revalidatePath, revalidateTag } from "next/cache";
 import { getDb, prisma } from "@/lib/db";
 import { Prisma } from "@prisma/client";
 
@@ -72,6 +72,43 @@ export function clearMemoryCache(pattern?: string) {
   }
 }
 
+/**
+ * Invalidates L1 memory cache and Next.js Data Cache tags/paths whenever
+ * products or categories are created, edited, activated, or removed in Admin.
+ */
+export async function invalidateStoreCatalogCache(
+  store: "garments" | "jewellery" | "all" = "all"
+) {
+  const targets: ("garments" | "jewellery")[] =
+    store === "all" ? ["garments", "jewellery"] : [store];
+
+  for (const target of targets) {
+    clearMemoryCache(target);
+  }
+  clearMemoryCache("categories");
+  clearMemoryCache("facets");
+  clearMemoryCache("home_products");
+  clearMemoryCache("shop_products");
+
+  try {
+    revalidateTag("categories", { expire: 0 });
+    revalidateTag("products", { expire: 0 });
+    revalidateTag("facets", { expire: 0 });
+    for (const target of targets) {
+      revalidateTag(`categories-${target}`, { expire: 0 });
+      revalidateTag(`products-${target}`, { expire: 0 });
+      revalidateTag(`facets-${target}`, { expire: 0 });
+    }
+    revalidatePath("/", "layout");
+    revalidatePath("/garments");
+    revalidatePath("/jewellery");
+    revalidatePath("/shop");
+    revalidatePath("/categories");
+  } catch {
+    // safe no-op outside Next.js server request context
+  }
+}
+
 // ============================================================================
 // 1. STORE CONTROLS CACHING (L1 Memory + L2 Next.js ISR)
 // ============================================================================
@@ -119,60 +156,81 @@ export async function getCachedStoresControl(): Promise<AllStoresControl> {
 // 2. CATEGORIES HIERARCHY CACHING
 // ============================================================================
 
-const fetchCategoriesGarments = unstable_cache(
-  async () => {
-    const db = getDb("garments");
-    return db.category.findMany({
-      where: {
-        isActive: true,
-        parentId: null,
-        OR: [
-          { products: { some: { status: "ACTIVE" } } },
-          { children: { some: { isActive: true, products: { some: { status: "ACTIVE" } } } } },
-        ],
-      },
-      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-      include: {
+function activeCategoryHierarchyFilter() {
+  return {
+    isActive: true,
+    OR: [
+      { products: { some: { status: "ACTIVE" as const } } },
+      {
         children: {
-          where: {
+          some: {
             isActive: true,
-            products: { some: { status: "ACTIVE" } },
+            OR: [
+              { products: { some: { status: "ACTIVE" as const } } },
+              {
+                children: {
+                  some: {
+                    isActive: true,
+                    products: { some: { status: "ACTIVE" as const } },
+                  },
+                },
+              },
+            ],
           },
-          select: { id: true, name: true, slug: true, imageUrl: true },
-          orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
         },
       },
-    });
-  },
+    ],
+  };
+}
+
+async function queryActiveCategoryTree(store: "garments" | "jewellery") {
+  const db = getDb(store);
+  const categories = await db.category.findMany({
+    where: {
+      parentId: null,
+      ...activeCategoryHierarchyFilter(),
+    },
+    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+    include: {
+      children: {
+        where: activeCategoryHierarchyFilter(),
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          imageUrl: true,
+          children: {
+            where: {
+              isActive: true,
+              products: { some: { status: "ACTIVE" } },
+            },
+            select: { id: true, name: true, slug: true, imageUrl: true },
+            orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+          },
+        },
+        orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+      },
+    },
+  });
+
+  // Flatten grandchildren alongside children so product filters & carousels cover 3-level trees seamlessly
+  return categories.map((root) => ({
+    ...root,
+    children: root.children.flatMap((child) => [
+      { id: child.id, name: child.name, slug: child.slug, imageUrl: child.imageUrl },
+      ...(child.children || []),
+    ]),
+  }));
+}
+
+const fetchCategoriesGarments = unstable_cache(
+  async () => queryActiveCategoryTree("garments"),
   ["categories-tree-garments"],
   { revalidate: 600, tags: ["categories", "categories-garments"] }
 );
 
 const fetchCategoriesJewellery = unstable_cache(
-  async () => {
-    const db = getDb("jewellery");
-    return db.category.findMany({
-      where: {
-        isActive: true,
-        parentId: null,
-        OR: [
-          { products: { some: { status: "ACTIVE" } } },
-          { children: { some: { isActive: true, products: { some: { status: "ACTIVE" } } } } },
-        ],
-      },
-      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-      include: {
-        children: {
-          where: {
-            isActive: true,
-            products: { some: { status: "ACTIVE" } },
-          },
-          select: { id: true, name: true, slug: true, imageUrl: true },
-          orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-        },
-      },
-    });
-  },
+  async () => queryActiveCategoryTree("jewellery"),
   ["categories-tree-jewellery"],
   { revalidate: 600, tags: ["categories", "categories-jewellery"] }
 );
@@ -218,13 +276,7 @@ const fetchFacetsGarments = unstable_cache(
         take: 30,
       }),
       db.category.findMany({
-        where: {
-          isActive: true,
-          OR: [
-            { products: { some: { status: "ACTIVE" } } },
-            { children: { some: { isActive: true, products: { some: { status: "ACTIVE" } } } } },
-          ],
-        },
+        where: activeCategoryHierarchyFilter(),
         select: { id: true, name: true, slug: true, parentId: true },
         orderBy: { sortOrder: "asc" },
       }),
@@ -252,13 +304,7 @@ const fetchFacetsJewellery = unstable_cache(
         take: 30,
       }),
       db.category.findMany({
-        where: {
-          isActive: true,
-          OR: [
-            { products: { some: { status: "ACTIVE" } } },
-            { children: { some: { isActive: true, products: { some: { status: "ACTIVE" } } } } },
-          ],
-        },
+        where: activeCategoryHierarchyFilter(),
         select: { id: true, name: true, slug: true, parentId: true },
         orderBy: { sortOrder: "asc" },
       }),
@@ -377,8 +423,8 @@ const fetchHomeProductsGarments = unstable_cache(
           OR: [{ parentId: null }, { parent: { isActive: true } }],
         },
       },
-      orderBy: { createdAt: "desc" },
-      take: 24,
+      orderBy: [{ createdAt: "desc" }],
+      take: 48,
       select: productCardSelect,
     });
   },
@@ -397,7 +443,7 @@ const fetchHomeProductsJewellery = unstable_cache(
         },
       },
       orderBy: { createdAt: "desc" },
-      take: 24,
+      take: 48,
       select: productCardSelect,
     });
   },
@@ -680,20 +726,13 @@ export async function getCachedDetailedCategories(store: string = "garments"): P
   const db = getDb(normalized);
   const result = await db.category.findMany({
     where: {
-      isActive: true,
       parentId: null,
-      OR: [
-        { products: { some: { status: "ACTIVE" } } },
-        { children: { some: { isActive: true, products: { some: { status: "ACTIVE" } } } } },
-      ],
+      ...activeCategoryHierarchyFilter(),
     },
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
     include: {
       children: {
-        where: {
-          isActive: true,
-          products: { some: { status: "ACTIVE" } },
-        },
+        where: activeCategoryHierarchyFilter(),
         orderBy: { sortOrder: "asc" },
         include: {
           products: {

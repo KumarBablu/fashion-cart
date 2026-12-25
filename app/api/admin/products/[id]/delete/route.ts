@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { getCurrentAdmin } from "@/lib/auth/session";
+import { invalidateStoreCatalogCache } from "@/lib/data/cache";
 
 async function handleDeleteOrArchive(req: NextRequest, id: string) {
   const admin = await getCurrentAdmin();
@@ -8,12 +9,14 @@ async function handleDeleteOrArchive(req: NextRequest, id: string) {
 
   const { searchParams } = new URL(req.url);
   const store = searchParams.get("store") || req.cookies.get("fc_admin_store")?.value || "garments";
-  let db = getDb(store === "jewellery" ? "jewellery" : "garments");
+  let resolvedStore: "garments" | "jewellery" = store === "jewellery" ? "jewellery" : "garments";
+  let db = getDb(resolvedStore);
 
   try {
     let product = await db.product.findUnique({ where: { id } });
     if (!product) {
-      db = getDb(store === "jewellery" ? "garments" : "jewellery");
+      resolvedStore = store === "jewellery" ? "garments" : "jewellery";
+      db = getDb(resolvedStore);
       product = await db.product.findUnique({ where: { id } });
     }
 
@@ -45,6 +48,8 @@ async function handleDeleteOrArchive(req: NextRequest, id: string) {
       // Delete product
       await tx.product.delete({ where: { id } });
     });
+
+    await invalidateStoreCatalogCache(resolvedStore);
 
     return NextResponse.json({
       success: true,

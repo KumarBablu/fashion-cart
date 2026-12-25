@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { getCurrentAdmin } from "@/lib/auth/session";
 import { productSchema } from "@/lib/validation/schemas";
+import { invalidateStoreCatalogCache } from "@/lib/data/cache";
 
 async function findProductAndStore(slug: string) {
   // Check garments first
@@ -61,6 +62,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ slug
   }
 
   const product = await getDb(store).product.update({ where: { slug }, data: parsed.data as any });
+  await invalidateStoreCatalogCache(store);
   return NextResponse.json({ product });
 }
 
@@ -73,5 +75,6 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   const { store } = await findProductAndStore(slug);
 
   const product = await getDb(store).product.update({ where: { slug }, data: { status: "ARCHIVED" } });
+  await invalidateStoreCatalogCache(store);
   return NextResponse.json({ product });
 }

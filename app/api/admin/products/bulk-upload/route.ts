@@ -3,6 +3,7 @@ import { ProductStatus } from "@prisma/client";
 import { getDb } from "@/lib/db";
 import { getCurrentAdmin } from "@/lib/auth/session";
 import { normalizeImageUrl } from "@/lib/utils/imageUrl";
+import { invalidateStoreCatalogCache } from "@/lib/data/cache";
 
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
@@ -735,6 +736,8 @@ export async function POST(req: NextRequest) {
       })
     );
   }
+
+    await invalidateStoreCatalogCache(activeStore);
 
     return NextResponse.json({
       success: true,

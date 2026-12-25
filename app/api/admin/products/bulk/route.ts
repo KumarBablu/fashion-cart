@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { getCurrentAdmin } from "@/lib/auth/session";
+import { invalidateStoreCatalogCache } from "@/lib/data/cache";
 
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
@@ -17,14 +18,20 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "No products selected" }, { status: 400 });
     }
 
+    const storeParam = req.nextUrl.searchParams.get("store");
+    const cookieStore = req.cookies.get("fc_admin_store")?.value;
+    const store = storeParam === "jewellery" || (!storeParam && cookieStore === "jewellery") ? "jewellery" : "garments";
+    const db = getDb(store);
+
     const { productIds, action, categoryId } = body;
 
     switch (action) {
       case "ACTIVATE": {
-        const result = await prisma.product.updateMany({
+        const result = await db.product.updateMany({
           where: { id: { in: productIds } },
           data: { status: "ACTIVE" },
         });
+        await invalidateStoreCatalogCache(store);
         return NextResponse.json({
           success: true,
           count: result.count,
@@ -34,10 +41,11 @@ export async function POST(req: NextRequest) {
 
       case "DRAFT":
       case "INACTIVE": {
-        const result = await prisma.product.updateMany({
+        const result = await db.product.updateMany({
           where: { id: { in: productIds } },
           data: { status: "DRAFT" },
         });
+        await invalidateStoreCatalogCache(store);
         return NextResponse.json({
           success: true,
           count: result.count,
@@ -46,10 +54,11 @@ export async function POST(req: NextRequest) {
       }
 
       case "ARCHIVE": {
-        const result = await prisma.product.updateMany({
+        const result = await db.product.updateMany({
           where: { id: { in: productIds } },
           data: { status: "ARCHIVED" },
         });
+        await invalidateStoreCatalogCache(store);
         return NextResponse.json({
           success: true,
           count: result.count,
@@ -61,10 +70,11 @@ export async function POST(req: NextRequest) {
         if (!categoryId) {
           return NextResponse.json({ error: "No target category provided" }, { status: 400 });
         }
-        const result = await prisma.product.updateMany({
+        const result = await db.product.updateMany({
           where: { id: { in: productIds } },
           data: { categoryId },
         });
+        await invalidateStoreCatalogCache(store);
         return NextResponse.json({
           success: true,
           count: result.count,
@@ -76,20 +86,20 @@ export async function POST(req: NextRequest) {
         // Fast, non-blocking batch set deletion across all selected product IDs
         
         // 1. Unlink historical order items safely
-        await prisma.orderItem.updateMany({
+        await db.orderItem.updateMany({
           where: { productId: { in: productIds } },
           data: { productId: null, variantId: null },
         });
-        await prisma.orderItem.updateMany({
+        await db.orderItem.updateMany({
           where: { variant: { productId: { in: productIds } } },
           data: { productId: null, variantId: null },
         });
 
         // 2. Batch delete dependent child entities
-        await prisma.inventoryTransaction.deleteMany({
+        await db.inventoryTransaction.deleteMany({
           where: { variant: { productId: { in: productIds } } },
         });
-        await prisma.cartItem.deleteMany({
+        await db.cartItem.deleteMany({
           where: {
             OR: [
               { productId: { in: productIds } },
@@ -97,24 +107,25 @@ export async function POST(req: NextRequest) {
             ],
           },
         });
-        await prisma.wishlistItem.deleteMany({
+        await db.wishlistItem.deleteMany({
           where: { productId: { in: productIds } },
         });
-        await prisma.review.deleteMany({
+        await db.review.deleteMany({
           where: { productId: { in: productIds } },
         });
-        await prisma.productImage.deleteMany({
+        await db.productImage.deleteMany({
           where: { productId: { in: productIds } },
         });
-        await prisma.productVariant.deleteMany({
+        await db.productVariant.deleteMany({
           where: { productId: { in: productIds } },
         });
 
         // 3. Batch delete all selected products in 1 single query
-        const result = await prisma.product.deleteMany({
+        const result = await db.product.deleteMany({
           where: { id: { in: productIds } },
         });
 
+        await invalidateStoreCatalogCache(store);
         return NextResponse.json({
           success: true,
           deletedCount: result.count,

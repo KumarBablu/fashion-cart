@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { getCurrentAdmin } from "@/lib/auth/session";
 import { categorySchema } from "@/lib/validation/schemas";
+import { invalidateStoreCatalogCache } from "@/lib/data/cache";
 
 function slugify(s: string) {
   return s
@@ -20,22 +21,26 @@ export async function GET(req: NextRequest) {
   const db = getDb(store);
 
   const includeInactive = req.nextUrl.searchParams.get("includeInactive") === "true" || !!admin;
-  const whereClause = includeInactive
-    ? {}
-    : {
-        isActive: true,
-        OR: [
-          { products: { some: { status: "ACTIVE" as const } } },
-          { children: { some: { isActive: true, products: { some: { status: "ACTIVE" as const } } } } },
-        ],
-      };
+  const activeFilter = {
+    isActive: true,
+    OR: [
+      { products: { some: { status: "ACTIVE" as const } } },
+      {
+        children: {
+          some: {
+            isActive: true,
+            OR: [
+              { products: { some: { status: "ACTIVE" as const } } },
+              { children: { some: { isActive: true, products: { some: { status: "ACTIVE" as const } } } } },
+            ],
+          },
+        },
+      },
+    ],
+  };
 
-  const childrenWhereClause = includeInactive
-    ? {}
-    : {
-        isActive: true,
-        products: { some: { status: "ACTIVE" as const } },
-      };
+  const whereClause = includeInactive ? {} : activeFilter;
+  const childrenWhereClause = includeInactive ? {} : activeFilter;
 
   try {
     const categories = await db.category.findMany({
@@ -124,6 +129,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    await invalidateStoreCatalogCache(store);
     return NextResponse.json({ success: true, category }, { status: 201 });
   } catch (error) {
     console.error("Error creating category:", error);

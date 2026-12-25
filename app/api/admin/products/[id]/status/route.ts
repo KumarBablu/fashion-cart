@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { getCurrentAdmin } from "@/lib/auth/session";
+import { invalidateStoreCatalogCache } from "@/lib/data/cache";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       return NextResponse.json({ error: "Invalid status value" }, { status: 400 });
     }
 
+    let resolvedStore: "garments" | "jewellery" = store === "jewellery" ? "jewellery" : "garments";
     let updated = null;
     try {
       updated = await db.product.update({
@@ -30,13 +32,16 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       });
     } catch {
       // Fallback to alternative db in case store cookie was mismatched
-      const altDb = getDb(store === "jewellery" ? "garments" : "jewellery");
+      resolvedStore = store === "jewellery" ? "garments" : "jewellery";
+      const altDb = getDb(resolvedStore);
       updated = await altDb.product.update({
         where: { id },
         data: { status },
         select: { id: true, name: true, status: true },
       });
     }
+
+    await invalidateStoreCatalogCache(resolvedStore);
 
     return NextResponse.json({
       success: true,

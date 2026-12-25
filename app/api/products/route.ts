@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { getDb } from "@/lib/db";
 import { getCurrentAdmin } from "@/lib/auth/session";
 import { productSchema } from "@/lib/validation/schemas";
+import { invalidateStoreCatalogCache } from "@/lib/data/cache";
 
 const PAGE_SIZE = 20;
 
@@ -148,5 +149,6 @@ export async function POST(req: NextRequest) {
   }
 
   const product = await db.product.create({ data: parsed.data as any });
+  await invalidateStoreCatalogCache(store);
   return NextResponse.json({ product }, { status: 201 });
 }
