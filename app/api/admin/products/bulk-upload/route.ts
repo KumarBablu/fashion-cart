@@ -4,6 +4,7 @@ import { getDb } from "@/lib/db";
 import { getCurrentAdmin } from "@/lib/auth/session";
 import { normalizeImageUrl } from "@/lib/utils/imageUrl";
 import { invalidateStoreCatalogCache } from "@/lib/data/cache";
+import { deriveCategoryCode, formatListingPrefix } from "@/lib/products/listing-code";
 
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
@@ -601,12 +602,17 @@ export async function POST(req: NextRequest) {
           const finalSlug = product ? product.slug : `${baseSlug}-${rowRandomEntropy}`;
 
           const brandPrefix = isJewellery ? "JW" : "GAR";
-          const brandCode = slugify(brand || "FC").toUpperCase().slice(0, 4) || "FC";
-          const finalProductId = rawCustomProductId || product?.productId || `FC-${brandPrefix}-${brandCode}-${rowSkuEntropy}`;
+          const catCode = deriveCategoryCode(subcategory || department);
+          const listingPrefix = formatListingPrefix(isJewellery ? "jewellery" : "garments", subcategory || department);
+          const autoJyoCode = `${listingPrefix}-${rowSkuEntropy}`;
+          const existingCode = product?.productId && !product.productId.startsWith("FC-") ? product.productId : null;
+          const finalProductId = rawCustomProductId || existingCode || autoJyoCode;
+          const finalListingId = product?.listingId || autoJyoCode;
           const finalProductUrl = getVal(colIndex.productUrl) || `/products/${finalSlug}`;
 
           const productData = {
             productId: finalProductId,
+            listingId: finalListingId,
             name: title,
             slug: finalSlug,
             productUrl: finalProductUrl,
@@ -639,7 +645,7 @@ export async function POST(req: NextRequest) {
           };
 
           const sizeCode = slugify(size || "FS").toUpperCase().slice(0, 4) || "FS";
-          const finalSku = rawSku ? `${rawSku}-${rowSkuEntropy.slice(0, 3)}` : `FC-${brandPrefix}-${brandCode}-${sizeCode}-${rowSkuEntropy}`;
+          const finalSku = rawSku ? `${rawSku}-${rowSkuEntropy.slice(0, 3)}` : `JYO-${brandPrefix}-${catCode}-${sizeCode}-${rowSkuEntropy}`;
 
           if (!product) {
             product = await db.product.create({

@@ -3,6 +3,7 @@ import { getDb } from "@/lib/db";
 import { getCurrentAdmin } from "@/lib/auth/session";
 import { productSchema } from "@/lib/validation/schemas";
 import { invalidateStoreCatalogCache } from "@/lib/data/cache";
+import { generateCategoryListingIdentifiers } from "@/lib/products/listing-code";
 
 async function findProductAndStore(slug: string) {
   // Check garments first
@@ -53,15 +54,55 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ slug
   if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { slug } = await params;
-  const { store } = await findProductAndStore(slug);
+  const { store, product: existingProduct } = await findProductAndStore(slug);
+  if (!existingProduct) {
+    return NextResponse.json({ error: "Product not found" }, { status: 404 });
+  }
 
   const body = await req.json().catch(() => null);
   const parsed = productSchema.partial().safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
+    const firstIssue = parsed.error.issues[0];
+    const fieldName = firstIssue?.path?.length ? `${firstIssue.path.join(".")}: ` : "";
+    return NextResponse.json(
+      { error: `${fieldName}${firstIssue?.message || "Invalid input"}` },
+      { status: 400 }
+    );
   }
 
-  const product = await getDb(store).product.update({ where: { slug }, data: parsed.data as any });
+  const db = getDb(store);
+  const targetCategoryId = parsed.data.categoryId || existingProduct.categoryId;
+  const categoryChanged = Boolean(
+    parsed.data.categoryId && parsed.data.categoryId !== existingProduct.categoryId
+  );
+  const needsCodeSync =
+    categoryChanged ||
+    !existingProduct.listingId ||
+    !existingProduct.productId ||
+    existingProduct.productId.startsWith("FC-");
+
+  let codeUpdates: Record<string, any> = {};
+  if (needsCodeSync && targetCategoryId) {
+    const generated = await generateCategoryListingIdentifiers(db, store, targetCategoryId, {
+      excludeProductId: existingProduct.id,
+      preferredCategoryName: parsed.data.subcategory,
+    });
+    codeUpdates = {
+      listingId: generated.listingId,
+      productId: generated.productId,
+      department: generated.department,
+      subcategory: generated.subcategory,
+      categoryPath: generated.categoryPath,
+    };
+  }
+
+  const product = await db.product.update({
+    where: { slug },
+    data: {
+      ...(parsed.data as any),
+      ...codeUpdates,
+    },
+  });
   await invalidateStoreCatalogCache(store);
   return NextResponse.json({ product });
 }

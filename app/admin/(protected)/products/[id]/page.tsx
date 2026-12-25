@@ -79,6 +79,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
           existing={{
             id: product.id,
             productId: product.productId,
+            listingId: product.listingId,
             name: product.name,
             slug: product.slug,
             description: product.description,

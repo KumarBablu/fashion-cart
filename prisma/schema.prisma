@@ -189,7 +189,8 @@ model Seller {
 
 model Product {
   id             String        @id @default(cuid())
-  productId      String?       // Custom / SKU master ID if provided in CSV
+  productId      String?       // Custom / SKU master ID
+  listingId      String?       @unique // Auto-generated JYOMERA category-tagged listing ID (e.g. JYO-GAR-ESK-0001)
   name           String
   slug           String        @unique
   description    String?

@@ -71,20 +71,21 @@ export const utrSubmissionSchema = z.object({
 
 export const productSchema = z.object({
   productId: z.string().optional().nullable().or(z.literal("")),
+  listingId: z.string().optional().nullable().or(z.literal("")),
   name: z.string().trim().min(2).max(200),
   slug: z
     .string()
     .trim()
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must be lowercase, hyphen-separated"),
-  description: z.string().optional().or(z.literal("")),
+  description: z.string().optional().nullable().or(z.literal("")),
   categoryId: z.string().min(1),
   department: z.string().optional().nullable().or(z.literal("")),
   subcategory: z.string().optional().nullable().or(z.literal("")),
   categoryPath: z.string().optional().nullable().or(z.literal("")),
   productType: z.string().optional().nullable().or(z.literal("")),
   productUrl: z.string().optional().nullable().or(z.literal("")),
-  brand: z.string().optional().or(z.literal("")),
-  fabric: z.string().optional().or(z.literal("")),
+  brand: z.string().optional().nullable().or(z.literal("")),
+  fabric: z.string().optional().nullable().or(z.literal("")),
   material: z.string().optional().nullable().or(z.literal("")),
   pattern: z.string().optional().nullable().or(z.literal("")),
   fit: z.string().optional().nullable().or(z.literal("")),
@@ -101,7 +102,7 @@ export const productSchema = z.object({
   isFeatured: z.boolean().optional(),
   isNewArrival: z.boolean().optional(),
   isBestSeller: z.boolean().optional(),
-  tags: z.string().optional().or(z.literal("")),
+  tags: z.string().optional().nullable().or(z.literal("")),
   specifications: z.record(z.string(), z.any()).optional().nullable(),
 });
 

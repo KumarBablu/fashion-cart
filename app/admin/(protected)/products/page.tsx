@@ -59,6 +59,8 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
 
   const serializedProducts = products.map((p) => ({
     id: p.id,
+    productId: p.productId,
+    listingId: p.listingId,
     name: p.name,
     slug: p.slug,
     brand: p.brand,

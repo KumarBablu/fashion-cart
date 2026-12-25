@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { getCurrentAdmin } from "@/lib/auth/session";
 import { invalidateStoreCatalogCache } from "@/lib/data/cache";
+import { generateCategoryListingIdentifiers } from "@/lib/products/listing-code";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const admin = await getCurrentAdmin();
@@ -41,11 +42,21 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
     const newSlug = `${original.slug}-copy-${Date.now().toString().slice(-4)}`;
     const newName = `${original.name} (Copy)`;
+    const generated = await generateCategoryListingIdentifiers(
+      db,
+      resolvedStore,
+      original.categoryId
+    );
 
     const duplicated = await db.product.create({
       data: {
         name: newName,
         slug: newSlug,
+        productId: generated.productId,
+        listingId: generated.listingId,
+        department: generated.department,
+        subcategory: generated.subcategory,
+        categoryPath: generated.categoryPath,
         description: original.description,
         categoryId: original.categoryId,
         brand: original.brand,

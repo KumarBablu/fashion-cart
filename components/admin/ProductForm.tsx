@@ -16,6 +16,7 @@ type Category = {
 type ExistingProduct = {
   id: string;
   productId?: string | null;
+  listingId?: string | null;
   name: string;
   slug: string;
   description: string | null;
@@ -89,6 +90,7 @@ export default function ProductForm({
   const initialIsSub = Boolean(initialCategoryNode?.parentId);
 
   const [productId, setProductId] = useState(existing?.productId ?? "");
+  const [listingId, setListingId] = useState(existing?.listingId ?? "");
   const [name, setName] = useState(existing?.name ?? "");
   const [slug, setSlug] = useState(existing?.slug ?? "");
   const [slugTouched, setSlugTouched] = useState(!!existing);
@@ -286,7 +288,7 @@ export default function ProductForm({
       productType: productType.trim() || subcategory.trim(),
       productUrl: productUrl.trim() || null,
       brand: brand.trim(),
-      fabric: isJewellery ? null : fabric.trim(),
+      fabric: isJewellery ? undefined : fabric.trim(),
       material: material.trim() || (isJewellery ? "High-Grade Brass Alloy" : fabric.trim()),
       pattern: isJewellery ? (designType.trim() || "Artisan Kundan") : (pattern.trim() || null),
       fit: isJewellery ? "Comfort Fit" : (fit.trim() || null),
@@ -330,6 +332,8 @@ export default function ProductForm({
       );
 
       if (existing) {
+        if (data.product?.productId) setProductId(data.product.productId);
+        if (data.product?.listingId) setListingId(data.product.listingId);
         router.refresh();
       } else {
         router.push(`/admin/products/${data.product.id}`);
@@ -422,18 +426,34 @@ export default function ProductForm({
       {/* TAB 1: PRIMARY DETAILS & CATEGORY */}
       {activeTab === "CORE" && (
         <div className="rounded-3xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 p-6 sm:p-8 space-y-6 shadow-sm">
-          {/* Custom Product ID & Name */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {/* Listing ID, Master Product ID & Name */}
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-neutral-300 mb-1.5">
+                Listing ID (Auto-Generated)
+              </label>
+              <input
+                readOnly
+                value={listingId || "Auto-assigned on save"}
+                className="w-full text-xs font-mono px-4 py-3 rounded-xl border border-slate-200 dark:border-neutral-700 bg-slate-50 dark:bg-neutral-900/60 text-slate-600 dark:text-neutral-300 outline-none cursor-default"
+                title="Automatically updates to match JYOMERA brand + store + category on save"
+              />
+            </div>
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-neutral-300 mb-1.5">
                 Product ID (SKU / Master Code)
               </label>
               <input
-                placeholder={isJewellery ? "e.g. PRD-JW-001" : "e.g. PRD-SAR-001"}
+                placeholder={isJewellery ? "JYO-JW-KCH-0001" : "JYO-GAR-ESK-0001"}
                 value={productId}
                 onChange={(e) => setProductId(e.target.value)}
                 className="w-full text-xs font-mono px-4 py-3 rounded-xl border border-slate-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 focus:outline-none focus:border-[#C59B27]"
               />
+              {existing && categoryId !== existing.categoryId && (
+                <p className="text-[10px] font-semibold text-amber-700 dark:text-amber-400 mt-1">
+                  Will auto-update to match new category on save.
+                </p>
+              )}
             </div>
             <div className="sm:col-span-2">
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-neutral-300 mb-1.5">

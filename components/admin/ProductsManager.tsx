@@ -12,6 +12,8 @@ import { normalizeImageUrl } from "@/lib/utils/imageUrl";
 
 type ProductItem = {
   id: string;
+  productId?: string | null;
+  listingId?: string | null;
   name: string;
   slug: string;
   brand: string | null;
@@ -91,9 +93,10 @@ export default function ProductsManager({
       const q = searchTerm.toLowerCase();
       const matchName = p.name.toLowerCase().includes(q);
       const matchSlug = p.slug.toLowerCase().includes(q);
+      const matchListing = p.listingId?.toLowerCase().includes(q) || p.productId?.toLowerCase().includes(q) || false;
       const matchFabric = p.fabric?.toLowerCase().includes(q) || false;
       const matchSku = p.variants.some((v) => v.sku.toLowerCase().includes(q));
-      if (!matchName && !matchSlug && !matchFabric && !matchSku) return false;
+      if (!matchName && !matchSlug && !matchListing && !matchFabric && !matchSku) return false;
     }
 
     // Department match
@@ -685,6 +688,12 @@ export default function ProductsManager({
                       >
                         {product.name}
                       </Link>
+
+                      {(product.listingId || product.productId) && (
+                        <p className="text-[10px] font-mono font-semibold text-slate-500 truncate">
+                          ID: {product.listingId || product.productId}
+                        </p>
+                      )}
 
                       <p className="text-[11px] text-slate-500 truncate">
                         {product.fabric ? `Fabric: ${product.fabric}` : product.brand ? `Brand: ${product.brand}` : "Atelier Collection"}

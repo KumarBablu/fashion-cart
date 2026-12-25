@@ -113,7 +113,7 @@ export async function GET(req: NextRequest) {
         const sampleRows = [
           [
             "PRD-JW-001",
-            "FC-JW-KUN-CHK-01",
+            "JYO-JW-KCH-0001",
             "Mughal Royal Uncut Kundan & Pearl Bridal Choker Set",
             "mughal-royal-uncut-kundan-pearl-bridal-choker-set",
             "https://jyomera.vercel.app/products/kundan-choker-01",
@@ -187,7 +187,7 @@ export async function GET(req: NextRequest) {
           ],
           [
             "PRD-JW-002",
-            "FC-JW-KAD-24K-26",
+            "JYO-JW-OPK-0001",
             "24K Micro-Plated Antique Openable Royal Kadas (Pair)",
             "24k-micro-plated-antique-openable-royal-kadas-pair",
             "https://jyomera.vercel.app/products/royal-kadas-02",
@@ -315,7 +315,7 @@ export async function GET(req: NextRequest) {
         const sampleRows = [
           [
             "PRD-SAR-001",
-            "FC-SAR-EME-01",
+            "JYO-GAR-MSS-0001",
             "Royal Emerald Banarasi Silk Saree",
             "royal-emerald-banarasi-silk-saree",
             "https://supplier.example.com/item/banarasi-emerald-99",
@@ -372,6 +372,7 @@ export async function GET(req: NextRequest) {
         });
 
         const headers = [
+          "ListingID",
           "ProductID",
           "SKU",
           "Title",
@@ -387,6 +388,7 @@ export async function GET(req: NextRequest) {
         ];
 
         const rows = products.map((p) => [
+          p.listingId || p.productId || p.id,
           p.productId || p.id,
           p.variants[0]?.sku || "",
           p.name,

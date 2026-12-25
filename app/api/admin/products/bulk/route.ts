@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { getCurrentAdmin } from "@/lib/auth/session";
 import { invalidateStoreCatalogCache } from "@/lib/data/cache";
+import { generateCategoryListingIdentifiers } from "@/lib/products/listing-code";
 
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
@@ -70,28 +71,31 @@ export async function POST(req: NextRequest) {
         if (!categoryId) {
           return NextResponse.json({ error: "No target category provided" }, { status: 400 });
         }
-        const targetCat = await db.category.findUnique({
-          where: { id: categoryId },
-          include: { parent: { select: { name: true } } },
-        });
-        const nextDepartment = targetCat?.parent?.name || targetCat?.name;
-        const nextSubcategory = targetCat?.name;
-        const nextCategoryPath = nextDepartment && nextSubcategory ? `${nextDepartment} > ${nextSubcategory}` : undefined;
-
-        const result = await db.product.updateMany({
-          where: { id: { in: productIds } },
-          data: {
-            categoryId,
-            ...(nextDepartment ? { department: nextDepartment } : {}),
-            ...(nextSubcategory ? { subcategory: nextSubcategory } : {}),
-            ...(nextCategoryPath ? { categoryPath: nextCategoryPath } : {}),
-          },
-        });
+        let updatedCount = 0;
+        let lastDeptName = "";
+        for (const prodId of productIds) {
+          const generated = await generateCategoryListingIdentifiers(db, store, categoryId, {
+            excludeProductId: prodId,
+          });
+          lastDeptName = generated.subcategory || generated.department;
+          await db.product.update({
+            where: { id: prodId },
+            data: {
+              categoryId,
+              listingId: generated.listingId,
+              productId: generated.productId,
+              department: generated.department,
+              subcategory: generated.subcategory,
+              categoryPath: generated.categoryPath,
+            },
+          });
+          updatedCount += 1;
+        }
         await invalidateStoreCatalogCache(store);
         return NextResponse.json({
           success: true,
-          count: result.count,
-          message: `Moved ${result.count} products to ${targetCat?.name || "selected category"}.`,
+          count: updatedCount,
+          message: `Moved ${updatedCount} products to ${lastDeptName || "selected category"} with updated JYOMERA listing IDs.`,
         });
       }
 

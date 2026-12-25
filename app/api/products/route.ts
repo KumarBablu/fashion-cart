@@ -4,6 +4,7 @@ import { getDb } from "@/lib/db";
 import { getCurrentAdmin } from "@/lib/auth/session";
 import { productSchema } from "@/lib/validation/schemas";
 import { invalidateStoreCatalogCache } from "@/lib/data/cache";
+import { generateCategoryListingIdentifiers } from "@/lib/products/listing-code";
 
 const PAGE_SIZE = 20;
 
@@ -148,7 +149,28 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "A product with this slug already exists." }, { status: 409 });
   }
 
-  const product = await db.product.create({ data: parsed.data as any });
+  const generated = await generateCategoryListingIdentifiers(
+    db,
+    store,
+    parsed.data.categoryId,
+    { preferredCategoryName: parsed.data.subcategory }
+  );
+
+  const customPid = parsed.data.productId?.trim();
+  const finalProductId =
+    customPid && !customPid.startsWith("FC-") ? customPid : generated.productId;
+  const finalListingId = parsed.data.listingId?.trim() || generated.listingId;
+
+  const product = await db.product.create({
+    data: {
+      ...(parsed.data as any),
+      listingId: finalListingId,
+      productId: finalProductId,
+      department: parsed.data.department?.trim() || generated.department,
+      subcategory: parsed.data.subcategory?.trim() || generated.subcategory,
+      categoryPath: parsed.data.categoryPath?.trim() || generated.categoryPath,
+    },
+  });
   await invalidateStoreCatalogCache(store);
   return NextResponse.json({ product }, { status: 201 });
 }

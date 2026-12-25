@@ -223,10 +223,13 @@ export default function ProductDetailClient({
   }
 
   function resolveCurrentStore(): "garments" | "jewellery" {
+    const prod = product as any;
     const isJewel =
       isJewelleryItem ||
-      product.productId?.startsWith("FC-JW") ||
-      product.department === "Jewellery" ||
+      prod.productId?.startsWith("JYO-JW") ||
+      prod.listingId?.startsWith("JYO-JW") ||
+      prod.productId?.startsWith("FC-JW") ||
+      prod.department === "Jewellery" ||
       (typeof window !== "undefined" &&
         (window.location.pathname.startsWith("/jewellery") ||
           window.location.search.includes("store=jewellery")));
@@ -264,8 +267,7 @@ export default function ProductDetailClient({
       return;
     }
 
-    const isJewel = (product as any).productId?.startsWith("FC-JW") || (product as any).department === "Jewellery" || (typeof window !== "undefined" && (window.location.pathname.startsWith("/jewellery") || window.location.search.includes("store=jewellery")));
-    const currentStore = isJewel ? "jewellery" : "garments";
+    const currentStore = resolveCurrentStore();
 
     setAdding(true);
     try {
