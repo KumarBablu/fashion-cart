@@ -424,7 +424,7 @@ export default async function CategoriesPage({
               Browse Complete Catalog
             </Link>
             <a
-              href="https://wa.me/919771039201?text=Hi%20Fashion%20Cart%2C%20I%20am%20looking%20for%20a%20specific%20outfit"
+              href="https://wa.me/919771039201?text=Hi%20JYOMERA%2C%20I%20am%20looking%20for%20a%20specific%20outfit"
               target="_blank"
               rel="noopener noreferrer"
               className="px-6 py-3 rounded-full text-xs font-bold uppercase text-fc-text bg-fc-accent/20 border border-fc-accent hover:bg-fc-accent/30 transition-colors"

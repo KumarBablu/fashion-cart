@@ -152,7 +152,7 @@ export default function ReturnPolicyPage() {
           <p className="text-xs text-fc-text-dim">We reply within 15 minutes during boutique hours.</p>
         </div>
         <a
-          href="https://wa.me/919771039201?text=Hello%20Fashion%20Cart!%20I%20would%20like%20to%20request%20a%20size%20exchange."
+          href="https://wa.me/919771039201?text=Hello%20JYOMERA!%20I%20would%20like%20to%20request%20a%20size%20exchange."
           target="_blank"
           rel="noopener noreferrer"
           className="px-6 py-3 rounded-full text-xs font-bold uppercase tracking-wider bg-fc-primary text-white hover:bg-fc-primary-hover transition-colors shrink-0"
