@@ -1,15 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { getCurrentAdmin } from "@/lib/auth/session";
+import { invalidateStoreCatalogCache } from "@/lib/data/cache";
 
-export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const admin = await getCurrentAdmin();
   if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { id } = await params;
+  const storeParam = req.nextUrl.searchParams.get("store");
+  const cookieStore = req.cookies.get("fc_admin_store")?.value;
+  let resolvedStore: "garments" | "jewellery" =
+    storeParam === "jewellery" || (!storeParam && cookieStore === "jewellery") ? "jewellery" : "garments";
+  let db = getDb(resolvedStore);
 
   try {
-    const original = await prisma.product.findUnique({
+    let original = await db.product.findUnique({
       where: { id },
       include: {
         images: true,
@@ -18,13 +24,25 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
     });
 
     if (!original) {
+      resolvedStore = resolvedStore === "jewellery" ? "garments" : "jewellery";
+      db = getDb(resolvedStore);
+      original = await db.product.findUnique({
+        where: { id },
+        include: {
+          images: true,
+          variants: true,
+        },
+      });
+    }
+
+    if (!original) {
       return NextResponse.json({ error: "Product not found" }, { status: 404 });
     }
 
     const newSlug = `${original.slug}-copy-${Date.now().toString().slice(-4)}`;
     const newName = `${original.name} (Copy)`;
 
-    const duplicated = await prisma.product.create({
+    const duplicated = await db.product.create({
       data: {
         name: newName,
         slug: newSlug,
@@ -60,6 +78,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
       },
     });
 
+    await invalidateStoreCatalogCache(resolvedStore);
     return NextResponse.json({ success: true, product: duplicated }, { status: 201 });
   } catch (err: unknown) {
     console.error("Duplicate product error:", err);

@@ -13,6 +13,9 @@ async function handleDeleteOrArchive(req: NextRequest, id: string) {
   let db = getDb(resolvedStore);
 
   try {
+    const body = await req.json().catch(() => ({}));
+    const isHardDelete = body?.hard !== false;
+
     let product = await db.product.findUnique({ where: { id } });
     if (!product) {
       resolvedStore = store === "jewellery" ? "garments" : "jewellery";
@@ -24,30 +27,45 @@ async function handleDeleteOrArchive(req: NextRequest, id: string) {
       return NextResponse.json({ error: "Product not found" }, { status: 404 });
     }
 
-    // Permanently remove product: unlink historical order items and cascade delete all relations
-    await db.$transaction(async (tx: any) => {
-      // Unlink order items safely
-      await tx.orderItem.updateMany({
+    if (!isHardDelete) {
+      await db.product.update({
+        where: { id },
+        data: { status: "ARCHIVED" },
+      });
+      await invalidateStoreCatalogCache(resolvedStore);
+
+      return NextResponse.json({
+        success: true,
+        deleted: false,
+        archived: true,
+        message: "Product archived and hidden from storefronts.",
+      });
+    }
+
+    // Batch transaction (single round-trip, PgBouncer-safe across remote regions)
+    await db.$transaction([
+      db.orderItem.updateMany({
         where: { productId: id },
         data: { productId: null, variantId: null },
-      });
-      await tx.orderItem.updateMany({
+      }),
+      db.orderItem.updateMany({
         where: { variant: { productId: id } },
         data: { productId: null, variantId: null },
-      });
-
-      // Delete child relations
-      await tx.inventoryTransaction.deleteMany({ where: { variant: { productId: id } } });
-      await tx.cartItem.deleteMany({ where: { productId: id } });
-      await tx.cartItem.deleteMany({ where: { variant: { productId: id } } });
-      await tx.wishlistItem.deleteMany({ where: { productId: id } });
-      await tx.review.deleteMany({ where: { productId: id } });
-      await tx.productImage.deleteMany({ where: { productId: id } });
-      await tx.productVariant.deleteMany({ where: { productId: id } });
-
-      // Delete product
-      await tx.product.delete({ where: { id } });
-    });
+      }),
+      db.inventoryTransaction.deleteMany({
+        where: { variant: { productId: id } },
+      }),
+      db.cartItem.deleteMany({
+        where: {
+          OR: [{ productId: id }, { variant: { productId: id } }],
+        },
+      }),
+      db.wishlistItem.deleteMany({ where: { productId: id } }),
+      db.review.deleteMany({ where: { productId: id } }),
+      db.productImage.deleteMany({ where: { productId: id } }),
+      db.productVariant.deleteMany({ where: { productId: id } }),
+      db.product.delete({ where: { id } }),
+    ]);
 
     await invalidateStoreCatalogCache(resolvedStore);
 

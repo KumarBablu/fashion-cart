@@ -223,7 +223,7 @@ export default function ProductsManager({
   async function duplicateProduct(prodId: string) {
     setActionLoading(`dup-${prodId}`);
     try {
-      const res = await fetch(`/api/admin/products/${prodId}/duplicate`, { method: "POST" });
+      const res = await fetch(`/api/admin/products/${prodId}/duplicate?store=${store}`, { method: "POST" });
       const data = await res.json().catch(() => ({ error: `Server error (${res.status})` }));
       if (!res.ok) throw new Error(data.error || "Failed to duplicate");
       success("Product Duplicated 🎉", `Created copy "${data.product.name}"`);
@@ -242,7 +242,7 @@ export default function ProductsManager({
     setActionLoading(`del-${prodId}`);
 
     try {
-      const res = await fetch(`/api/admin/products/${prodId}/delete`, {
+      const res = await fetch(`/api/admin/products/${prodId}/delete?store=${store}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ hard }),
@@ -260,6 +260,7 @@ export default function ProductsManager({
         success("Product Archived 📦", "Product archived to preserve order history.");
       }
       setDeleteModalProduct(null);
+      router.refresh();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Error deleting product";
       toastError("Action Failed", msg);
