@@ -74,7 +74,12 @@ export async function getDefaultPickupLocation(store: "garments" | "jewellery" =
  * Calculates estimated package weight for an order based on items and store defaults.
  */
 export async function calculateOrderWeight(items: any[], store: "garments" | "jewellery" = "garments"): Promise<number> {
-  const settings = await prisma.logisticsSettings.findFirst();
+  let settings = null;
+  try {
+    settings = await getDb(store).logisticsSettings.findFirst();
+  } catch {
+    settings = null;
+  }
   const defaultGarment = Number(settings?.defaultGarmentWeight || 0.6);
   const defaultJewel = Number(settings?.defaultJewelWeight || 0.15);
 

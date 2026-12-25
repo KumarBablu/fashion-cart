@@ -1,8 +1,27 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { ShiprocketAdapter } from "@/lib/logistics/shiprocket-adapter";
 import { ManualAdapter } from "@/lib/logistics/manual-adapter";
 import { generateShippingLabelPdf } from "@/lib/logistics/label-generator";
 import { calculateOrderWeight } from "@/lib/logistics/service";
+
+vi.mock("@/lib/db", () => ({
+  prisma: {
+    logisticsSettings: {
+      findFirst: vi.fn().mockResolvedValue({
+        defaultGarmentWeight: 0.6,
+        defaultJewelWeight: 0.2,
+      }),
+    },
+  },
+  getDb: vi.fn(() => ({
+    logisticsSettings: {
+      findFirst: vi.fn().mockResolvedValue({
+        defaultGarmentWeight: 0.6,
+        defaultJewelWeight: 0.2,
+      }),
+    },
+  })),
+}));
 
 describe("Logistics Architecture & Provider Adapters", () => {
   describe("ShiprocketAdapter", () => {

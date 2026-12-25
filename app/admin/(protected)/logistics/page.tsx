@@ -28,8 +28,8 @@ export default async function AdminLogisticsPage({
     garmentsCount,
     jewelleryCount,
   ] = await Promise.all([
-    prisma.logisticsSettings.findFirst(),
-    prisma.pickupLocation.findFirst({ where: { isDefault: true } }),
+    db.logisticsSettings.findFirst().then((res) => res || prisma.logisticsSettings.findFirst()),
+    db.pickupLocation.findFirst({ where: { isDefault: true } }).then((res) => res || prisma.pickupLocation.findFirst({ where: { isDefault: true } })),
     db.shipment.findMany({
       orderBy: { createdAt: "desc" },
       take: 25,

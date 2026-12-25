@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useToast } from "@/components/providers/ToastProvider";
 
 interface LogisticsSettingsFormProps {
@@ -12,6 +13,7 @@ export default function LogisticsSettingsForm({
   initialSettings,
   initialPickup,
 }: LogisticsSettingsFormProps) {
+  const router = useRouter();
   const { success, error: toastError } = useToast();
   const [saving, setSaving] = useState(false);
 
@@ -28,40 +30,46 @@ export default function LogisticsSettingsForm({
   const [contactPerson, setContactPerson] = useState(initialPickup?.contactPerson || "JYOMERA Logistics");
   const [phone, setPhone] = useState(initialPickup?.phone || "9876543210");
   const [addressLine1, setAddressLine1] = useState(initialPickup?.addressLine1 || "Ring Road Textile Hub");
-  const [city, setCity] = useState(initialPickup?.city || "Surat");
-  const [state, setState] = useState(initialPickup?.state || "Gujarat");
+  const [cityState, setCityState] = useState(
+    `${initialPickup?.city || "Surat"}, ${initialPickup?.state || "Gujarat"}`
+  );
   const [pinCode, setPinCode] = useState(initialPickup?.pinCode || "395002");
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
     try {
+      const parts = cityState.split(",");
+      const parsedCity = parts[0]?.trim() || "Bangalore";
+      const parsedState = parts.slice(1).join(",").trim() || "Karnataka";
+
       const res = await fetch("/api/admin/logistics/settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           provider,
           environment,
-          apiEmail,
+          apiEmail: apiEmail.trim(),
           apiPassword,
           autoFulfillEnabled: autoFulfill,
           defaultGarmentWeight: Number(garmentWeight),
           defaultJewelWeight: Number(jewelWeight),
           pickupLocation: {
-            nickname,
-            contactPerson,
-            phone,
-            addressLine1,
-            city,
-            state,
-            pinCode,
+            nickname: nickname.trim(),
+            contactPerson: contactPerson.trim(),
+            phone: phone.trim(),
+            addressLine1: addressLine1.trim(),
+            city: parsedCity,
+            state: parsedState,
+            pinCode: pinCode.trim(),
           },
         }),
       });
 
       const data = await res.json();
       if (res.ok && data.success) {
-        success("Settings Saved", "Logistics & dispatch hub settings updated.");
+        success("Settings Saved", "Logistics & dispatch hub settings synced across both stores.");
+        router.refresh();
       } else {
         toastError("Error", data.error || "Failed to update settings");
       }
@@ -231,13 +239,9 @@ export default function LogisticsSettingsForm({
             <label className="block text-[11px] font-bold text-dim uppercase mb-1">City / State</label>
             <input
               type="text"
-              value={`${city}, ${state}`}
-              onChange={(e) => {
-                const parts = e.target.value.split(",");
-                setCity(parts[0]?.trim() || "");
-                if (parts[1]) setState(parts[1]?.trim());
-              }}
-              placeholder="Surat, Gujarat"
+              value={cityState}
+              onChange={(e) => setCityState(e.target.value)}
+              placeholder="Bangalore, Karnataka"
               className="w-full px-3 py-1.5 rounded-xl border text-xs outline-none focus:border-primary"
               style={{ backgroundColor: "var(--fc-bg)", borderColor: "var(--fc-border)" }}
             />
