@@ -10,7 +10,7 @@ import {
 } from "@/lib/data/cache";
 import ProductCard from "@/components/products/ProductCard";
 import ProductDetailClient from "@/components/products/ProductDetailClient";
-import JewelleryCategoryNav from "@/components/jewellery/JewelleryCategoryNav";
+import StoreCategoryNav from "@/components/home/StoreCategoryNav";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import ScrollReveal from "@/components/ui/ScrollReveal";
 
@@ -77,9 +77,9 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
     notFound();
   }
 
-  const [related, jewelleryNavCategories] = await Promise.all([
+  const [related, storeNavCategories] = await Promise.all([
     getCachedRelatedProducts(product.categoryId, product.id, activeStore),
-    activeStore === "jewellery" ? getCachedCategories("jewellery") : Promise.resolve([]),
+    getCachedCategories(activeStore),
   ]);
 
   const serialized = {
@@ -128,14 +128,18 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
 
   return (
     <div className={isJewellery ? "theme-jewellery bg-[#F9F9FB] min-h-screen" : "theme-garments"}>
-      {/* Signature Jewellery Category Icon Strip & Split Mega-Menu */}
-      {isJewellery && (
-        <JewelleryCategoryNav
-          categories={jewelleryNavCategories}
-          featuredProducts={relatedSerialized.slice(0, 1)}
-          activeCategorySlug={directCategory?.slug}
-        />
-      )}
+      {/* Signature Store Category Icon Strip & Split Tabbed Mega-Menu */}
+      <StoreCategoryNav
+        store={activeStore}
+        categories={storeNavCategories}
+        featuredProducts={relatedSerialized.slice(0, 1).map((p: any) => ({
+          id: p.id,
+          name: p.name,
+          slug: p.slug,
+          images: p.images,
+        }))}
+        activeCategorySlug={directCategory?.slug}
+      />
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-10 pb-24">
       {/* Luxury Breadcrumbs */}

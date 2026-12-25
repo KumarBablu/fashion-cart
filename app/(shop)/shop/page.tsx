@@ -3,7 +3,7 @@ import { getStoresControl } from "@/lib/stores";
 import { getCachedFilterFacets, getCachedShopProducts, getCachedCategories } from "@/lib/data/cache";
 import ProductCard from "@/components/products/ProductCard";
 import ShopFilters from "@/components/products/ShopFilters";
-import JewelleryCategoryNav from "@/components/jewellery/JewelleryCategoryNav";
+import StoreCategoryNav from "@/components/home/StoreCategoryNav";
 import Link from "next/link";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import { ScrollRevealGroup } from "@/components/ui/ScrollReveal";
@@ -38,7 +38,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   const sort = sp.sort ?? "newest";
   const page = Math.max(1, Number(sp.page ?? 1));
 
-  const [catalogData, facets, jewelleryNavCategories] = await Promise.all([
+  const [catalogData, facets, storeNavCategories] = await Promise.all([
     getCachedShopProducts({
       store,
       categorySlug,
@@ -55,7 +55,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
       pageSize: PAGE_SIZE,
     }),
     getCachedFilterFacets(store),
-    store === "jewellery" ? getCachedCategories("jewellery") : Promise.resolve([]),
+    getCachedCategories(store),
   ]);
 
   const { items, total } = catalogData;
@@ -108,14 +108,19 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
 
   return (
     <div className={isJewellery ? "theme-jewellery bg-[#F9F9FB] min-h-screen" : "theme-garments"}>
-      {/* Signature Jewellery Category Icon Strip & Split Mega-Menu */}
-      {isJewellery && (
-        <JewelleryCategoryNav
-          categories={jewelleryNavCategories}
-          featuredProducts={products.slice(0, 2)}
-          activeCategorySlug={categorySlug}
-        />
-      )}
+      {/* Signature Store Category Icon Strip & Split Tabbed Mega-Menu */}
+      <StoreCategoryNav
+        store={store}
+        categories={storeNavCategories}
+        featuredProducts={products.slice(0, 2).map((p: any) => ({
+          id: p.id,
+          name: p.name,
+          slug: p.slug,
+          images: p.images,
+          category: p.category,
+        }))}
+        activeCategorySlug={categorySlug}
+      />
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8">
       {/* Luxury Breadcrumbs Navigation Trail */}

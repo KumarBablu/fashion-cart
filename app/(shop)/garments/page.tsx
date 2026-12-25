@@ -14,6 +14,7 @@ import ScrollReveal, { ScrollRevealGroup } from "@/components/ui/ScrollReveal";
 import GarmentsHeroBanner from "@/components/home/GarmentsHeroBanner";
 import LayeredCategoryCarousel from "@/components/home/LayeredCategoryCarousel";
 import NewArrivalsMarquee from "@/components/home/NewArrivalsMarquee";
+import StoreCategoryNav from "@/components/home/StoreCategoryNav";
 
 export const revalidate = 120;
 
@@ -171,8 +172,21 @@ export default async function HomePage() {
   });
 
   return (
-    <div className="space-y-12 sm:space-y-20 pb-20 sm:pb-24 overflow-hidden">
-      
+    <div className="theme-garments min-h-screen bg-[#FCFBF8] text-[#161B26] pb-20 sm:pb-24">
+      {/* 👑 ROW 0: Signature Garments Category Strip & Split Tabbed Mega-Menu */}
+      <StoreCategoryNav
+        store="garments"
+        categories={rootCategories}
+        featuredProducts={allProducts.slice(0, 2).map((p: any) => ({
+          id: p.id,
+          name: p.name,
+          slug: p.slug,
+          images: p.images,
+          category: p.category,
+        }))}
+      />
+
+      <div className="space-y-12 sm:space-y-20 overflow-hidden">
       {/* 👑 ROW 1: Cinematic Full-Bleed Interactive Hero Showcase Banner Suite */}
       <GarmentsHeroBanner products={allProducts} adminBanners={banners} />
 
@@ -350,6 +364,7 @@ export default async function HomePage() {
           </div>
         </section>
       </ScrollReveal>
+      </div>
     </div>
   );
 }
