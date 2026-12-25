@@ -13,6 +13,7 @@ import JewelleryHeroBanner from "@/components/jewellery/JewelleryHeroBanner";
 import JewelleryCategoryNav from "@/components/jewellery/JewelleryCategoryNav";
 import JewelleryCategoryCarousel from "@/components/jewellery/JewelleryCategoryCarousel";
 import JewelleryStylingCarousel from "@/components/jewellery/JewelleryStylingCarousel";
+import SubcategoriesGrid from "@/components/home/SubcategoriesGrid";
 
 export const revalidate = 120;
 
@@ -141,6 +142,17 @@ export default async function JewelleryHomePage() {
     },
   ];
 
+  const jewellerySubcategories = displayCategories.flatMap((cat: any) =>
+    (cat.children || []).map((child: any) => ({
+      id: child.id,
+      name: child.name,
+      slug: child.slug,
+      imageUrl: child.imageUrl || cat.imageUrl,
+      parentName: cat.name,
+      parentSlug: cat.slug,
+    }))
+  );
+
   return (
     <div className="theme-jewellery min-h-screen bg-[#F9F9FB] text-[#1B1E26] pb-24">
       
@@ -153,9 +165,25 @@ export default async function JewelleryHomePage() {
       {/* 1. Grand Jewellery Interactive Hero Showcase Banner Suite */}
       <JewelleryHeroBanner products={allProducts} adminBanners={banners} />
 
-      <div className="space-y-16 sm:space-y-24 pt-12 sm:pt-16">
+      <div className="space-y-12 sm:space-y-20 pt-8 sm:pt-14">
       {/* 2. Top Jewellery Categories — Layered Portrait Carousel */}
       <JewelleryCategoryCarousel categories={displayCategories} products={allProducts} />
+
+      {/* 2B. Compact 3D Jewellery Subcategories Strip */}
+      {jewellerySubcategories.length > 0 && (
+        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <SubcategoriesGrid
+            store="jewellery"
+            subcategories={jewellerySubcategories}
+            departments={displayCategories.map((c: any) => ({
+              id: c.id,
+              name: c.name,
+              slug: c.slug,
+              icon: "💎",
+            }))}
+          />
+        </section>
+      )}
 
       {/* 3. Layered Portrait "The Styling Edit" Carousel */}
       <JewelleryStylingCarousel products={allProducts} />
@@ -176,37 +204,37 @@ export default async function JewelleryHomePage() {
           </div>
         </ScrollReveal>
 
-        <ScrollRevealGroup className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" staggerMs={80} distance={44}>
+        <ScrollRevealGroup className="luxury-3d-stage grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6" staggerMs={80} distance={44}>
           {jewelleryOccasions.map((occ) => (
             <div
               key={occ.title}
-              className="group relative rounded-3xl overflow-hidden bg-white border border-[#E0E3EB] hover:border-[#C5A059] shadow-sm hover:shadow-xl transition-all duration-400 flex flex-col luxury-card-hover block w-full"
+              className="luxury-3d-card luxury-card-hover group relative rounded-2xl sm:rounded-3xl overflow-hidden bg-white border border-[#E0E3EB] hover:border-[#C5A059] shadow-sm flex flex-col block w-full"
             >
-              <div className="relative h-60 w-full overflow-hidden bg-[#F3F4F8]">
+              <div className="relative h-36 sm:h-60 w-full overflow-hidden bg-[#F3F4F8]">
                 <Image
                   src={occ.image}
                   alt={occ.title}
                   fill
-                  sizes="(max-width: 640px) 100vw, 25vw"
+                  sizes="(max-width: 640px) 50vw, 25vw"
                   className="object-cover group-hover:scale-108 transition-transform duration-700 ease-out"
                 />
-                <div className="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#1E232E]/88 text-[#F2E3BF] text-[10px] font-extrabold uppercase tracking-widest backdrop-blur-xs border border-[#D4B46A]/45 shadow-xs">
+                <div className="absolute top-2 left-2 sm:top-3 sm:left-3 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full bg-[#1E232E]/88 text-[#F2E3BF] text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider sm:tracking-widest backdrop-blur-xs border border-[#D4B46A]/45 shadow-xs">
                   {occ.tag}
                 </div>
               </div>
-              <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
+              <div className="p-3 sm:p-5 flex-1 flex flex-col justify-between space-y-2.5 sm:space-y-4">
                 <div className="space-y-1">
-                  <h3 className="font-display text-base font-bold text-[#1B1E26] leading-snug">
+                  <h3 className="font-display text-xs sm:text-base font-bold text-[#1B1E26] leading-snug line-clamp-2">
                     {occ.title}
                   </h3>
-                  <p className="text-xs text-[#7B8294] leading-relaxed">
+                  <p className="text-[10px] sm:text-xs text-[#7B8294] leading-relaxed line-clamp-2 hidden sm:block">
                     {occ.subtitle}
                   </p>
                 </div>
                 <Link
                   href={occ.href}
                   prefetch={true}
-                  className="w-full py-2.5 rounded-full text-center text-xs font-extrabold uppercase tracking-wider text-[#1B1E26] bg-[#F5F6FA] group-hover:bg-gradient-to-r group-hover:from-[#C8A458] group-hover:to-[#B89348] group-hover:text-[#171921] border border-[#E0E3EB] group-hover:border-[#D4B46A] transition-all duration-200 active:scale-95 cursor-pointer block"
+                  className="w-full py-2 sm:py-2.5 rounded-full text-center text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-[#1B1E26] bg-[#F5F6FA] group-hover:bg-gradient-to-r group-hover:from-[#C8A458] group-hover:to-[#B89348] group-hover:text-[#171921] border border-[#E0E3EB] group-hover:border-[#D4B46A] transition-all duration-200 active:scale-95 cursor-pointer block"
                 >
                   {occ.buttonText} →
                 </Link>
@@ -310,7 +338,7 @@ export default async function JewelleryHomePage() {
             </div>
           </ScrollReveal>
 
-          <ScrollRevealGroup className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6" staggerMs={60} distance={40}>
+          <ScrollRevealGroup className="luxury-3d-stage grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6" staggerMs={60} distance={40}>
             {allProducts.slice(0, 8).map((prod) => {
               const cheapest = prod.variants?.[0];
               const price = cheapest ? Number(cheapest.price) : 0;
@@ -322,9 +350,9 @@ export default async function JewelleryHomePage() {
                   key={prod.id}
                   href={`/products/${prod.slug}?store=jewellery`}
                   prefetch={true}
-                  className="group rounded-3xl overflow-hidden bg-white border border-[#E0E3EB] hover:border-[#C5A059] shadow-2xs hover:shadow-xl transition-all duration-400 flex flex-col cursor-pointer active:scale-[0.98] luxury-card-hover block w-full"
+                  className="luxury-3d-card luxury-card-hover group rounded-2xl sm:rounded-3xl overflow-hidden bg-white border border-[#E0E3EB] hover:border-[#C5A059] shadow-2xs flex flex-col cursor-pointer block w-full"
                 >
-                  <div className="relative h-56 sm:h-64 w-full bg-[#F3F4F8] overflow-hidden">
+                  <div className="relative h-40 sm:h-64 w-full bg-[#F3F4F8] overflow-hidden">
                     <Image
                       src={imgUrl}
                       alt={prod.name}
@@ -332,12 +360,12 @@ export default async function JewelleryHomePage() {
                       sizes="(max-width: 640px) 50vw, 25vw"
                       className="object-cover group-hover:scale-108 transition-transform duration-700 ease-out"
                     />
-                    <div className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-[#1E232E]/88 text-[#F2E3BF] text-[9px] font-extrabold uppercase tracking-widest border border-[#D4B46A]/35">
+                    <div className="absolute top-2 left-2 sm:top-3 sm:left-3 px-2 sm:px-2.5 py-0.5 rounded-full bg-[#1E232E]/88 text-[#F2E3BF] text-[8px] sm:text-[9px] font-extrabold uppercase tracking-wider sm:tracking-widest border border-[#D4B46A]/35">
                       Atelier Finish
                     </div>
                   </div>
 
-                  <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
+                  <div className="p-2.5 sm:p-4 flex-1 flex flex-col justify-between space-y-2 sm:space-y-3">
                     <div className="space-y-1">
                       <span className="text-[10px] uppercase font-bold tracking-wider text-[#9A7732] block truncate">
                         {prod.category?.name || "Fine Jewellery"}

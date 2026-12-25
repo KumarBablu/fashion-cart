@@ -140,15 +140,15 @@ export default function JewelleryStylingCarousel({
         </div>
 
         {/* Layered 3D Carousel Stage */}
-        <div className="relative h-[470px] sm:h-[510px] flex items-center justify-center">
+        <div className="luxury-3d-stage relative h-[365px] sm:h-[495px] flex items-center justify-center touch-pan-y">
           {/* Left Circular Arrow */}
           <button
             type="button"
             onClick={prev}
             aria-label="Previous style story"
-            className="absolute left-0 sm:left-4 lg:left-8 z-30 w-10 h-10 rounded-full bg-white/95 border border-[#D4D8E3] hover:border-[#B89348] text-[#4E5566] hover:text-[#1B1E26] shadow-md flex items-center justify-center transition-all cursor-pointer active:scale-90"
+            className="absolute left-1 sm:left-4 lg:left-8 z-30 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/95 border border-[#D4D8E3] hover:border-[#B89348] text-[#4E5566] hover:text-[#1B1E26] shadow-md flex items-center justify-center transition-all cursor-pointer active:scale-90 touch-manipulation"
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
               <path d="m15 18-6-6 6-6" />
             </svg>
           </button>
@@ -163,19 +163,28 @@ export default function JewelleryStylingCarousel({
 
               if (!isVisible) return null;
 
-              // Calculate horizontal offset, scale, z-index & opacity
               const translateX =
                 offset === 0
                   ? "0%"
                   : offset === -1
-                  ? "-56%"
+                  ? "-54%"
                   : offset === 1
-                  ? "56%"
+                  ? "54%"
                   : offset === -2
-                  ? "-104%"
-                  : "104%";
-              const scale = offset === 0 ? 1 : absOffset === 1 ? 0.84 : 0.7;
-              const opacity = offset === 0 ? 1 : absOffset === 1 ? 0.85 : 0.45;
+                  ? "-100%"
+                  : "100%";
+              const rotateY =
+                offset === 0
+                  ? "0deg"
+                  : offset === -1
+                  ? "11deg"
+                  : offset === 1
+                  ? "-11deg"
+                  : offset === -2
+                  ? "18deg"
+                  : "-18deg";
+              const scale = offset === 0 ? 1 : absOffset === 1 ? 0.82 : 0.68;
+              const opacity = offset === 0 ? 1 : absOffset === 1 ? 0.86 : 0.45;
               const zIndex = 30 - absOffset * 10;
 
               const slideProducts = getProductsForSlide(idx);
@@ -187,14 +196,16 @@ export default function JewelleryStylingCarousel({
                     if (!isActive) setActiveIndex(idx);
                   }}
                   style={{
-                    transform: `translateX(${translateX}) scale(${scale})`,
+                    transform: `perspective(1200px) translateX(${translateX}) scale(${scale}) rotateY(${rotateY})`,
                     opacity,
                     zIndex,
                   }}
-                  className={`absolute top-1/2 -translate-y-1/2 w-[265px] sm:w-[300px] h-[440px] sm:h-[475px] rounded-3xl overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  className={`absolute top-1/2 -translate-y-1/2 w-[212px] sm:w-[295px] h-[340px] sm:h-[465px] rounded-2xl sm:rounded-3xl overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
                     isActive
-                      ? "shadow-[0_28px_60px_-14px_rgba(27,30,38,0.42)] ring-2 ring-[#C5A059]/60 cursor-default"
-                      : "shadow-[0_18px_36px_-12px_rgba(27,30,38,0.28)] ring-1 ring-white/25 cursor-pointer hidden sm:block"
+                      ? "shadow-[0_24px_54px_-14px_rgba(27,30,38,0.44)] ring-2 ring-[#C5A059]/60 cursor-default"
+                      : absOffset === 1
+                      ? "shadow-[0_16px_32px_-12px_rgba(27,30,38,0.3)] ring-1 ring-white/25 cursor-pointer"
+                      : "shadow-[0_16px_32px_-12px_rgba(27,30,38,0.28)] ring-1 ring-white/20 cursor-pointer hidden sm:block"
                   }`}
                 >
                   {/* Full-bleed background visual */}
@@ -209,18 +220,18 @@ export default function JewelleryStylingCarousel({
                   <div className={`absolute inset-0 bg-gradient-to-b ${story.toneGradient}`} />
 
                   {/* Inner Frame Content */}
-                  <div className="relative z-10 h-full flex flex-col justify-between p-4 text-white">
+                  <div className="relative z-10 h-full flex flex-col justify-between p-3 sm:p-4 text-white">
                     {/* Top Label Bar */}
-                    <div className="flex items-center justify-between gap-2 text-[10px] text-white/85">
+                    <div className="flex items-center justify-between gap-2 text-[9px] sm:text-[10px] text-white/85">
                       <span className="truncate font-medium tracking-wide">{story.kicker}</span>
-                      <span className="w-6 h-6 rounded-full bg-white/15 backdrop-blur-sm border border-white/20 flex items-center justify-center shrink-0">
+                      <span className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-white/15 backdrop-blur-sm border border-white/20 flex items-center justify-center shrink-0">
                         <span className="w-1.5 h-1.5 rounded-full bg-[#E8D4A2]" />
                       </span>
                     </div>
 
                     {/* Center Editorial Headline & Framed Preview */}
-                    <div className="flex flex-col items-center text-center space-y-3 my-auto">
-                      <h3 className="font-display text-lg sm:text-xl font-semibold tracking-[0.08em] text-[#F7EED7] leading-tight px-2">
+                    <div className="flex flex-col items-center text-center space-y-2 sm:space-y-3 my-auto">
+                      <h3 className="font-display text-sm sm:text-xl font-semibold tracking-[0.07em] text-[#F7EED7] leading-tight px-1 sm:px-2">
                         {story.headline}
                       </h3>
 
@@ -229,9 +240,9 @@ export default function JewelleryStylingCarousel({
                         onClick={(e) => {
                           if (!isActive) e.preventDefault();
                         }}
-                        className="relative w-40 h-44 sm:w-44 sm:h-48 rounded-2xl p-[2px] bg-gradient-to-br from-[#D9BE80] via-[#E5E8F0] to-[#B89348] shadow-xl group block"
+                        className="relative w-28 h-32 sm:w-44 sm:h-48 rounded-xl sm:rounded-2xl p-[2px] bg-gradient-to-br from-[#D9BE80] via-[#E5E8F0] to-[#B89348] shadow-xl group block"
                       >
-                        <div className="relative h-full w-full rounded-[14px] overflow-hidden bg-[#181B22]">
+                        <div className="relative h-full w-full rounded-[10px] sm:rounded-[14px] overflow-hidden bg-[#181B22]">
                           <Image
                             src={
                               normalizeImageUrl(slideProducts[0]?.images?.[0]?.imageUrl) ||
@@ -332,9 +343,9 @@ export default function JewelleryStylingCarousel({
             type="button"
             onClick={next}
             aria-label="Next style story"
-            className="absolute right-0 sm:right-4 lg:right-8 z-30 w-10 h-10 rounded-full bg-white/95 border border-[#D4D8E3] hover:border-[#B89348] text-[#4E5566] hover:text-[#1B1E26] shadow-md flex items-center justify-center transition-all cursor-pointer active:scale-90"
+            className="absolute right-1 sm:right-4 lg:right-8 z-30 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/95 border border-[#D4D8E3] hover:border-[#B89348] text-[#4E5566] hover:text-[#1B1E26] shadow-md flex items-center justify-center transition-all cursor-pointer active:scale-90 touch-manipulation"
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
               <path d="m9 18 6-6-6-6" />
             </svg>
           </button>

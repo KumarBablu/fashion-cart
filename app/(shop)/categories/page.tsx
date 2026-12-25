@@ -129,10 +129,10 @@ export default async function CategoriesPage({
           return (
             <div
               key={cat.id}
-              className="rounded-3xl border border-fc-border bg-white overflow-hidden shadow-md hover:shadow-xl transition-all duration-300"
+              className="luxury-3d-stage rounded-2xl sm:rounded-3xl border border-fc-border bg-white overflow-hidden shadow-md hover:shadow-xl transition-all duration-300"
             >
               {/* Department Header Card */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 p-6 sm:p-8 lg:p-10 items-center bg-gradient-to-r from-fc-bg via-white to-fc-bg-subtle border-b border-fc-border">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 p-4 sm:p-8 lg:p-10 items-center bg-gradient-to-r from-fc-bg via-white to-fc-bg-subtle border-b border-fc-border">
                 
                 {/* Visual Editorial Image */}
                 <div className="lg:col-span-4 relative aspect-[4/3] rounded-2xl overflow-hidden shadow-md border border-fc-border">
@@ -197,30 +197,30 @@ export default async function CategoriesPage({
               </div>
 
               {/* Subcategories Grid & Product Previews */}
-              <div className="p-6 sm:p-8 lg:p-10 space-y-6">
+              <div className="p-4 sm:p-8 lg:p-10 space-y-5 sm:space-y-6">
                 
-                {/* Subcategories Chip List */}
+                {/* Subcategories Small-Card Strip */}
                 {cat.children.length > 0 && (
-                  <div className="space-y-3">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-fc-text-dim">
+                  <div className="space-y-2.5 sm:space-y-3">
+                    <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-fc-text-dim">
                       Featured Subcategories in {cat.name}:
                     </h3>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
                       {(cat.children || []).map((sub: any) => (
                         <Link
                           key={sub.id}
                           href={`/shop?category=${sub.slug}${storeAppend}`}
-                          className="group p-3.5 rounded-2xl border border-fc-border bg-fc-bg hover:bg-white hover:border-fc-primary hover:shadow-md transition-all flex items-center justify-between"
+                          className="luxury-3d-card luxury-card-hover group p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border border-fc-border bg-fc-bg hover:bg-white hover:border-fc-primary flex items-center justify-between gap-2"
                         >
-                          <div>
-                            <p className="text-xs font-bold text-fc-text group-hover:text-fc-accent transition-colors">
+                          <div className="min-w-0">
+                            <p className="text-[11px] sm:text-xs font-bold text-fc-text group-hover:text-fc-accent transition-colors truncate">
                               {sub.name}
                             </p>
-                            <p className="text-[10px] text-fc-text-dim mt-0.5">
+                            <p className="text-[9px] sm:text-[10px] text-fc-text-dim mt-0.5">
                               Curated Looks
                             </p>
                           </div>
-                          <span className="text-fc-text-dim group-hover:text-fc-text group-hover:translate-x-0.5 transition-transform text-xs font-bold">
+                          <span className="text-fc-text-dim group-hover:text-fc-text group-hover:translate-x-0.5 transition-transform text-xs font-bold shrink-0">
                             →
                           </span>
                         </Link>
@@ -233,7 +233,7 @@ export default async function CategoriesPage({
                 {sampleProducts.length > 0 && (
                   <div className="pt-4 border-t border-fc-border space-y-3">
                     <div className="flex items-center justify-between">
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-fc-text-dim">
+                      <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-fc-text-dim">
                         Top Rated in {cat.name}:
                       </h4>
                       <Link
@@ -244,7 +244,7 @@ export default async function CategoriesPage({
                       </Link>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4">
                       {sampleProducts.slice(0, 3).map((prod: any) => {
                         const variant = prod.variants?.[0];
                         const img = prod.images?.[0]?.imageUrl || "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?w=400&auto=format&fit=crop&q=80";

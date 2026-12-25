@@ -80,7 +80,7 @@ export default async function StoreGatewayLandingPage() {
           ==================================================================== */}
       <section className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full -mt-16 sm:-mt-20 lg:-mt-24 pb-12 sm:pb-16 space-y-12">
         
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-10 items-stretch">
+        <div className="luxury-3d-stage grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-8 lg:gap-10 items-stretch">
           
           {/* ====================================================================
               MAISON 1: L'ATELIER HAUTE COUTURE (GARMENTS) — MIDNIGHT NAVY & COGNAC
@@ -88,11 +88,11 @@ export default async function StoreGatewayLandingPage() {
           <Link
             href="/garments"
             prefetch={true}
-            className="group relative rounded-3xl overflow-hidden border-2 border-[#E5DFD5] hover:border-[#A45D3D] bg-white shadow-xl hover:shadow-[0_25px_60px_rgba(17,29,50,0.2)] transition-all duration-500 flex flex-col justify-between cursor-pointer transform hover:-translate-y-2 focus:outline-none focus:ring-2 focus:ring-[#A45D3D] luxury-card-hover animate-luxury-up"
+            className="luxury-3d-card luxury-card-hover group relative rounded-3xl overflow-hidden border-2 border-[#E5DFD5] hover:border-[#A45D3D] bg-white shadow-xl flex flex-col justify-between cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#A45D3D] animate-luxury-up"
             aria-label="Enter Haute Couture Garments Boutique"
           >
             {/* Visual Header with Micro-Zoom */}
-            <div className="relative h-80 sm:h-[26rem] w-full overflow-hidden bg-[#111D32]">
+            <div className="relative h-56 sm:h-[26rem] w-full overflow-hidden bg-[#111D32]">
               <Image
                 src="https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=1200&auto=format&fit=crop&q=85"
                 alt="Haute Couture Garments & Ethnic Apparel"
@@ -179,12 +179,12 @@ export default async function StoreGatewayLandingPage() {
           <Link
             href="/jewellery"
             prefetch={true}
-            className="group relative rounded-3xl overflow-hidden border-2 border-[#D4AF37]/50 hover:border-[#D4AF37] bg-[#FCFAF6] shadow-xl hover:shadow-[0_25px_60px_rgba(6,26,20,0.22)] transition-all duration-500 flex flex-col justify-between cursor-pointer transform hover:-translate-y-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37] luxury-card-hover animate-luxury-up"
+            className="luxury-3d-card luxury-card-hover group relative rounded-3xl overflow-hidden border-2 border-[#D4AF37]/50 hover:border-[#D4AF37] bg-[#FCFAF6] shadow-xl flex flex-col justify-between cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#D4AF37] animate-luxury-up"
             style={{ animationDelay: "100ms" }}
             aria-label="Enter Imperial Fine Jewellery Atelier"
           >
             {/* Visual Header with Micro-Zoom */}
-            <div className="relative h-80 sm:h-[26rem] w-full overflow-hidden bg-[#061A14]">
+            <div className="relative h-56 sm:h-[26rem] w-full overflow-hidden bg-[#061A14]">
               <Image
                 src="https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=1200&auto=format&fit=crop&q=85"
                 alt="Imperial Handcrafted 24K Fine Artificial Jewellery"

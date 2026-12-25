@@ -170,7 +170,7 @@ export default async function HomePage() {
   });
 
   return (
-    <div className="space-y-20 pb-24 overflow-hidden">
+    <div className="space-y-12 sm:space-y-20 pb-20 sm:pb-24 overflow-hidden">
       
       {/* 👑 ROW 1: Cinematic Full-Bleed Interactive Hero Showcase Banner Suite */}
       <GarmentsHeroBanner products={allProducts} adminBanners={banners} />
@@ -229,32 +229,32 @@ export default async function HomePage() {
           </div>
         </ScrollReveal>
 
-        <ScrollRevealGroup className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" staggerMs={80} distance={44}>
+        <ScrollRevealGroup className="luxury-3d-stage grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6" staggerMs={80} distance={44}>
           {dynamicOccasions.map((occ) => (
             <Link
               key={occ.title}
               href={occ.href}
               prefetch={true}
-              className="group relative rounded-3xl overflow-hidden border border-[#E5DFD5] hover:border-[#A45D3D] aspect-[4/5] flex flex-col justify-end p-6 bg-[#111D32] shadow-md transition-all duration-500 hover:shadow-2xl hover:-translate-y-2.5 luxury-card-hover cursor-pointer block w-full"
+              className="luxury-3d-card luxury-card-hover group relative rounded-2xl sm:rounded-3xl overflow-hidden border border-[#E5DFD5] hover:border-[#A45D3D] aspect-[3/4] sm:aspect-[4/5] flex flex-col justify-end p-3.5 sm:p-6 bg-[#111D32] shadow-md cursor-pointer block w-full"
             >
               <Image
                 src={occ.image}
                 alt={occ.title}
                 fill
-                sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+                sizes="(min-width: 1024px) 25vw, 50vw"
                 className="object-cover transition-transform duration-700 ease-out group-hover:scale-108"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#111D32]/92 via-[#111D32]/35 to-transparent" />
 
               <div className="relative z-10 space-y-1">
-                <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white text-[#111D32] backdrop-blur-md shadow-xs">
+                <span className="inline-block px-2 sm:px-2.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold uppercase tracking-wider bg-white text-[#111D32] backdrop-blur-md shadow-xs">
                   {occ.tag}
                 </span>
-                <h3 className="font-display text-lg sm:text-xl font-bold text-white leading-tight group-hover:text-[#F5E4D8] transition-colors">
+                <h3 className="font-display text-sm sm:text-xl font-bold text-white leading-tight group-hover:text-[#F5E4D8] transition-colors line-clamp-2">
                   {occ.title}
                 </h3>
-                <p className="text-xs text-white/80">{occ.subtitle}</p>
-                <div className="pt-2 flex items-center gap-1 text-xs font-bold text-[#E6C4AD] group-hover:translate-x-1 transition-transform">
+                <p className="text-[11px] sm:text-xs text-white/80 line-clamp-1 hidden sm:block">{occ.subtitle}</p>
+                <div className="pt-1 sm:pt-2 flex items-center gap-1 text-[10px] sm:text-xs font-bold text-[#E6C4AD] group-hover:translate-x-1 transition-transform">
                   <span>{occ.buttonText || "Explore Outfits"}</span>
                   <span>→</span>
                 </div>
