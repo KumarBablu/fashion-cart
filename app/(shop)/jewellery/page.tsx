@@ -11,6 +11,7 @@ import WhatsAppConciergeButton from "@/components/ui/WhatsAppConciergeButton";
 import ScrollReveal, { ScrollRevealGroup } from "@/components/ui/ScrollReveal";
 import JewelleryHeroBanner from "@/components/jewellery/JewelleryHeroBanner";
 import JewelleryCategoryNav from "@/components/jewellery/JewelleryCategoryNav";
+import JewelleryCategoryCarousel from "@/components/jewellery/JewelleryCategoryCarousel";
 import JewelleryStylingCarousel from "@/components/jewellery/JewelleryStylingCarousel";
 
 export const revalidate = 120;
@@ -153,53 +154,8 @@ export default async function JewelleryHomePage() {
       <JewelleryHeroBanner products={allProducts} adminBanners={banners} />
 
       <div className="space-y-16 sm:space-y-24 pt-12 sm:pt-16">
-      {/* 2. Top Jewellery Categories Row */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
-        <ScrollReveal direction="up" distance={20}>
-          <div className="text-center max-w-2xl mx-auto space-y-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-[#F6EFE0] to-[#ECEEF4] text-[#7D5E20] text-[11px] font-bold uppercase tracking-[0.2em] border border-[#DDD5C1]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#B89348]" />
-              Curated Collections
-            </span>
-            <h2 className="font-display text-2xl sm:text-4xl font-semibold text-[#1B1E26] tracking-tight">
-              Explore Jewellery Categories
-            </h2>
-            <p className="text-xs sm:text-sm text-[#7B8294]">
-              From statement bridal sets to lightweight everyday essentials in gold and silver tones.
-            </p>
-          </div>
-        </ScrollReveal>
-
-        <ScrollRevealGroup className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-6" staggerMs={60} distance={40}>
-          {displayCategories.map((cat) => (
-            <Link
-              key={cat.id}
-              href={`/shop?store=jewellery&category=${cat.slug}`}
-              prefetch={true}
-              className="group relative rounded-3xl overflow-hidden bg-white border border-[#E0E3EB] hover:border-[#C5A059] shadow-sm hover:shadow-xl transition-all duration-400 flex flex-col items-center text-center p-4 space-y-3 cursor-pointer active:scale-95 luxury-card-hover block w-full"
-            >
-              <div className="relative h-32 sm:h-36 w-full rounded-2xl overflow-hidden bg-[#F3F4F8] border border-[#E0E3EB]/70">
-                <Image
-                  src={cat.imageUrl || "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=600&auto=format&fit=crop&q=80"}
-                  alt={cat.name}
-                  fill
-                  sizes="(max-width: 640px) 50vw, 20vw"
-                  className="object-cover group-hover:scale-108 transition-transform duration-700 ease-out"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#1B1E26]/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-              </div>
-              <div>
-                <h3 className="font-display text-sm font-bold text-[#1B1E26] group-hover:text-[#9A7732] transition-colors leading-snug">
-                  {cat.name}
-                </h3>
-                <span className="text-[10px] font-bold text-[#7B8294] group-hover:text-[#9A7732] uppercase tracking-wider block mt-0.5">
-                  Explore →
-                </span>
-              </div>
-            </Link>
-          ))}
-        </ScrollRevealGroup>
-      </section>
+      {/* 2. Top Jewellery Categories — Layered Portrait Carousel */}
+      <JewelleryCategoryCarousel categories={displayCategories} products={allProducts} />
 
       {/* 3. Layered Portrait "The Styling Edit" Carousel */}
       <JewelleryStylingCarousel products={allProducts} />
