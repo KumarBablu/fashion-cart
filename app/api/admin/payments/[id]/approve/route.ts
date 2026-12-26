@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { getDb } from "@/lib/db";
 import { getCurrentAdmin } from "@/lib/auth/session";
 import { generateInvoiceBufferForOrder } from "@/lib/invoice/generate";
@@ -80,13 +80,13 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
     return verifiedPayment;
   });
 
-  await recomputeOrderFinanceLedger(store, payment.orderId, undefined, db).catch((err) =>
-    console.error("Failed to sync finance ledger after manual payment approval:", err)
-  );
-
-  // Background invoice generation and notifications
-  void (async () => {
+  // Background ledger sync, invoice generation, and email/SMS notifications via Next.js after()
+  after(async () => {
     try {
+      await recomputeOrderFinanceLedger(store, payment.orderId, undefined, db).catch((err) =>
+        console.error("Failed to sync finance ledger after manual payment approval:", err)
+      );
+
       let invoiceBuffer: Buffer | undefined;
       let invoiceFilename: string | undefined;
 
@@ -104,16 +104,17 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
       });
 
       if (fullOrder) {
-        sendPaymentVerifiedEmail(fullOrder, invoiceBuffer, invoiceFilename).catch((emailErr) => {
+        await sendPaymentVerifiedEmail(fullOrder, invoiceBuffer, invoiceFilename, store).catch((emailErr) => {
           console.error("Payment verified email failed:", emailErr);
         });
 
         const phone = fullOrder.user.phone || (fullOrder.shippingAddressSnapshot as any)?.mobileNumber;
         if (phone) {
-          sendMobileSms({
+          await sendMobileSms({
             to: phone,
-            message: formatPaymentVerifiedSms(fullOrder),
+            message: formatPaymentVerifiedSms(fullOrder, store),
             templateType: "PAYMENT_VERIFIED",
+            store,
           }).catch((smsErr) => {
             console.error("Payment verified SMS failed:", smsErr);
           });
@@ -122,7 +123,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
     } catch (bgErr) {
       console.error("Background payment approval notification error:", bgErr);
     }
-  })();
+  });
 
   return NextResponse.json({ payment: updated });
 }

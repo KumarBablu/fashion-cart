@@ -3,8 +3,17 @@ import { ShiprocketAdapter } from "./shiprocket-adapter";
 import { ManualAdapter } from "./manual-adapter";
 import { ICourierProvider, CourierRateOption, CreateShipmentResult, ShipmentLifecycleStatus } from "./types";
 import { generateShippingLabelPdf } from "./label-generator";
-import { sendOrderShippedEmail } from "@/lib/email/service";
-import { sendMobileSms, formatOrderShippedSms } from "@/lib/notifications/sms";
+import {
+  sendOrderDeliveredEmail,
+  sendOrderProgressEmail,
+  sendOrderShippedEmail,
+} from "@/lib/email/service";
+import {
+  sendMobileSms,
+  formatOrderDeliveredSms,
+  formatOrderProgressSms,
+  formatOrderShippedSms,
+} from "@/lib/notifications/sms";
 import { recomputeOrderFinanceLedger } from "@/lib/finance/ledger";
 
 /**
@@ -309,13 +318,13 @@ export async function processLogisticsWebhook(
   let targetStore: "garments" | "jewellery" = "garments";
   let shipment = await getDb("garments").shipment.findUnique({
     where: { awbNumber },
-    include: { order: { include: { user: true } } },
+    include: { order: { include: { user: true, items: true } } },
   });
 
   if (!shipment) {
     shipment = await getDb("jewellery").shipment.findUnique({
       where: { awbNumber },
-      include: { order: { include: { user: true } } },
+      include: { order: { include: { user: true, items: true } } },
     });
     if (shipment) targetStore = "jewellery";
   }
@@ -380,16 +389,63 @@ export async function processLogisticsWebhook(
     console.error("Finance ledger sync after webhook failed:", err)
   );
 
-  // Trigger automated customer notifications on status transition
-  if (orderStatusUpdate === "SHIPPED") {
-    sendOrderShippedEmail(shipment.order).catch(console.error);
-    const phone = shipment.order.user.phone || (shipment.order.shippingAddressSnapshot as any)?.mobileNumber;
-    if (phone) {
-      sendMobileSms({
-        to: phone,
-        message: formatOrderShippedSms(shipment.order),
-        templateType: "ORDER_SHIPPED",
-      }).catch(console.error);
+  // Trigger automated customer notifications on status transition (awaited because webhook closes right after return)
+  if (shipment.status !== mappedStatus) {
+    const phone =
+      shipment.order.user.phone ||
+      (shipment.order.shippingAddressSnapshot as { mobileNumber?: string } | null)?.mobileNumber;
+    const tasks: Promise<unknown>[] = [];
+
+    if (mappedStatus === "IN_TRANSIT" || mappedStatus === "PICKED_UP") {
+      tasks.push(sendOrderShippedEmail(shipment.order, targetStore));
+      if (phone) {
+        tasks.push(
+          sendMobileSms({
+            to: phone,
+            message: formatOrderShippedSms(shipment.order, targetStore),
+            templateType: "ORDER_SHIPPED",
+            store: targetStore,
+          })
+        );
+      }
+    } else if (mappedStatus === "OUT_FOR_DELIVERY") {
+      tasks.push(
+        sendOrderProgressEmail(
+          shipment.order,
+          "Out for Delivery",
+          `Your parcel via ${shipment.carrierName || "our courier partner"} (AWB: ${shipment.awbNumber}) is out for delivery today!`,
+          targetStore
+        )
+      );
+      if (phone) {
+        tasks.push(
+          sendMobileSms({
+            to: phone,
+            message: formatOrderProgressSms(shipment.order, "Out for Delivery Today", targetStore),
+            templateType: "ORDER_PROGRESS",
+            store: targetStore,
+          })
+        );
+      }
+    } else if (mappedStatus === "DELIVERED") {
+      tasks.push(sendOrderDeliveredEmail(shipment.order, targetStore));
+      if (phone) {
+        tasks.push(
+          sendMobileSms({
+            to: phone,
+            message: formatOrderDeliveredSms(shipment.order, targetStore),
+            templateType: "ORDER_DELIVERED",
+            store: targetStore,
+          })
+        );
+      }
+    }
+
+    const settled = await Promise.allSettled(tasks);
+    for (const r of settled) {
+      if (r.status === "rejected") {
+        console.error(`[Logistics Webhook ${mappedStatus}] Notification dispatch failed:`, r.reason);
+      }
     }
   }
 

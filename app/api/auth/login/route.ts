@@ -1,12 +1,12 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { prisma } from "@/lib/db";
 import { verifyPassword } from "@/lib/auth/password";
-import { createSession, setSessionCookie } from "@/lib/auth/session";
+import { createSession, setSessionCookie, syncUserToStore } from "@/lib/auth/session";
 import { createAdminOtpChallenge, maskEmail } from "@/lib/auth/admin-otp";
 import { loginSchema } from "@/lib/validation/schemas";
 import { rateLimit, clientKeyFromRequest } from "@/lib/rate-limit";
 import { sendLoginAlertEmail, sendFailedLoginAlertEmail, sendAdminLoginOtpEmail } from "@/lib/email/service";
-import { sendMobileSms } from "@/lib/notifications/sms";
+import { sendMobileSms, formatLoginAlertSms } from "@/lib/notifications/sms";
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
@@ -86,14 +86,17 @@ export async function POST(req: NextRequest) {
   const valid = await verifyPassword(password, user.passwordHash);
 
   if (!valid) {
-    // Unauthorized/failed password attempt detected: notify the account owner asynchronously
-    sendFailedLoginAlertEmail({
-      name: user.name,
-      email: user.email,
-      identifier: rawId,
-      userAgent: req.headers.get("user-agent"),
-    }).catch((err) => {
-      console.error("Failed login alert dispatch error:", err);
+    // Unauthorized/failed password attempt detected: notify account owner reliably via after()
+    const ua = req.headers.get("user-agent");
+    after(async () => {
+      await sendFailedLoginAlertEmail({
+        name: user.name,
+        email: user.email,
+        identifier: rawId,
+        userAgent: ua,
+      }).catch((err) => {
+        console.error("Failed login alert dispatch error:", err);
+      });
     });
 
     return NextResponse.json(
@@ -154,14 +157,32 @@ export async function POST(req: NextRequest) {
   const { rawToken, expiresAt } = await createSession(user.id, userAgent);
   await setSessionCookie(rawToken, expiresAt);
 
-  // Dispatch Login Alert Email asynchronously
-  sendLoginAlertEmail({
-    name: user.name,
-    email: user.email,
-    identifier: rawId,
-    userAgent,
-  }).catch((err) => {
-    console.error("Login alert email dispatch failed:", err);
+  const activeStore = req.cookies.get("fc_store")?.value === "jewellery" ? "jewellery" : "garments";
+
+  // Keep user synced across both store DBs & dispatch Login Alert Email + WhatsApp/SMS reliably via after()
+  after(async () => {
+    await syncUserToStore(user, "jewellery").catch(() => null);
+
+    await sendLoginAlertEmail({
+      name: user.name,
+      email: user.email,
+      identifier: rawId,
+      userAgent,
+      store: activeStore,
+    }).catch((err) => {
+      console.error("Login alert email dispatch failed:", err);
+    });
+
+    if (user.phone) {
+      await sendMobileSms({
+        to: user.phone,
+        message: formatLoginAlertSms(user.name),
+        templateType: "LOGIN_ALERT",
+        store: activeStore,
+      }).catch((err) => {
+        console.error("Login alert WhatsApp/SMS dispatch failed:", err);
+      });
+    }
   });
 
   return NextResponse.json({

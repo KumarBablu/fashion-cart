@@ -99,12 +99,13 @@ export function getCustomerInquiryWhatsAppMessage(params: {
 // -------------------------------------------------------------
 // 2. Welcome / Signup WhatsApp
 // -------------------------------------------------------------
-export function getWelcomeWhatsAppMessage(name: string): string {
-  return `Namaste ${name}! 👗 Welcome to JYOMERA.
-Your shopping account is now active. Enjoy our mastercrafted kurtis, tailored shirts, and imperial jewellery.
+export function getWelcomeWhatsAppMessage(name: string, store?: "garments" | "jewellery"): string {
+  const qs = store === "jewellery" ? "?store=jewellery" : "";
+  return `Namaste ${name}! Welcome to JYOMERA.
+Your shopping account is now active across our Couture Garments & Imperial Jewellery collections.
 
 🎁 Special Welcome Gift: Use code *FIRST10* at checkout for 10% OFF + Free Express Delivery.
-Explore latest collection: ${APP_URL}/shop`;
+Explore latest collection: ${APP_URL}/shop${qs}`;
 }
 
 // -------------------------------------------------------------
@@ -115,13 +116,14 @@ export function getOrderPlacedWhatsAppMessage(order: {
   total: any;
   user?: { name: string };
   id: string;
-}): string {
+}, store?: "garments" | "jewellery"): string {
   const name = order.user?.name || "Shopper";
+  const qs = store === "jewellery" ? "?store=jewellery" : "";
   return `Namaste ${name}! 🛍️
 Thank you for shopping with JYOMERA! Your order *#${order.orderNumber}* for *${formatINR(order.total)}* has been successfully received.
 
 📦 View live order status & invoice:
-${APP_URL}/account/orders/${order.id}`;
+${APP_URL}/account/orders/${order.id}${qs}`;
 }
 
 // -------------------------------------------------------------
@@ -131,14 +133,15 @@ export function getPaymentVerifiedWhatsAppMessage(order: {
   orderNumber: string;
   user?: { name: string };
   id: string;
-}): string {
+}, store?: "garments" | "jewellery"): string {
   const name = order.user?.name || "Customer";
+  const qs = store === "jewellery" ? "?store=jewellery" : "";
   return `Namaste ${name}! 🎉
 Your payment for JYOMERA Order *#${order.orderNumber}* has been verified!
-Our master packaging team is now preparing and packing your pieces for dispatch.
+Our packaging team is now preparing your pieces for dispatch.
 
 📄 Download Official GST Tax Invoice PDF:
-${APP_URL}/invoices/${order.id}`;
+${APP_URL}/api/invoices/${order.id}${qs}`;
 }
 
 // -------------------------------------------------------------
@@ -150,10 +153,11 @@ export function getOrderShippedWhatsAppMessage(order: {
   trackingNumber?: string | null;
   user?: { name: string };
   id: string;
-}): string {
+}, store?: "garments" | "jewellery"): string {
   const name = order.user?.name || "Customer";
   const carrier = order.carrierName || "Express Courier";
   const awb = order.trackingNumber || "Assigned";
+  const qs = store === "jewellery" ? "?store=jewellery" : "";
   return `Namaste ${name}! 🚚
 Your JYOMERA package *#${order.orderNumber}* has shipped!
 
@@ -161,7 +165,7 @@ Your JYOMERA package *#${order.orderNumber}* has shipped!
 🔖 Tracking AWB: *${awb}*
 
 Track your live package delivery:
-${APP_URL}/account/orders/${order.id}`;
+${APP_URL}/account/orders/${order.id}${qs}`;
 }
 
 // -------------------------------------------------------------
@@ -171,14 +175,33 @@ export function getOrderDeliveredWhatsAppMessage(order: {
   orderNumber: string;
   user?: { name: string };
   id: string;
-}): string {
+}, store?: "garments" | "jewellery"): string {
   const name = order.user?.name || "Customer";
+  const qs = store === "jewellery" ? "?store=jewellery" : "";
   return `Namaste ${name}! 🎁
 Your JYOMERA Order *#${order.orderNumber}* has been delivered!
-We hope you love your new outfit.
+We hope you love your new pieces.
 
-⭐ Please leave a quick review to help other shoppers:
-${APP_URL}/account/orders/${order.id}`;
+⭐ View your order & leave a review:
+${APP_URL}/account/orders/${order.id}${qs}`;
+}
+
+// -------------------------------------------------------------
+// 7. Order Cancelled & Refund WhatsApp
+// -------------------------------------------------------------
+export function getRefundProcessedWhatsAppMessage(order: {
+  orderNumber: string;
+  total: any;
+  user?: { name: string };
+  id: string;
+}, refundId?: string | null, store?: "garments" | "jewellery"): string {
+  const name = order.user?.name || "Customer";
+  const qs = store === "jewellery" ? "?store=jewellery" : "";
+  return `Namaste ${name}! 💳
+Your refund of *${formatINR(order.total)}* for JYOMERA Order *#${order.orderNumber}* has been initiated/processed back to your original payment source.${refundId ? `\n🔖 Reference: *${refundId}*` : ""}
+
+Track status anytime:
+${APP_URL}/account/orders/${order.id}${qs}`;
 }
 
 // -------------------------------------------------------------

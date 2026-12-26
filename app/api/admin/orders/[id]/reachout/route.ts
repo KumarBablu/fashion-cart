@@ -101,6 +101,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       actionUrl: actionUrl || undefined,
       actionText: actionText || undefined,
       storeName,
+      store: targetStore,
       sentByAdminEmail: admin.email,
     });
 

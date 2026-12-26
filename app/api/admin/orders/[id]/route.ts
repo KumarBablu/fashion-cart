@@ -1,8 +1,22 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { getDb } from "@/lib/db";
 import { getCurrentAdmin } from "@/lib/auth/session";
 import { restockVariant } from "@/lib/inventory";
-import { sendOrderDeliveredEmail, sendOrderShippedEmail, sendOrderCancelledEmail } from "@/lib/email/service";
+import {
+  sendOrderDeliveredEmail,
+  sendOrderProgressEmail,
+  sendOrderShippedEmail,
+  sendOrderCancelledEmail,
+  sendRefundProcessedEmail,
+} from "@/lib/email/service";
+import {
+  sendMobileSms,
+  formatOrderProgressSms,
+  formatOrderShippedSms,
+  formatOrderDeliveredSms,
+  formatOrderCancelledSms,
+  formatRefundProcessedSms,
+} from "@/lib/notifications/sms";
 import { initiateGatewayRefund } from "@/lib/payments/refunds";
 import { recomputeOrderFinanceLedger } from "@/lib/finance/ledger";
 import { z } from "zod";
@@ -173,15 +187,115 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     console.error("Finance ledger sync after admin order status failed:", err)
   );
 
-  // Dispatch customer notification emails asynchronously in background
-  if (parsed.data.status === "DELIVERED" && current.status !== "DELIVERED") {
-    sendOrderDeliveredEmail(updatedOrder).catch((err) => console.error("Delivered email failed:", err));
-  } else if (parsed.data.status === "SHIPPED" && current.status !== "SHIPPED") {
-    sendOrderShippedEmail(updatedOrder).catch((err) => console.error("Shipped email failed:", err));
-  } else if (parsed.data.status === "CANCELLED" && current.status !== "CANCELLED") {
-    sendOrderCancelledEmail(updatedOrder, "Updated by Store Operations").catch((err) =>
-      console.error("Cancelled email failed:", err)
-    );
+  // Dispatch customer email + WhatsApp/SMS reliably via Next.js after()
+  const newStatus = parsed.data.status;
+  if (newStatus !== current.status) {
+    after(async () => {
+      const phone =
+        updatedOrder.user?.phone ||
+        (updatedOrder.shippingAddressSnapshot as { mobileNumber?: string } | null)?.mobileNumber;
+
+      const tasks: Promise<unknown>[] = [];
+
+      if (newStatus === "DELIVERED") {
+        tasks.push(sendOrderDeliveredEmail(updatedOrder, store));
+        if (phone) {
+          tasks.push(
+            sendMobileSms({
+              to: phone,
+              message: formatOrderDeliveredSms(updatedOrder, store),
+              templateType: "ORDER_DELIVERED",
+              store,
+            })
+          );
+        }
+      } else if (newStatus === "SHIPPED") {
+        tasks.push(sendOrderShippedEmail(updatedOrder, store));
+        if (phone) {
+          tasks.push(
+            sendMobileSms({
+              to: phone,
+              message: formatOrderShippedSms(updatedOrder, store),
+              templateType: "ORDER_SHIPPED",
+              store,
+            })
+          );
+        }
+      } else if (newStatus === "CONFIRMED" || newStatus === "PROCESSING" || newStatus === "PACKED") {
+        const progressMeta: Record<string, { label: string; desc: string }> = {
+          CONFIRMED: {
+            label: "Order Confirmed",
+            desc: "Your order has been confirmed and queued with our styling & fulfillment team.",
+          },
+          PROCESSING: {
+            label: "Being Prepared",
+            desc: "Your pieces are undergoing quality inspection, steaming, and boutique finishing.",
+          },
+          PACKED: {
+            label: "Packed & Ready for Dispatch",
+            desc: "Your parcel has been sealed in tamper-evident luxury packaging and awaits courier pickup.",
+          },
+        };
+        const meta = progressMeta[newStatus];
+        tasks.push(sendOrderProgressEmail(updatedOrder, meta.label, meta.desc, store));
+        if (phone) {
+          tasks.push(
+            sendMobileSms({
+              to: phone,
+              message: formatOrderProgressSms(updatedOrder, meta.label, store),
+              templateType: "ORDER_PROGRESS",
+              store,
+            })
+          );
+        }
+      } else if (newStatus === "CANCELLED") {
+        const reason = updatedOrder.cancelReason || "Updated by Store Operations";
+        tasks.push(sendOrderCancelledEmail(updatedOrder, reason, store));
+        if (phone) {
+          tasks.push(
+            sendMobileSms({
+              to: phone,
+              message: formatOrderCancelledSms(updatedOrder, store),
+              templateType: "ORDER_CANCELLED",
+              store,
+            })
+          );
+        }
+      } else if (newStatus === "REFUNDED" || newStatus === "REFUND_PENDING") {
+        const refundAmount = refundData.refundAmount || Number(updatedOrder.total);
+        const refundStatus = refundData.refundStatus || (newStatus === "REFUNDED" ? "PROCESSED" : "INITIATED");
+        tasks.push(
+          sendRefundProcessedEmail(
+            updatedOrder,
+            {
+              refundAmount,
+              refundStatus,
+              refundId: refundData.refundId || updatedOrder.payment?.refundId,
+              refundArn: refundData.refundArn || updatedOrder.payment?.refundArn,
+              reason: updatedOrder.cancelReason || "Refund processed by Store Operations",
+            },
+            store
+          )
+        );
+        if (phone) {
+          tasks.push(
+            sendMobileSms({
+              to: phone,
+              message: formatRefundProcessedSms(updatedOrder, refundAmount, store),
+              templateType: "REFUND_PROCESSED",
+              store,
+            })
+          );
+        }
+      }
+
+      const settled = await Promise.allSettled(tasks);
+      for (const r of settled) {
+        if (r.status === "rejected") {
+          console.error(`[Admin Order Status ${newStatus}] Notification failed:`, r.reason);
+        }
+      }
+    });
   }
 
   return NextResponse.json({ order: updatedOrder });

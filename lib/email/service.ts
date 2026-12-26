@@ -1,5 +1,5 @@
 import nodemailer from "nodemailer";
-import { prisma } from "@/lib/db";
+import { getDb, prisma } from "@/lib/db";
 import {
   welcomeEmailTemplate,
   passwordResetEmailTemplate,
@@ -17,7 +17,14 @@ import {
   accountDeletedEmailTemplate,
   orderReachoutEmailTemplate,
   adminLoginOtpEmailTemplate,
+  orderPendingPaymentEmailTemplate,
+  paymentProofCustomerEmailTemplate,
+  paymentRejectedEmailTemplate,
+  orderProgressEmailTemplate,
+  refundProcessedEmailTemplate,
 } from "./templates";
+
+export type EmailStoreKey = "garments" | "jewellery";
 
 type SendEmailOptions = {
   to: string;
@@ -25,22 +32,37 @@ type SendEmailOptions = {
   html: string;
   text?: string;
   templateName: string;
+  store?: EmailStoreKey;
   attachments?: { filename: string; content?: Buffer | string; path?: string; contentType?: string }[];
   metadata?: Record<string, unknown>;
 };
 
+function getAppBaseUrl(): string {
+  return (
+    process.env.NEXT_PUBLIC_APP_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : null) ||
+    "https://jyomera.vercel.app"
+  ).replace(/\/+$/, "");
+}
+
 /**
- * Gets or creates the nodemailer transport based on database settings or environment variables.
+ * Gets or creates the nodemailer transport based on store database settings or environment variables.
  */
-async function getEmailTransport() {
-  const settings = await prisma.emailSettings.findFirst().catch(() => null);
+async function getEmailTransport(store: EmailStoreKey = "garments") {
+  let settings = await getDb(store).emailSettings.findFirst().catch(() => null);
+  if (!settings && store !== "garments") {
+    settings = await prisma.emailSettings.findFirst().catch(() => null);
+  }
 
   const host = settings?.smtpHost || process.env.SMTP_HOST || "smtp.gmail.com";
-  const port = settings?.smtpPort || (process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT, 10) : 465);
-  const user = settings?.smtpUser || process.env.SMTP_USER || "Fashioncart.support@gmail.com";
+  const port =
+    settings?.smtpPort || (process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT, 10) : 465);
+  const user = settings?.smtpUser || process.env.SMTP_USER || "jyomera.support@gmail.com";
   const rawPass = settings?.smtpPassword || process.env.SMTP_PASS;
   const pass = rawPass ? rawPass.replace(/\s+/g, "") : undefined;
-  const secure = settings?.smtpSecure ?? (port === 465);
+  const secure = settings?.smtpSecure ?? port === 465;
   const fromEmail = settings?.fromEmail || user || "jyomera.support@gmail.com";
   const fromName = settings?.fromName || process.env.FROM_NAME || "JYOMERA";
 
@@ -52,14 +74,13 @@ async function getEmailTransport() {
       port,
       secure,
       auth: { user, pass },
-      connectionTimeout: 3000,
-      greetingTimeout: 3000,
-      socketTimeout: 5000,
+      connectionTimeout: 5000,
+      greetingTimeout: 5000,
+      socketTimeout: 7000,
     });
     return { transporter, from: `"${fromName}" <${fromEmail}>`, isConfigured: true };
   }
 
-  // Simulated transporter for local/dev environments or when SMTP is not configured yet
   return {
     transporter: null,
     from: `"${fromName}" <${fromEmail}>`,
@@ -68,11 +89,19 @@ async function getEmailTransport() {
 }
 
 /**
- * Primary dispatch function: sends email via SMTP or logs to simulation storage & EmailLog database table.
+ * Primary dispatch function: sends email via SMTP and logs reliably into the respective store DB.
  */
-export async function sendEmail(opts: SendEmailOptions): Promise<{ success: boolean; simulated: boolean; error?: string }> {
+export async function sendEmail(
+  opts: SendEmailOptions
+): Promise<{ success: boolean; simulated: boolean; error?: string }> {
+  const targetStore: EmailStoreKey = opts.store === "jewellery" ? "jewellery" : "garments";
+  const logDb = getDb(targetStore);
+  const logMetadata = opts.metadata
+    ? JSON.parse(JSON.stringify({ store: targetStore, ...opts.metadata }))
+    : { store: targetStore };
+
   try {
-    const { transporter, from, isConfigured } = await getEmailTransport();
+    const { transporter, from, isConfigured } = await getEmailTransport(targetStore);
 
     if (isConfigured && transporter) {
       const sendPromise = transporter.sendMail({
@@ -85,60 +114,66 @@ export async function sendEmail(opts: SendEmailOptions): Promise<{ success: bool
       });
 
       const timeoutPromise = new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("Email dispatch timed out after 4s")), 4000)
+        setTimeout(() => reject(new Error("Email dispatch timed out after 7s")), 7000)
       );
 
       await Promise.race([sendPromise, timeoutPromise]);
 
-      // Log successful send asynchronously
-      prisma.emailLog.create({
-        data: {
-          recipient: opts.to,
-          subject: opts.subject,
-          template: opts.templateName,
-          status: "SENT",
-          metadata: opts.metadata ? JSON.parse(JSON.stringify(opts.metadata)) : undefined,
-        },
-      }).catch(() => null);
+      await logDb.emailLog
+        .create({
+          data: {
+            recipient: opts.to,
+            subject: opts.subject,
+            template: opts.templateName,
+            status: "SENT",
+            metadata: logMetadata,
+          },
+        })
+        .catch(() => null);
 
-      console.log(`[EMAIL SENT] To: ${opts.to} | Subject: ${opts.subject} [Template: ${opts.templateName}]`);
+      console.log(
+        `[EMAIL SENT][${targetStore}] To: ${opts.to} | Subject: ${opts.subject} [${opts.templateName}]`
+      );
       return { success: true, simulated: false };
     }
 
-    // Simulated email delivery
     console.log(`\n======================================================`);
-    console.log(`[SIMULATED EMAIL DISPATCHED]`);
+    console.log(`[SIMULATED EMAIL DISPATCHED][${targetStore}]`);
     console.log(`To: ${opts.to}`);
     console.log(`From: ${from}`);
     console.log(`Subject: ${opts.subject}`);
     console.log(`Template: ${opts.templateName}`);
     console.log(`======================================================\n`);
 
-    await prisma.emailLog.create({
-      data: {
-        recipient: opts.to,
-        subject: opts.subject,
-        template: opts.templateName,
-        status: "SIMULATED",
-        metadata: opts.metadata ? JSON.parse(JSON.stringify(opts.metadata)) : undefined,
-      },
-    }).catch(() => null);
+    await logDb.emailLog
+      .create({
+        data: {
+          recipient: opts.to,
+          subject: opts.subject,
+          template: opts.templateName,
+          status: "SIMULATED",
+          metadata: logMetadata,
+        },
+      })
+      .catch(() => null);
 
     return { success: true, simulated: true };
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : "Failed to send email";
-    console.error(`[EMAIL ERROR] Failed sending to ${opts.to}:`, errorMsg);
+    console.error(`[EMAIL ERROR][${targetStore}] Failed sending to ${opts.to}:`, errorMsg);
 
-    await prisma.emailLog.create({
-      data: {
-        recipient: opts.to,
-        subject: opts.subject,
-        template: opts.templateName,
-        status: "FAILED",
-        error: errorMsg,
-        metadata: opts.metadata ? JSON.parse(JSON.stringify(opts.metadata)) : undefined,
-      },
-    }).catch(() => null);
+    await logDb.emailLog
+      .create({
+        data: {
+          recipient: opts.to,
+          subject: opts.subject,
+          template: opts.templateName,
+          status: "FAILED",
+          error: errorMsg,
+          metadata: logMetadata,
+        },
+      })
+      .catch(() => null);
 
     return { success: false, simulated: false, error: errorMsg };
   }
@@ -148,18 +183,26 @@ export async function sendEmail(opts: SendEmailOptions): Promise<{ success: bool
 // Transactional Helper Handlers
 // -------------------------------------------------------------
 
-export async function sendWelcomeEmail(user: { name: string; email: string }) {
-  const html = welcomeEmailTemplate(user.name);
+export async function sendWelcomeEmail(
+  user: { name: string; email: string },
+  store?: EmailStoreKey
+) {
+  const html = welcomeEmailTemplate(user.name, store);
   return sendEmail({
     to: user.email,
     subject: "Welcome to JYOMERA! 🎉 Your 10% Welcome Gift Inside",
     html,
     templateName: "WELCOME",
-    metadata: { userId: user.name },
+    store,
+    metadata: { customerName: user.name },
   });
 }
 
-export async function sendPasswordResetEmail(user: { name: string; email: string }, resetUrl: string, recoveryCode: string) {
+export async function sendPasswordResetEmail(
+  user: { name: string; email: string },
+  resetUrl: string,
+  recoveryCode: string
+) {
   const html = passwordResetEmailTemplate(user.name, resetUrl, recoveryCode);
   return sendEmail({
     to: user.email,
@@ -181,46 +224,43 @@ export async function sendPasswordChangedEmail(user: { name: string; email: stri
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function sendOrderPlacedEmail(order: any) {
-  const html = orderPlacedEmailTemplate(order);
+export async function sendOrderPlacedEmail(order: any, store: EmailStoreKey = "garments") {
+  const html = orderPlacedEmailTemplate(order, store);
 
-  // 1. Send confirmation to Customer
   const customerResult = await sendEmail({
     to: order.user.email,
-    subject: `Order Confirmed: #${order.orderNumber} (JYOMERA)`,
+    subject: `Order Confirmed: #${order.orderNumber} (JYOMERA ${store === "jewellery" ? "Jewellery" : "Garments"})`,
     html,
     templateName: "ORDER_PLACED",
+    store,
     metadata: { orderId: order.id, orderNumber: order.orderNumber, total: order.total },
   });
 
-  // 2. Also send alert to Admin
-  const settings = await prisma.emailSettings.findFirst().catch(() => null);
-  const adminEmail = settings?.notifyAdminEmail || process.env.ADMIN_NOTIFY_EMAIL || "bablusoni2825@gmail.com";
-  const adminBaseUrl = (
-    process.env.NEXT_PUBLIC_APP_URL ||
-    (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : null) ||
-    "https://jyomera.vercel.app"
-  ).replace(/\/+$/, "");
+  const settings = await getDb(store).emailSettings.findFirst().catch(() => null);
+  const adminEmail =
+    settings?.notifyAdminEmail || process.env.ADMIN_NOTIFY_EMAIL || "bablusoni2825@gmail.com";
+  const adminBaseUrl = getAppBaseUrl();
 
   if (adminEmail && adminEmail !== order.user.email) {
     await sendEmail({
       to: adminEmail,
-      subject: `🚨 [New Order Placed] #${order.orderNumber} - ₹${Number(order.total).toLocaleString("en-IN")}`,
+      subject: `🚨 [${store.toUpperCase()} Order Placed] #${order.orderNumber} - ₹${Number(order.total).toLocaleString("en-IN")}`,
       html: `
         <div style="font-family: sans-serif; padding: 20px; color: #1e293b;">
-          <h2 style="color: #0C3B2E;">🛍️ New Customer Order Received!</h2>
+          <h2 style="color: #0C3B2E;">🛍️ New ${store === "jewellery" ? "Jewellery" : "Garments"} Order Received!</h2>
           <p><strong>Order Number:</strong> ${order.orderNumber}</p>
           <p><strong>Customer Name:</strong> ${order.user.name} (${order.user.email})</p>
           <p><strong>Total Value:</strong> ₹${Number(order.total).toLocaleString("en-IN")}</p>
           <p><strong>Payment Method:</strong> ${order.paymentMethod}</p>
           <p style="margin-top: 20px;">
-            <a href="${adminBaseUrl}/admin/orders/${order.id}" style="background-color: #0C3B2E; color: white; padding: 10px 20px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">
+            <a href="${adminBaseUrl}/admin/orders/${order.id}?store=${store}" style="background-color: #0C3B2E; color: white; padding: 10px 20px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">
               View Order in Admin Dashboard →
             </a>
           </p>
         </div>
       `,
       templateName: "ADMIN_NEW_ORDER_ALERT",
+      store,
       metadata: { orderId: order.id },
     }).catch(() => null);
   }
@@ -229,95 +269,224 @@ export async function sendOrderPlacedEmail(order: any) {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function sendPaymentProofSubmittedAdminAlert(order: any, utrNumber?: string | null) {
-  const settings = await prisma.emailSettings.findFirst().catch(() => null);
-  const adminEmail = settings?.notifyAdminEmail || process.env.ADMIN_NOTIFY_EMAIL || "bablusoni2825@gmail.com";
-  const adminBaseUrl = (
-    process.env.NEXT_PUBLIC_APP_URL ||
-    (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : null) ||
-    "https://jyomera.vercel.app"
-  ).replace(/\/+$/, "");
+export async function sendPaymentPendingEmail(order: any, store: EmailStoreKey = "garments") {
+  const html = orderPendingPaymentEmailTemplate(order, store);
+  return sendEmail({
+    to: order.user.email,
+    subject: `Order Reserved #${order.orderNumber} — Complete Your Payment (JYOMERA)`,
+    html,
+    templateName: "PAYMENT_PENDING",
+    store,
+    metadata: { orderId: order.id, orderNumber: order.orderNumber, total: order.total },
+  });
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function sendPaymentProofSubmittedAdminAlert(
+  order: any,
+  utrNumber?: string | null,
+  store: EmailStoreKey = "garments"
+) {
+  const settings = await getDb(store).emailSettings.findFirst().catch(() => null);
+  const adminEmail =
+    settings?.notifyAdminEmail || process.env.ADMIN_NOTIFY_EMAIL || "bablusoni2825@gmail.com";
+  const adminBaseUrl = getAppBaseUrl();
 
   if (adminEmail) {
     await sendEmail({
       to: adminEmail,
-      subject: `💳 [Payment Proof Submitted] Order #${order.orderNumber} (UTR: ${utrNumber || "N/A"})`,
+      subject: `💳 [${store.toUpperCase()} Payment Proof] Order #${order.orderNumber} (UTR: ${utrNumber || "N/A"})`,
       html: `
         <div style="font-family: sans-serif; padding: 20px; color: #1e293b;">
-          <h2 style="color: #0C3B2E;">💳 Payment Proof Uploaded for Verification!</h2>
+          <h2 style="color: #0C3B2E;">💳 Payment Proof Uploaded (${store === "jewellery" ? "Jewellery" : "Garments"})</h2>
           <p>A customer has uploaded their payment proof for verification.</p>
           <p><strong>Order:</strong> #${order.orderNumber}</p>
           <p><strong>Customer:</strong> ${order.user?.name || "Customer"}</p>
           <p><strong>UTR / Transaction ID:</strong> <span style="font-family: monospace; font-weight: bold;">${utrNumber || "N/A"}</span></p>
           <p style="margin-top: 20px;">
-            <a href="${adminBaseUrl}/admin/payments" style="background-color: #FFBA00; color: #0C3B2E; padding: 10px 20px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">
+            <a href="${adminBaseUrl}/admin/payments?store=${store}" style="background-color: #FFBA00; color: #0C3B2E; padding: 10px 20px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">
               Open Payment Verification Desk →
             </a>
           </p>
         </div>
       `,
       templateName: "ADMIN_PAYMENT_PROOF_ALERT",
+      store,
       metadata: { orderId: order.id, utr: utrNumber },
     }).catch(() => null);
   }
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function sendPaymentVerifiedEmail(order: any, invoiceBuffer?: Buffer, invoiceFilename?: string) {
-  const html = paymentVerifiedEmailTemplate(order);
+export async function sendPaymentProofReceivedCustomerEmail(
+  order: any,
+  utrNumber?: string | null,
+  store: EmailStoreKey = "garments"
+) {
+  if (!order?.user?.email) return { success: false, simulated: false };
+  const html = paymentProofCustomerEmailTemplate(order, utrNumber, store);
+  return sendEmail({
+    to: order.user.email,
+    subject: `Payment Proof Received for Order #${order.orderNumber} (JYOMERA)`,
+    html,
+    templateName: "PAYMENT_PROOF_RECEIVED",
+    store,
+    metadata: { orderId: order.id, utr: utrNumber },
+  });
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function sendPaymentVerifiedEmail(
+  order: any,
+  invoiceBuffer?: Buffer,
+  invoiceFilename?: string,
+  store: EmailStoreKey = "garments"
+) {
+  const html = paymentVerifiedEmailTemplate(order, undefined, store);
   const attachments = invoiceBuffer
-    ? [{ filename: invoiceFilename || `Invoice-${order.orderNumber}.pdf`, content: invoiceBuffer, contentType: "application/pdf" }]
+    ? [
+        {
+          filename: invoiceFilename || `Invoice-${order.orderNumber}.pdf`,
+          content: invoiceBuffer,
+          contentType: "application/pdf",
+        },
+      ]
     : undefined;
 
   return sendEmail({
     to: order.user.email,
-    subject: `Payment Verified: Order #${order.orderNumber} is Processing`,
+    subject: `Payment Verified: Order #${order.orderNumber} Confirmed (JYOMERA)`,
     html,
     templateName: "PAYMENT_VERIFIED",
+    store,
     attachments,
     metadata: { orderId: order.id, orderNumber: order.orderNumber },
   });
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function sendOrderShippedEmail(order: any) {
-  const html = orderShippedEmailTemplate(order, order.carrierName, order.trackingNumber);
+export async function sendPaymentRejectedEmail(
+  order: any,
+  reason?: string | null,
+  store: EmailStoreKey = "garments"
+) {
+  if (!order?.user?.email) return { success: false, simulated: false };
+  const html = paymentRejectedEmailTemplate(order, reason, store);
+  return sendEmail({
+    to: order.user.email,
+    subject: `Action Required: Payment Verification Issue for Order #${order.orderNumber}`,
+    html,
+    templateName: "PAYMENT_REJECTED",
+    store,
+    metadata: { orderId: order.id, reason },
+  });
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function sendOrderProgressEmail(
+  order: any,
+  statusLabel: string,
+  statusDescription: string,
+  store: EmailStoreKey = "garments"
+) {
+  if (!order?.user?.email) return { success: false, simulated: false };
+  const html = orderProgressEmailTemplate(order, statusLabel, statusDescription, store);
+  return sendEmail({
+    to: order.user.email,
+    subject: `Order #${order.orderNumber} Update: ${statusLabel} (JYOMERA)`,
+    html,
+    templateName: "ORDER_PROGRESS",
+    store,
+    metadata: { orderId: order.id, statusLabel },
+  });
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function sendOrderShippedEmail(order: any, store: EmailStoreKey = "garments") {
+  const html = orderShippedEmailTemplate(order, order.carrierName, order.trackingNumber, store);
   return sendEmail({
     to: order.user.email,
     subject: `Shipped! Order #${order.orderNumber} is on the way 🚚`,
     html,
     templateName: "ORDER_SHIPPED",
-    metadata: { orderId: order.id, trackingNumber: order.trackingNumber, carrierName: order.carrierName },
+    store,
+    metadata: {
+      orderId: order.id,
+      trackingNumber: order.trackingNumber,
+      carrierName: order.carrierName,
+    },
   });
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function sendOrderDeliveredEmail(order: any) {
-  const html = orderDeliveredEmailTemplate(order);
+export async function sendOrderDeliveredEmail(order: any, store: EmailStoreKey = "garments") {
+  const html = orderDeliveredEmailTemplate(order, store);
   return sendEmail({
     to: order.user.email,
     subject: `Delivered: Order #${order.orderNumber} 🎁`,
     html,
     templateName: "ORDER_DELIVERED",
+    store,
     metadata: { orderId: order.id, orderNumber: order.orderNumber },
   });
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function sendOrderCancelledEmail(order: any, reason?: string | null) {
-  const html = orderCancelledEmailTemplate(order, reason);
+export async function sendOrderCancelledEmail(
+  order: any,
+  reason?: string | null,
+  store: EmailStoreKey = "garments"
+) {
+  const html = orderCancelledEmailTemplate(order, reason, store);
   return sendEmail({
     to: order.user.email,
     subject: `Order #${order.orderNumber} has been Cancelled`,
     html,
     templateName: "ORDER_CANCELLED",
+    store,
     metadata: { orderId: order.id, reason },
   });
 }
 
-export async function sendContactInquiryEmail(name: string, email: string, subject: string, message: string) {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function sendRefundProcessedEmail(
+  order: any,
+  refundInfo: {
+    refundAmount: number | string;
+    refundStatus?: string | null;
+    refundId?: string | null;
+    refundArn?: string | null;
+    reason?: string | null;
+  },
+  store: EmailStoreKey = "garments"
+) {
+  if (!order?.user?.email) return { success: false, simulated: false };
+  const html = refundProcessedEmailTemplate(order, refundInfo, store);
+  const isCompleted = refundInfo.refundStatus === "PROCESSED";
+  return sendEmail({
+    to: order.user.email,
+    subject: `Refund ${isCompleted ? "Completed" : "Initiated"}: Order #${order.orderNumber} (JYOMERA)`,
+    html,
+    templateName: "REFUND_PROCESSED",
+    store,
+    metadata: {
+      orderId: order.id,
+      refundId: refundInfo.refundId,
+      refundAmount: refundInfo.refundAmount,
+      refundStatus: refundInfo.refundStatus,
+    },
+  });
+}
+
+export async function sendContactInquiryEmail(
+  name: string,
+  email: string,
+  subject: string,
+  message: string
+) {
   const settings = await prisma.emailSettings.findFirst().catch(() => null);
-  const notifyEmail = settings?.notifyAdminEmail || process.env.ADMIN_NOTIFY_EMAIL || "jyomera.support@gmail.com";
+  const notifyEmail =
+    settings?.notifyAdminEmail || process.env.ADMIN_NOTIFY_EMAIL || "jyomera.support@gmail.com";
 
   const html = contactInquiryEmailTemplate(name, email, subject, message);
   return sendEmail({
@@ -334,11 +503,13 @@ export async function sendLoginAlertEmail({
   email,
   identifier,
   userAgent,
+  store,
 }: {
   name: string;
   email: string;
   identifier: string;
   userAgent?: string | null;
+  store?: EmailStoreKey;
 }) {
   const timestamp = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
   const html = loginAlertEmailTemplate(name, identifier, timestamp, userAgent);
@@ -347,6 +518,7 @@ export async function sendLoginAlertEmail({
     subject: "🔐 Security Notice: Successful Login (JYOMERA)",
     html,
     templateName: "LOGIN_ALERT",
+    store,
     metadata: { identifier, timestamp, userAgent },
   });
 }
@@ -448,6 +620,7 @@ export async function sendOrderReachoutEmail(params: {
   actionUrl?: string;
   actionText?: string;
   storeName?: string;
+  store?: EmailStoreKey;
   sentByAdminEmail?: string;
 }) {
   const html = orderReachoutEmailTemplate(params);
@@ -456,6 +629,7 @@ export async function sendOrderReachoutEmail(params: {
     subject: params.subject,
     html,
     templateName: "ADMIN_ORDER_REACHOUT",
+    store: params.store,
     metadata: {
       orderNumber: params.orderNumber,
       sentByAdmin: params.sentByAdminEmail,
@@ -481,12 +655,14 @@ export async function sendAdminLoginOtpEmail({
   const timestamp = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
   const html = adminLoginOtpEmailTemplate(name, otpCode, expiryMinutes, timestamp, userAgent);
 
-  // If the admin account uses an internal placeholder domain (@fashioncart.shop or @jyomera.shop),
-  // deliver the OTP to the configured admin notification mailbox as well so it isn't lost.
   let targetEmail = email;
-  if (email.toLowerCase().endsWith("@fashioncart.shop") || email.toLowerCase().endsWith("@jyomera.shop")) {
+  if (
+    email.toLowerCase().endsWith("@fashioncart.shop") ||
+    email.toLowerCase().endsWith("@jyomera.shop")
+  ) {
     const settings = await prisma.emailSettings.findFirst().catch(() => null);
-    const fallbackAdmin = settings?.notifyAdminEmail || process.env.ADMIN_NOTIFY_EMAIL || "bablusoni2825@gmail.com";
+    const fallbackAdmin =
+      settings?.notifyAdminEmail || process.env.ADMIN_NOTIFY_EMAIL || "bablusoni2825@gmail.com";
     if (fallbackAdmin) {
       targetEmail = fallbackAdmin;
     }
@@ -502,4 +678,3 @@ export async function sendAdminLoginOtpEmail({
 
   return { ...result, deliveredTo: targetEmail };
 }
-

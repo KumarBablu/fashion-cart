@@ -207,7 +207,7 @@ export async function POST(req: NextRequest) {
         });
 
         if (fullOrder) {
-          sendOrderPlacedEmail(fullOrder).catch((err) => {
+          sendOrderPlacedEmail(fullOrder, store).catch((err) => {
             console.error("Order placed email failed to dispatch:", err);
           });
 
@@ -222,7 +222,7 @@ export async function POST(req: NextRequest) {
             console.error("Invoice generation error on payment verification:", invErr);
           }
 
-          sendPaymentVerifiedEmail(fullOrder, invoiceBuffer, invoiceFilename).catch((err) => {
+          sendPaymentVerifiedEmail(fullOrder, invoiceBuffer, invoiceFilename, store).catch((err) => {
             console.error("Payment verified email failed to dispatch:", err);
           });
 
@@ -230,8 +230,9 @@ export async function POST(req: NextRequest) {
           if (phone) {
             sendMobileSms({
               to: phone,
-              message: formatPaymentVerifiedSms(fullOrder),
+              message: formatPaymentVerifiedSms(fullOrder, store),
               templateType: "PAYMENT_VERIFIED",
+              store,
             }).catch((smsErr) => {
               console.error("SMS notification failed to dispatch:", smsErr);
             });

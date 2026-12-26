@@ -1,10 +1,11 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { prisma } from "@/lib/db";
 import { hashPassword } from "@/lib/auth/password";
-import { createSession, setSessionCookie } from "@/lib/auth/session";
+import { createSession, setSessionCookie, syncUserToStore } from "@/lib/auth/session";
 import { registerSchema } from "@/lib/validation/schemas";
 import { rateLimit, clientKeyFromRequest } from "@/lib/rate-limit";
 import { sendWelcomeEmail } from "@/lib/email/service";
+import { sendMobileSms, formatWelcomeSms } from "@/lib/notifications/sms";
 import { generateStandardUserId } from "@/lib/db/identifiers";
 
 export async function POST(req: NextRequest) {
@@ -74,9 +75,28 @@ export async function POST(req: NextRequest) {
   const { rawToken, expiresAt } = await createSession(user.id, req.headers.get("user-agent"));
   await setSessionCookie(rawToken, expiresAt);
 
-  // Send Welcome Email to customer asynchronously
-  sendWelcomeEmail({ name: user.name, email: user.email }).catch((err) => {
-    console.error("Welcome email failed to dispatch:", err);
+  const activeStore = req.cookies.get("fc_store")?.value === "jewellery" ? "jewellery" : "garments";
+
+  // Sync user to Jewellery DB and dispatch Welcome Email + WhatsApp/SMS reliably via Next.js after()
+  after(async () => {
+    await syncUserToStore(user, "jewellery").catch((err) => {
+      console.error("Jewellery DB user sync after register failed:", err);
+    });
+
+    await sendWelcomeEmail({ name: user.name, email: user.email }, activeStore).catch((err) => {
+      console.error("Welcome email failed to dispatch:", err);
+    });
+
+    if (user.phone) {
+      await sendMobileSms({
+        to: user.phone,
+        message: formatWelcomeSms(user.name, activeStore),
+        templateType: "WELCOME",
+        store: activeStore,
+      }).catch((err) => {
+        console.error("Welcome WhatsApp/SMS dispatch error:", err);
+      });
+    }
   });
 
   return NextResponse.json({

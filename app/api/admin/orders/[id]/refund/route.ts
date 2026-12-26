@@ -1,8 +1,9 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { getDb } from "@/lib/db";
 import { getCurrentAdmin } from "@/lib/auth/session";
 import { initiateGatewayRefund } from "@/lib/payments/refunds";
-import { sendOrderCancelledEmail } from "@/lib/email/service";
+import { sendRefundProcessedEmail } from "@/lib/email/service";
+import { sendMobileSms, formatRefundProcessedSms } from "@/lib/notifications/sms";
 
 export async function POST(
   req: NextRequest,
@@ -102,8 +103,41 @@ export async function POST(
       });
     });
 
-    // Notify customer via email
-    sendOrderCancelledEmail(updated, `Refund processed: ${reason}`).catch(() => null);
+    // Notify customer via email + WhatsApp/SMS reliably via after()
+    after(async () => {
+      const phone =
+        updated.user?.phone ||
+        (updated.shippingAddressSnapshot as { mobileNumber?: string } | null)?.mobileNumber;
+
+      const settled = await Promise.allSettled([
+        sendRefundProcessedEmail(
+          updated,
+          {
+            refundAmount: amountToRefund,
+            refundStatus,
+            refundId: refundRes.refundId,
+            refundArn: refundRes.refundArn,
+            reason,
+          },
+          store
+        ),
+        ...(phone
+          ? [
+              sendMobileSms({
+                to: phone,
+                message: formatRefundProcessedSms(updated, amountToRefund, store),
+                templateType: "REFUND_PROCESSED",
+                store,
+              }),
+            ]
+          : []),
+      ]);
+      for (const r of settled) {
+        if (r.status === "rejected") {
+          console.error("[Admin Refund] Notification failed:", r.reason);
+        }
+      }
+    });
 
     return NextResponse.json({
       success: true,

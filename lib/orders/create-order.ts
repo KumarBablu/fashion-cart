@@ -41,6 +41,7 @@ export async function createOrder(
     variantId?: string;
     quantity?: number;
     deferLedger?: boolean;
+    deferNotifications?: boolean;
   }
 ) {
   const paymentMethod = options?.paymentMethod || "MANUAL_UPI";
@@ -425,8 +426,8 @@ export async function createOrder(
       });
     }
 
-    // Dispatch background notifications asynchronously ONLY for confirmed orders
-    if (order.status === "CONFIRMED") {
+    // Dispatch background notifications asynchronously ONLY for confirmed orders when caller didn't schedule via after()
+    if (order.status === "CONFIRMED" && !options?.deferNotifications) {
       void (async () => {
         try {
           const fullOrder = await db.order.findUnique({
@@ -435,7 +436,7 @@ export async function createOrder(
           });
 
           if (fullOrder) {
-            sendOrderPlacedEmail(fullOrder).catch((err) => {
+            sendOrderPlacedEmail(fullOrder, store).catch((err) => {
               console.error("Order placed email failed to dispatch:", err);
             });
 
@@ -443,8 +444,9 @@ export async function createOrder(
             if (phone) {
               sendMobileSms({
                 to: phone,
-                message: formatOrderPlacedSms(fullOrder),
+                message: formatOrderPlacedSms(fullOrder, store),
                 templateType: "ORDER_PLACED",
+                store,
               }).catch((smsErr) => {
                 console.error("Order placed SMS failed to dispatch:", smsErr);
               });
@@ -452,7 +454,7 @@ export async function createOrder(
 
             try {
               const { buffer, invoiceNumber } = await generateInvoiceBufferForOrder(order.id);
-              sendPaymentVerifiedEmail(fullOrder, buffer, `JYOMERA-Invoice-${order.orderNumber}-${invoiceNumber}.pdf`).catch((err) => {
+              sendPaymentVerifiedEmail(fullOrder, buffer, `JYOMERA-Invoice-${order.orderNumber}-${invoiceNumber}.pdf`, store).catch((err) => {
                 console.error("Payment verified email failed to dispatch:", err);
               });
             } catch (invoiceErr) {

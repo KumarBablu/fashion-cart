@@ -6,6 +6,8 @@ import {
   orderPlacedEmailTemplate,
   orderShippedEmailTemplate,
   contactInquiryEmailTemplate,
+  orderPendingPaymentEmailTemplate,
+  refundProcessedEmailTemplate,
 } from "@/lib/email/templates";
 
 describe("Email Templates", () => {
@@ -101,5 +103,60 @@ describe("Email Templates", () => {
     expect(html).toContain("rahul@example.com");
     expect(html).toContain("Bulk Order Sizing");
     expect(html).toContain("Need 20 shirts for event");
+  });
+
+  it("renders pending payment template scoped to jewellery store", () => {
+    const mockOrder = {
+      id: "ord_jwl_1",
+      orderNumber: "JYO-JWL-1002",
+      subtotal: 198,
+      discount: 0,
+      deliveryCharge: 0,
+      total: 198,
+      paymentMethod: "RAZORPAY",
+      status: "PENDING_PAYMENT",
+      user: { name: "Bablu Kumar", email: "bablusoni.in@gmail.com" },
+      shippingAddressSnapshot: {
+        fullName: "Bablu Kumar",
+        mobileNumber: "9931419944",
+        addressLine1: "Main Road",
+        city: "Patna",
+        state: "Bihar",
+        pinCode: "800001",
+      },
+      items: [],
+    };
+
+    const html = orderPendingPaymentEmailTemplate(mockOrder, "jewellery");
+    expect(html).toContain("JYO-JWL-1002");
+    expect(html).toContain("Bablu Kumar");
+    expect(html).toContain("Imperial Jewellery Maison");
+    expect(html).toContain("/checkout/ord_jwl_1/payment?store=jewellery");
+  });
+
+  it("renders refund processed template with reference and store link", () => {
+    const html = refundProcessedEmailTemplate(
+      {
+        id: "ord_ref_9",
+        orderNumber: "JYO-GRM-5501",
+        total: 1499,
+        user: { name: "Bablu Kumar" },
+      },
+      {
+        refundAmount: 1499,
+        refundStatus: "PROCESSED",
+        refundId: "rfnd_Test12345",
+        refundArn: "ARN99887766",
+        reason: "Customer cancelled prepaid order",
+      },
+      "jewellery"
+    );
+
+    expect(html).toContain("Refund Completed");
+    expect(html).toContain("JYO-GRM-5501");
+    expect(html).toContain("₹1,499");
+    expect(html).toContain("rfnd_Test12345");
+    expect(html).toContain("ARN99887766");
+    expect(html).toContain("/account/orders/ord_ref_9?store=jewellery");
   });
 });

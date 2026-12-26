@@ -1,8 +1,13 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { getDb } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth/session";
 import { incrementStock } from "@/lib/inventory";
-import { sendOrderCancelledEmail } from "@/lib/email/service";
+import { sendOrderCancelledEmail, sendRefundProcessedEmail } from "@/lib/email/service";
+import {
+  sendMobileSms,
+  formatOrderCancelledSms,
+  formatRefundProcessedSms,
+} from "@/lib/notifications/sms";
 import { initiateGatewayRefund } from "@/lib/payments/refunds";
 import { recomputeOrderFinanceLedger } from "@/lib/finance/ledger";
 
@@ -166,9 +171,60 @@ export async function POST(
       console.error("Finance ledger sync after customer cancel failed:", err)
     );
 
-    // 4. Dispatch Customer Cancellation Confirmation Email
-    sendOrderCancelledEmail(updatedOrder, reason).catch((err) => {
-      console.error("Order cancelled email dispatch failed:", err);
+    // 4. Dispatch Customer Cancellation + Refund Email & WhatsApp/SMS reliably via after()
+    after(async () => {
+      const phone =
+        updatedOrder.user?.phone ||
+        (updatedOrder.shippingAddressSnapshot as { mobileNumber?: string } | null)?.mobileNumber;
+
+      const tasks: Promise<unknown>[] = [
+        sendOrderCancelledEmail(updatedOrder, reason, store),
+      ];
+
+      if (phone) {
+        tasks.push(
+          sendMobileSms({
+            to: phone,
+            message: formatOrderCancelledSms(updatedOrder, store),
+            templateType: "ORDER_CANCELLED",
+            store,
+          })
+        );
+      }
+
+      if (isPrepaidVerified) {
+        const refundAmount = refundInfo.refundAmount || Number(order.total);
+        tasks.push(
+          sendRefundProcessedEmail(
+            updatedOrder,
+            {
+              refundAmount,
+              refundStatus: refundInfo.refundStatus || "INITIATED",
+              refundId: refundInfo.refundId,
+              refundArn: refundInfo.refundArn,
+              reason,
+            },
+            store
+          )
+        );
+        if (phone) {
+          tasks.push(
+            sendMobileSms({
+              to: phone,
+              message: formatRefundProcessedSms(updatedOrder, refundAmount, store),
+              templateType: "REFUND_PROCESSED",
+              store,
+            })
+          );
+        }
+      }
+
+      const settled = await Promise.allSettled(tasks);
+      for (const r of settled) {
+        if (r.status === "rejected") {
+          console.error("[Order Cancel] Notification dispatch failed:", r.reason);
+        }
+      }
     });
 
     return NextResponse.json({

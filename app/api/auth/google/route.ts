@@ -1,9 +1,10 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { prisma } from "@/lib/db";
 import { hashPassword } from "@/lib/auth/password";
-import { createSession, setSessionCookie } from "@/lib/auth/session";
+import { createSession, setSessionCookie, syncUserToStore } from "@/lib/auth/session";
 import { rateLimit, clientKeyFromRequest } from "@/lib/rate-limit";
 import { sendWelcomeEmail, sendLoginAlertEmail } from "@/lib/email/service";
+import { sendMobileSms, formatWelcomeSms, formatLoginAlertSms } from "@/lib/notifications/sms";
 import { generateStandardUserId } from "@/lib/db/identifiers";
 import crypto from "crypto";
 
@@ -47,7 +48,10 @@ export async function POST(req: NextRequest) {
       where: { email },
     });
 
+    let isNewGoogleUser = false;
+
     if (!user) {
+      isNewGoogleUser = true;
       // Auto-register customer with high-entropy random password
       const randomPassword = crypto.randomBytes(24).toString("base64");
       const passwordHash = await hashPassword(randomPassword);
@@ -68,11 +72,6 @@ export async function POST(req: NextRequest) {
       // Initialize Cart and Wishlist
       await prisma.cart.create({ data: { userId: user.id } });
       await prisma.wishlist.create({ data: { userId: user.id } });
-
-      // Send welcome email asynchronously
-      sendWelcomeEmail({ name: user.name, email: user.email }).catch((err) => {
-        console.error("Welcome email failed on Google signup:", err);
-      });
     } else {
       if (!user.isActive) {
         return NextResponse.json({ error: "This account has been deactivated. Please contact concierge support." }, { status: 403 });
@@ -90,14 +89,38 @@ export async function POST(req: NextRequest) {
     const { rawToken, expiresAt } = await createSession(user.id, userAgent);
     await setSessionCookie(rawToken, expiresAt);
 
-    // Send login alert email
-    sendLoginAlertEmail({
-      name: user.name,
-      email: user.email,
-      identifier: `Google (${user.email})`,
-      userAgent,
-    }).catch((err) => {
-      console.error("Google login alert email failed:", err);
+    const activeStore = req.cookies.get("fc_store")?.value === "jewellery" ? "jewellery" : "garments";
+    const resolvedUser = user;
+
+    after(async () => {
+      await syncUserToStore(resolvedUser, "jewellery").catch(() => null);
+
+      if (isNewGoogleUser) {
+        await sendWelcomeEmail({ name: resolvedUser.name, email: resolvedUser.email }, activeStore).catch((err) => {
+          console.error("Welcome email failed on Google signup:", err);
+        });
+      }
+
+      await sendLoginAlertEmail({
+        name: resolvedUser.name,
+        email: resolvedUser.email,
+        identifier: `Google (${resolvedUser.email})`,
+        userAgent,
+        store: activeStore,
+      }).catch((err) => {
+        console.error("Google login alert email failed:", err);
+      });
+
+      if (resolvedUser.phone) {
+        await sendMobileSms({
+          to: resolvedUser.phone,
+          message: isNewGoogleUser
+            ? formatWelcomeSms(resolvedUser.name, activeStore)
+            : formatLoginAlertSms(resolvedUser.name),
+          templateType: isNewGoogleUser ? "WELCOME" : "LOGIN_ALERT",
+          store: activeStore,
+        }).catch(() => null);
+      }
     });
 
     return NextResponse.json({

@@ -1,8 +1,12 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { getDb } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth/session";
 import { saveImageUpload, UploadError } from "@/lib/upload";
-import { sendPaymentProofSubmittedAdminAlert } from "@/lib/email/service";
+import {
+  sendPaymentProofSubmittedAdminAlert,
+  sendPaymentProofReceivedCustomerEmail,
+} from "@/lib/email/service";
+import { sendMobileSms } from "@/lib/notifications/sms";
 
 /**
  * Customer submits a payment screenshot + UTR number across Garments or Jewellery database.
@@ -85,8 +89,41 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       await db.cartItem.deleteMany({ where: { cartId: userCart.id } }).catch(() => null);
     }
 
-    // Alert admin of newly submitted payment proof
-    sendPaymentProofSubmittedAdminAlert(payment.order, rawUtr || "Screenshot Verification").catch(() => null);
+    // Alert admin & confirm receipt to customer reliably via after()
+    after(async () => {
+      const fullOrder = await db.order
+        .findUnique({
+          where: { id: payment.orderId },
+          include: { user: true, items: true },
+        })
+        .catch(() => null);
+
+      await sendPaymentProofSubmittedAdminAlert(
+        fullOrder || payment.order,
+        rawUtr || "Screenshot Verification",
+        store
+      ).catch(() => null);
+
+      if (fullOrder) {
+        await sendPaymentProofReceivedCustomerEmail(
+          fullOrder,
+          rawUtr || "Screenshot Uploaded",
+          store
+        ).catch(() => null);
+
+        const phone =
+          fullOrder.user?.phone ||
+          (fullOrder.shippingAddressSnapshot as Record<string, string> | null)?.mobileNumber;
+        if (phone) {
+          await sendMobileSms({
+            to: phone,
+            message: `JYOMERA: Payment proof for Order #${fullOrder.orderNumber} received. Verification is in progress.`,
+            templateType: "PAYMENT_REVIEW",
+            store,
+          }).catch(() => null);
+        }
+      }
+    });
 
     return NextResponse.json({ payment: updated });
   } catch (err) {

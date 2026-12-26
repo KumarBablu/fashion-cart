@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { verifyAdminOtpChallenge } from "@/lib/auth/admin-otp";
@@ -58,13 +58,15 @@ export async function POST(req: NextRequest) {
   const { rawToken, expiresAt } = await createSession(user.id, userAgent);
   await setSessionCookie(rawToken, expiresAt);
 
-  sendLoginAlertEmail({
-    name: user.name,
-    email: user.email,
-    identifier: `${user.email} (2FA OTP Verified)`,
-    userAgent,
-  }).catch((err) => {
-    console.error("Admin OTP login alert email failed:", err);
+  after(async () => {
+    await sendLoginAlertEmail({
+      name: user.name,
+      email: user.email,
+      identifier: `${user.email} (2FA OTP Verified)`,
+      userAgent,
+    }).catch((err) => {
+      console.error("Admin OTP login alert email failed:", err);
+    });
   });
 
   return NextResponse.json({

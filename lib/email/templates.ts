@@ -6,7 +6,22 @@ const BASE_URL =
   (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null) ||
   "https://jyomera.vercel.app";
 
-function layout(title: string, content: string) {
+type StoreKey = "garments" | "jewellery";
+
+function storeQs(store?: StoreKey): string {
+  return store === "jewellery" ? "?store=jewellery" : "";
+}
+
+function storeSubtitle(store?: StoreKey): string {
+  return store === "jewellery"
+    ? "JYOMERA · Imperial Jewellery Maison"
+    : "JYOMERA · Fine Apparel &amp; Couture Atelier";
+}
+
+function layout(title: string, content: string, store?: StoreKey) {
+  const isJewel = store === "jewellery";
+  const headerBg = isJewel ? "#171B24" : "#0F3D3E";
+  const subColor = isJewel ? "#D4B46A" : "#C8A464";
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -16,7 +31,7 @@ function layout(title: string, content: string) {
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #FAF8F5; color: #141416; margin: 0; padding: 20px; }
     .container { max-width: 600px; margin: 0 auto; background-color: #FFFFFF; border: 1px solid #E7DFD5; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(20, 20, 22, 0.08); }
-    .header { background-color: #141416; padding: 28px 24px; text-align: center; }
+    .header { background-color: ${headerBg}; padding: 28px 24px; text-align: center; }
     .brand { font-size: 22px; font-weight: 800; color: #FFFFFF; letter-spacing: 1px; }
     .body { padding: 32px 24px; line-height: 1.6; font-size: 14px; color: #3A3D45; }
     .button { display: inline-block; padding: 13px 32px; background-color: #141416; color: #FFFFFF !important; text-decoration: none; border-radius: 9999px; font-weight: 800; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; margin: 20px 0; text-align: center; border: 1px solid #C59B27; box-shadow: 0 4px 12px rgba(197, 155, 39, 0.25); }
@@ -32,9 +47,9 @@ function layout(title: string, content: string) {
 </head>
 <body>
   <div class="container">
-    <div class="header" style="background-color: #0F3D3E;">
+    <div class="header" style="background-color: ${headerBg};">
       <img src="${BASE_URL}/jyomera-logo-dark.svg" alt="JYOMERA" width="144" height="42" style="margin: 0 auto 6px auto; display: block;" />
-      <div style="font-size: 10px; color: #C8A464; margin-top: 4px; text-transform: uppercase; letter-spacing: 2px; font-weight: 700;">Fine Apparel &amp; Imperial Jewellery</div>
+      <div style="font-size: 10px; color: ${subColor}; margin-top: 4px; text-transform: uppercase; letter-spacing: 2px; font-weight: 700;">${storeSubtitle(store)}</div>
     </div>
     <div class="body">
       ${content}
@@ -49,10 +64,11 @@ function layout(title: string, content: string) {
 }
 
 // 1. Welcome Email
-export function welcomeEmailTemplate(name: string) {
+export function welcomeEmailTemplate(name: string, store?: StoreKey) {
+  const qs = storeQs(store);
   const content = `
     <h2 style="color: #0F172A; margin-top: 0;">Welcome to JYOMERA, ${name}! 👋</h2>
-    <p>We are thrilled to welcome you to our community. Your account is active and ready for exploring our curated fashion collections, ethnic kurtis, and tailored shirts.</p>
+    <p>We are thrilled to welcome you to our community across both our <strong>Garments Boutique</strong> and <strong>Imperial Jewellery Maison</strong>.</p>
     
     <div class="card">
       <h3 style="color: #0F172A; margin-top: 0; font-size: 14px;">🎁 Exclusive Welcome Offer</h3>
@@ -60,12 +76,12 @@ export function welcomeEmailTemplate(name: string) {
     </div>
 
     <div style="text-align: center;">
-      <a href="${BASE_URL}/shop" class="button">Start Shopping →</a>
+      <a href="${BASE_URL}/shop${qs}" class="button">Start Shopping →</a>
     </div>
 
-    <p style="font-size: 12px; color: #64748B;">You can manage your saved addresses, track real-time orders, and view invoices anytime from your <a href="${BASE_URL}/account" style="color: #0F172A;">Account Dashboard</a>.</p>
+    <p style="font-size: 12px; color: #64748B;">You can manage your saved addresses, track real-time orders, and view invoices anytime from your <a href="${BASE_URL}/account${qs}" style="color: #0F172A;">Account Dashboard</a>.</p>
   `;
-  return layout("Welcome to JYOMERA", content);
+  return layout("Welcome to JYOMERA", content, store);
 }
 
 // 2. Password Reset / Account Recovery Email
@@ -139,7 +155,8 @@ type OrderDataSummary = {
 };
 
 // 4. Order Placed / Receipt Email
-export function orderPlacedEmailTemplate(order: OrderDataSummary) {
+export function orderPlacedEmailTemplate(order: OrderDataSummary, store?: StoreKey) {
+  const qs = storeQs(store);
   const addr = order.shippingAddressSnapshot;
   const itemsHtml = order.items
     .map(
@@ -208,14 +225,15 @@ export function orderPlacedEmailTemplate(order: OrderDataSummary) {
     </div>
 
     <div style="text-align: center;">
-      <a href="${BASE_URL}/account/orders/${order.id}" class="button">Track Order Status →</a>
+      <a href="${BASE_URL}/account/orders/${order.id}${qs}" class="button">Track Order Status →</a>
     </div>
   `;
-  return layout(`Order Confirmed #${order.orderNumber}`, content);
+  return layout(`Order Confirmed #${order.orderNumber}`, content, store);
 }
 
 // 5. Payment Verified & Order Confirmed Email
-export function paymentVerifiedEmailTemplate(order: OrderDataSummary, invoiceNumber?: string) {
+export function paymentVerifiedEmailTemplate(order: OrderDataSummary, invoiceNumber?: string, store?: StoreKey) {
+  const qs = storeQs(store);
   const addr = order.shippingAddressSnapshot;
   const itemsHtml = (order.items || [])
     .map(
@@ -287,15 +305,16 @@ export function paymentVerifiedEmailTemplate(order: OrderDataSummary, invoiceNum
 
     <!-- Action Buttons -->
     <div style="text-align: center; margin: 24px 0;">
-      <a href="${BASE_URL}/account/orders/${order.id}" class="button" style="margin-right: 8px;">Track Order Status →</a>
-      <a href="${BASE_URL}/api/invoices/${order.id}" style="display: inline-block; padding: 12px 24px; background-color: #FAF8F5; color: #141416; text-decoration: none; border-radius: 9999px; font-weight: 700; font-size: 12px; border: 1px solid #D9D0C5;">Download Tax Invoice (PDF) 📥</a>
+      <a href="${BASE_URL}/account/orders/${order.id}${qs}" class="button" style="margin-right: 8px;">Track Order Status →</a>
+      <a href="${BASE_URL}/api/invoices/${order.id}${qs}" style="display: inline-block; padding: 12px 24px; background-color: #FAF8F5; color: #141416; text-decoration: none; border-radius: 9999px; font-weight: 700; font-size: 12px; border: 1px solid #D9D0C5;">Download Tax Invoice (PDF) 📥</a>
     </div>
   `;
-  return layout(`Payment Confirmed #${order.orderNumber}`, content);
+  return layout(`Payment Confirmed #${order.orderNumber}`, content, store);
 }
 
 // 6. Order Shipped Email
-export function orderShippedEmailTemplate(order: OrderDataSummary, carrierName?: string | null, trackingNumber?: string | null) {
+export function orderShippedEmailTemplate(order: OrderDataSummary, carrierName?: string | null, trackingNumber?: string | null, store?: StoreKey) {
+  const qs = storeQs(store);
   const content = `
     <h2 style="color: #0F172A; margin-top: 0;">Your Package has Shipped! 🚚</h2>
     <p>Hello ${order.user.name},</p>
@@ -308,14 +327,15 @@ export function orderShippedEmailTemplate(order: OrderDataSummary, carrierName?:
     </div>
 
     <div style="text-align: center;">
-      <a href="${BASE_URL}/account/orders/${order.id}" class="button">Track Package →</a>
+      <a href="${BASE_URL}/account/orders/${order.id}${qs}" class="button">Track Package →</a>
     </div>
   `;
-  return layout(`Your Order #${order.orderNumber} Has Shipped`, content);
+  return layout(`Your Order #${order.orderNumber} Has Shipped`, content, store);
 }
 
 // 7. Order Delivered Email
-export function orderDeliveredEmailTemplate(order: OrderDataSummary) {
+export function orderDeliveredEmailTemplate(order: OrderDataSummary, store?: StoreKey) {
+  const qs = storeQs(store);
   const content = `
     <h2 style="color: #0F172A; margin-top: 0;">Package Delivered! 🎁</h2>
     <p>Hello ${order.user.name},</p>
@@ -327,14 +347,15 @@ export function orderDeliveredEmailTemplate(order: OrderDataSummary) {
     </div>
 
     <div style="text-align: center;">
-      <a href="${BASE_URL}/account/orders/${order.id}" class="button">Write a Review →</a>
+      <a href="${BASE_URL}/account/orders/${order.id}${qs}" class="button">Write a Review →</a>
     </div>
   `;
-  return layout(`Delivered: Order #${order.orderNumber}`, content);
+  return layout(`Delivered: Order #${order.orderNumber}`, content, store);
 }
 
 // 8. Order Cancelled & Refund Initiated Email
-export function orderCancelledEmailTemplate(order: OrderDataSummary, reason?: string | null) {
+export function orderCancelledEmailTemplate(order: OrderDataSummary, reason?: string | null, store?: StoreKey) {
+  const qs = storeQs(store);
   const isPrepaid = order.paymentMethod.includes("ONLINE") || order.paymentMethod.includes("GATEWAY");
 
   const content = `
@@ -371,12 +392,12 @@ export function orderCancelledEmailTemplate(order: OrderDataSummary, reason?: st
     </div>`}
 
     <div style="text-align: center; margin: 24px 0;">
-      <a href="${BASE_URL}/account/orders/${order.id}" class="button">Track Refund Live →</a>
+      <a href="${BASE_URL}/account/orders/${order.id}${qs}" class="button">Track Refund Live →</a>
     </div>
 
     <p style="font-size: 12px; color: #787C87; text-align: center;">Have a question about your refund? You can reply directly to this email or chat with our boutique concierge.</p>
   `;
-  return layout(`Order #${order.orderNumber} Cancelled & Refund Initiated`, content);
+  return layout(`Order #${order.orderNumber} Cancelled`, content, store);
 }
 
 // 9. Contact Us Inquiry Email
@@ -639,6 +660,140 @@ export function adminLoginOtpEmailTemplate(
     </p>
   `;
   return layout("Admin Login OTP Verification (JYOMERA)", content);
+}
+
+// 17. Payment Pending / Complete Your Order Email
+export function orderPendingPaymentEmailTemplate(order: OrderDataSummary, store?: StoreKey) {
+  const qs = storeQs(store);
+  const content = `
+    <h2 style="color: #0F172A; margin-top: 0;">Order Reserved — Complete Payment 💳</h2>
+    <p>Hello ${order.user.name},</p>
+    <p>Your order <strong>#${order.orderNumber}</strong> totaling <strong>${formatINR(order.total)}</strong> has been reserved for you.</p>
+
+    <div class="card">
+      <p style="margin: 4px 0;"><strong>Order Number:</strong> #${order.orderNumber}</p>
+      <p style="margin: 4px 0;"><strong>Payable Total:</strong> ${formatINR(order.total)}</p>
+      <p style="margin: 4px 0;"><strong>House:</strong> ${store === "jewellery" ? "Imperial Jewellery Maison" : "Garments Couture Boutique"}</p>
+    </div>
+
+    <p style="font-size: 13px;">If you haven&apos;t completed the payment yet, click below to finish seamlessly via UPI, Card, NetBanking, or Cash on Delivery.</p>
+
+    <div style="text-align: center;">
+      <a href="${BASE_URL}/checkout/${order.id}/payment${qs}" class="button">Complete Payment →</a>
+    </div>
+  `;
+  return layout(`Complete Payment for Order #${order.orderNumber}`, content, store);
+}
+
+// 18. Payment Proof Received Confirmation Email (Customer)
+export function paymentProofCustomerEmailTemplate(order: OrderDataSummary, utr?: string | null, store?: StoreKey) {
+  const qs = storeQs(store);
+  const content = `
+    <h2 style="color: #0F172A; margin-top: 0;">Payment Proof Received ⏳</h2>
+    <p>Hello ${order.user.name},</p>
+    <p>We have received your payment confirmation for Order <strong>#${order.orderNumber}</strong> (${formatINR(order.total)}).</p>
+
+    <div class="card">
+      <p style="margin: 4px 0;"><strong>Order Reference:</strong> #${order.orderNumber}</p>
+      <p style="margin: 4px 0;"><strong>Reference / UTR:</strong> ${utr || "Screenshot Uploaded"}</p>
+      <p style="margin: 4px 0;"><strong>Status:</strong> Under Verification (typically verified within 15–30 minutes)</p>
+    </div>
+
+    <div style="text-align: center;">
+      <a href="${BASE_URL}/account/orders/${order.id}${qs}" class="button">Check Order Status →</a>
+    </div>
+  `;
+  return layout(`Payment Proof Received #${order.orderNumber}`, content, store);
+}
+
+// 19. Payment Verification Rejected Email
+export function paymentRejectedEmailTemplate(order: OrderDataSummary, reason?: string | null, store?: StoreKey) {
+  const qs = storeQs(store);
+  const content = `
+    <h2 style="color: #DC2626; margin-top: 0;">Action Required: Payment Verification Issue</h2>
+    <p>Hello ${order.user.name},</p>
+    <p>We could not verify the payment proof submitted for Order <strong>#${order.orderNumber}</strong> (${formatINR(order.total)}).</p>
+
+    <div class="card" style="border-left: 4px solid #DC2626;">
+      <p style="margin: 4px 0;"><strong>Reason:</strong> ${reason || "Payment screenshot or UTR reference did not match our records."}</p>
+    </div>
+
+    <div style="text-align: center;">
+      <a href="${BASE_URL}/checkout/${order.id}/payment${qs}" class="button">Re-Submit Payment Proof →</a>
+    </div>
+  `;
+  return layout(`Action Required: Order #${order.orderNumber} Payment`, content, store);
+}
+
+// 20. Order Progress Milestone Email (Processing, Packed, Out for Delivery)
+export function orderProgressEmailTemplate(
+  order: OrderDataSummary,
+  statusLabel: string,
+  statusDescription: string,
+  store?: StoreKey
+) {
+  const qs = storeQs(store);
+  const content = `
+    <div style="margin-bottom: 12px;">
+      <span class="badge">✦ Order Update · ${statusLabel}</span>
+    </div>
+    <h2 style="color: #0F172A; margin-top: 0;">Order #${order.orderNumber}: ${statusLabel}</h2>
+    <p>Hello ${order.user.name},</p>
+    <p>${statusDescription}</p>
+
+    <div class="card">
+      <p style="margin: 4px 0;"><strong>Order Number:</strong> #${order.orderNumber}</p>
+      <p style="margin: 4px 0;"><strong>Order Value:</strong> ${formatINR(order.total)}</p>
+      <p style="margin: 4px 0;"><strong>Current Stage:</strong> ${statusLabel}</p>
+    </div>
+
+    <div style="text-align: center;">
+      <a href="${BASE_URL}/account/orders/${order.id}${qs}" class="button">Track Live Order Progress →</a>
+    </div>
+  `;
+  return layout(`Order #${order.orderNumber} — ${statusLabel}`, content, store);
+}
+
+// 21. Dedicated Refund Confirmation Email
+export function refundProcessedEmailTemplate(
+  order: { id: string; orderNumber: string; total: number | string; user: { name: string } },
+  refundInfo: {
+    refundAmount: number | string;
+    refundStatus?: string | null;
+    refundId?: string | null;
+    refundArn?: string | null;
+    reason?: string | null;
+  },
+  store?: StoreKey
+) {
+  const qs = storeQs(store);
+  const isCompleted = refundInfo.refundStatus === "PROCESSED";
+  const content = `
+    <div style="text-align: center; margin-bottom: 18px;">
+      <div style="display: inline-block; width: 48px; height: 48px; line-height: 48px; border-radius: 50%; background-color: #ECFDF5; color: #059669; font-size: 22px; font-weight: bold;">₹</div>
+      <h2 style="color: #141416; margin: 8px 0 0 0; font-size: 21px; font-weight: 800;">
+        ${isCompleted ? "Refund Completed" : "Refund Initiated"}
+      </h2>
+      <p style="color: #787C87; font-size: 13px; margin: 4px 0 0 0;">Order #${order.orderNumber}</p>
+    </div>
+
+    <p>Hello ${order.user.name},</p>
+    <p>Your refund for Order <strong>#${order.orderNumber}</strong> has been ${isCompleted ? "successfully processed" : "initiated"} back to your original payment source.</p>
+
+    <div class="card">
+      <p style="margin: 4px 0;"><strong>Refund Amount:</strong> ${formatINR(refundInfo.refundAmount)}</p>
+      <p style="margin: 4px 0;"><strong>Status:</strong> ${isCompleted ? "Processed" : refundInfo.refundStatus || "Initiated"}</p>
+      ${refundInfo.refundId ? `<p style="margin: 4px 0;"><strong>Refund Reference:</strong> <span style="font-family: monospace;">${refundInfo.refundId}</span></p>` : ""}
+      ${refundInfo.refundArn ? `<p style="margin: 4px 0;"><strong>Bank RRN / ARN:</strong> <span style="font-family: monospace;">${refundInfo.refundArn}</span></p>` : ""}
+      ${refundInfo.reason ? `<p style="margin: 4px 0;"><strong>Note:</strong> ${refundInfo.reason}</p>` : ""}
+      <p style="margin: 8px 0 0 0; font-size: 12px; color: #787C87;">Bank settlements typically credit within 2–24 hours for UPI or 3–5 business days for Cards/NetBanking.</p>
+    </div>
+
+    <div style="text-align: center;">
+      <a href="${BASE_URL}/account/orders/${order.id}${qs}" class="button">View Refund Details →</a>
+    </div>
+  `;
+  return layout(`Refund ${isCompleted ? "Completed" : "Initiated"} #${order.orderNumber}`, content, store);
 }
 
 

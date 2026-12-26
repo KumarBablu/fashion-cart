@@ -1,9 +1,9 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { getDb } from "@/lib/db";
 import { verifyRazorpayWebhookSignature } from "@/lib/payments/razorpay";
 import { generateInvoiceBufferForOrder } from "@/lib/invoice/generate";
-import { sendOrderPlacedEmail, sendPaymentVerifiedEmail } from "@/lib/email/service";
-import { sendMobileSms, formatPaymentVerifiedSms } from "@/lib/notifications/sms";
+import { sendOrderPlacedEmail, sendPaymentVerifiedEmail, sendRefundProcessedEmail } from "@/lib/email/service";
+import { sendMobileSms, formatPaymentVerifiedSms, formatRefundProcessedSms } from "@/lib/notifications/sms";
 
 export async function POST(req: NextRequest) {
   try {
@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
             where: {
               OR: [{ utrNumber: paymentId }, { refundId }],
             },
-            include: { order: true },
+            include: { order: { include: { user: true } } },
           });
 
           if (payment) {
@@ -62,6 +62,35 @@ export async function POST(req: NextRequest) {
               await db.order.update({
                 where: { id: payment.order.id },
                 data: { status: "REFUNDED" },
+              });
+            }
+
+            if (payment.order) {
+              const targetOrder = payment.order;
+              const resolvedAmount = refundAmount || Number(targetOrder.total);
+              after(async () => {
+                await sendRefundProcessedEmail(
+                  targetOrder,
+                  {
+                    refundAmount: resolvedAmount,
+                    refundStatus,
+                    refundId,
+                    refundArn,
+                  },
+                  storeName
+                ).catch(() => null);
+
+                const phone =
+                  targetOrder.user?.phone ||
+                  (targetOrder.shippingAddressSnapshot as Record<string, string> | null)?.mobileNumber;
+                if (phone) {
+                  await sendMobileSms({
+                    to: phone,
+                    message: formatRefundProcessedSms(targetOrder, resolvedAmount, storeName),
+                    templateType: "REFUND_PROCESSED",
+                    store: storeName,
+                  }).catch(() => null);
+                }
               });
             }
             break;
@@ -209,8 +238,8 @@ export async function POST(req: NextRequest) {
           }
         });
 
-        // Trigger background invoices and notifications
-        void (async () => {
+        // Trigger background invoices and notifications reliably via Next.js after()
+        after(async () => {
           try {
             const fullOrder = await db.order.findUnique({
               where: { id: order.id },
@@ -218,29 +247,30 @@ export async function POST(req: NextRequest) {
             });
 
             if (fullOrder) {
-              sendOrderPlacedEmail(fullOrder).catch(() => null);
+              await sendOrderPlacedEmail(fullOrder, store).catch(() => null);
 
               try {
                 const { buffer, invoiceNumber } = await generateInvoiceBufferForOrder(order.id);
                 const invoiceFilename = `JYOMERA-Invoice-${order.orderNumber}-${invoiceNumber}.pdf`;
-                sendPaymentVerifiedEmail(fullOrder, buffer, invoiceFilename).catch(() => null);
+                await sendPaymentVerifiedEmail(fullOrder, buffer, invoiceFilename, store).catch(() => null);
               } catch {
-                sendPaymentVerifiedEmail(fullOrder).catch(() => null);
+                await sendPaymentVerifiedEmail(fullOrder, undefined, undefined, store).catch(() => null);
               }
 
               const phone = fullOrder.user.phone || (fullOrder.shippingAddressSnapshot as Record<string, string> | null)?.mobileNumber;
               if (phone) {
-                sendMobileSms({
+                await sendMobileSms({
                   to: phone,
-                  message: formatPaymentVerifiedSms(fullOrder),
+                  message: formatPaymentVerifiedSms(fullOrder, store),
                   templateType: "PAYMENT_VERIFIED",
+                  store,
                 }).catch(() => null);
               }
             }
           } catch (e) {
             console.error("Webhook post-processing error:", e);
           }
-        })();
+        });
       }
     }
 

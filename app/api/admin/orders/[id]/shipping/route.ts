@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { getDb } from "@/lib/db";
 import { getCurrentAdmin } from "@/lib/auth/session";
 import { sendOrderShippedEmail } from "@/lib/email/service";
@@ -15,6 +15,7 @@ export async function POST(
   const body = await req.json().catch(() => ({}));
   const { carrierName, trackingNumber } = body;
 
+  let store: "garments" | "jewellery" = "garments";
   let db = getDb("garments");
   let existing = await db.order.findUnique({ where: { id } });
 
@@ -22,6 +23,7 @@ export async function POST(
     const jwDb = getDb("jewellery");
     existing = await jwDb.order.findUnique({ where: { id } });
     if (existing) {
+      store = "jewellery";
       db = jwDb;
     }
   }
@@ -40,22 +42,32 @@ export async function POST(
     include: { user: true, items: true },
   });
 
-  // Dispatch live tracking & shipping email & SMS to customer
+  // Dispatch live tracking & shipping email + WhatsApp/SMS reliably via after()
   if (trackingNumber) {
-    sendOrderShippedEmail(order).catch((err) => {
-      console.error("Order shipped email dispatch failed:", err);
-    });
+    after(async () => {
+      const phone =
+        order.user.phone ||
+        (order.shippingAddressSnapshot as { mobileNumber?: string } | null)?.mobileNumber;
 
-    const phone = order.user.phone || (order.shippingAddressSnapshot as any)?.mobileNumber;
-    if (phone) {
-      sendMobileSms({
-        to: phone,
-        message: formatOrderShippedSms(order),
-        templateType: "ORDER_SHIPPED",
-      }).catch((err) => {
-        console.error("Order shipped SMS dispatch failed:", err);
-      });
-    }
+      const settled = await Promise.allSettled([
+        sendOrderShippedEmail(order, store),
+        ...(phone
+          ? [
+              sendMobileSms({
+                to: phone,
+                message: formatOrderShippedSms(order, store),
+                templateType: "ORDER_SHIPPED",
+                store,
+              }),
+            ]
+          : []),
+      ]);
+      for (const r of settled) {
+        if (r.status === "rejected") {
+          console.error("Order shipped notification dispatch failed:", r.reason);
+        }
+      }
+    });
   }
 
   return NextResponse.json({ order });
