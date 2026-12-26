@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { MetalRatesConfig, PreviousCloseRates } from "@/lib/jewellery/metal-rates";
 import type { JewellerySegmentSlug } from "@/lib/jewellery/segments";
 
@@ -41,22 +42,6 @@ function formatDeltaBadge(entry: DeltaEntry, unit: "1g" | "10g"): string {
   })}${pctStr}`;
 }
 
-function formatUpdatedLabel(iso?: string | null): string | null {
-  if (!iso) return null;
-  try {
-    return new Date(iso).toLocaleString("en-IN", {
-      day: "2-digit",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hour12: true,
-    });
-  } catch {
-    return null;
-  }
-}
-
 const TRACKED_KEYS: RateKey[] = [
   "gold24kPerGram",
   "gold22kPerGram",
@@ -81,16 +66,14 @@ export default function LiveMetalRatesTicker({
   variant?: "bar" | "gateway";
   activeSegment?: JewellerySegmentSlug | null;
 }) {
+  const router = useRouter();
   const [rates, setRates] = useState<MetalRatesConfig | null>(initialRates);
   const [source, setSource] = useState<RateSource>(initialSource);
   const [prevClose, setPrevClose] = useState<PreviousCloseRates | null>(initialPrevCloseRates);
   const [unit, setUnit] = useState<"1g" | "10g">("1g");
   const [open, setOpen] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
   const [tickDeltas, setTickDeltas] = useState<Partial<Record<RateKey, DeltaEntry>>>({});
   const [flashTickAt, setFlashTickAt] = useState<number>(0);
-  const [lastSyncedMs, setLastSyncedMs] = useState<number>(() => Date.now());
-  const [secondsAgo, setSecondsAgo] = useState<number>(0);
   const prevRatesRef = useRef<MetalRatesConfig | null>(initialRates);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -103,10 +86,12 @@ export default function LiveMetalRatesTicker({
     }
   }, [initialRates, initialSource, initialPrevCloseRates]);
 
-  const fetchLatestRates = useCallback(async (forceFresh = true) => {
+  const fetchLatestRates = useCallback(async () => {
     try {
-      if (forceFresh) setRefreshing(true);
-      const url = forceFresh ? "/api/jewellery/metal-rates?fresh=1" : "/api/jewellery/metal-rates";
+      const url =
+        source === "store-rate"
+          ? "/api/jewellery/metal-rates"
+          : "/api/jewellery/metal-rates?fresh=1";
       const res = await fetch(url, { cache: "no-store" });
       if (!res.ok) return;
       const data = await res.json();
@@ -117,9 +102,9 @@ export default function LiveMetalRatesTicker({
       if (nextRates) {
         const prev = prevRatesRef.current;
         const now = Date.now();
+        let anyChanged = false;
         if (prev) {
           const nextDeltas: Partial<Record<RateKey, DeltaEntry>> = {};
-          let anyChanged = false;
           for (const k of TRACKED_KEYS) {
             const pVal = Number(prev[k] || 0);
             const nVal = Number(nextRates[k] || 0);
@@ -141,25 +126,25 @@ export default function LiveMetalRatesTicker({
         }
         prevRatesRef.current = nextRates;
         setRates(nextRates);
-        setLastSyncedMs(now);
-        setSecondsAgo(0);
+        if (anyChanged) {
+          // Silently re-sync page pricing whenever actual market bullion prices shift
+          router.refresh();
+        }
       }
       if (data?.source) setSource(data.source);
     } catch {
-      // Non-fatal background poll error
-    } finally {
-      if (forceFresh) setRefreshing(false);
+      // Non-fatal silent background poll error
     }
-  }, []);
+  }, [router, source]);
 
-  // Poll every 8s when live-spot is active (or every 45s in store-rate override mode)
+  // Silent background polling (every 8s on live-spot, 45s on fixed override)
   useEffect(() => {
     let cancelled = false;
     const pollMs = source === "store-rate" ? 45_000 : 8_000;
 
     const runSync = () => {
       if (!cancelled && typeof document !== "undefined" && document.visibilityState !== "hidden") {
-        void fetchLatestRates(source !== "store-rate");
+        void fetchLatestRates();
       }
     };
 
@@ -176,16 +161,6 @@ export default function LiveMetalRatesTicker({
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [fetchLatestRates, source]);
-
-  // Live 1s heartbeat timer ("Synced Xs ago") while visible
-  useEffect(() => {
-    const tickSec = setInterval(() => {
-      if (typeof document !== "undefined" && document.visibilityState !== "hidden") {
-        setSecondsAgo(Math.max(0, Math.floor((Date.now() - lastSyncedMs) / 1000)));
-      }
-    }, 1000);
-    return () => clearInterval(tickSec);
-  }, [lastSyncedMs]);
 
   useEffect(() => {
     if (!open) return;
@@ -244,7 +219,6 @@ export default function LiveMetalRatesTicker({
       ].filter((s) => s.rate > 0)
     : [];
 
-  const updatedLabel = formatUpdatedLabel(rates?.updatedAtIso);
   const unitSuffix = unit === "10g" ? "/10g" : "/g";
   const isFreshFlash = flashTickAt > 0 && Date.now() - flashTickAt < 3000;
 
@@ -268,23 +242,9 @@ export default function LiveMetalRatesTicker({
               </span>
               <span>Today&apos;s Live Bullion Rates</span>
             </span>
-            <span className="text-[10px] text-white/60">
-              {source === "store-rate"
-                ? "• Boutique Fixed Rate"
-                : `• Live Tick (${secondsAgo}s ago)`}
+            <span className="hidden sm:inline text-[10px] text-white/55">
+              {source === "store-rate" ? "• Boutique Rate" : "• Live Bullion Market"}
             </span>
-            {updatedLabel && (
-              <span className="hidden md:inline text-[10px] text-white/50">· Feed: {updatedLabel}</span>
-            )}
-            <button
-              type="button"
-              onClick={() => void fetchLatestRates(true)}
-              disabled={refreshing}
-              title="Refresh live bullion movement now"
-              className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-white/8 hover:bg-white/16 border border-white/15 text-[#F3DF9E] transition-colors cursor-pointer disabled:opacity-50"
-            >
-              {refreshing ? "Syncing…" : "↻ Refresh"}
-            </button>
           </div>
 
           <div
@@ -507,19 +467,10 @@ export default function LiveMetalRatesTicker({
               <p className="text-[10px] text-white/60 mt-0.5">
                 {source === "store-rate"
                   ? "Active Boutique Bullion Rate"
-                  : `Auto-updating · synced ${secondsAgo}s ago`}
+                  : "Live Bullion Market"}
               </p>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => void fetchLatestRates(true)}
-                disabled={refreshing}
-                title="Refresh latest rates now"
-                className="px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/18 border border-white/15 text-[10px] font-bold text-[#F3DF9E] cursor-pointer disabled:opacity-50"
-              >
-                {refreshing ? "…" : "↻"}
-              </button>
               <div className="inline-flex items-center p-0.5 rounded-full bg-white/10 border border-white/15 text-[10px] font-bold">
                 <button
                   type="button"
