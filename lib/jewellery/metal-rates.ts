@@ -155,17 +155,92 @@ export async function saveMetalRates(
   return finalRates;
 }
 
+export type PreviousCloseRates = Omit<MetalRatesConfig, "updatedAtIso">;
+
 export type EffectiveMetalRatesResult = {
   rates: MetalRatesConfig;
   source: "store-rate" | "live-spot" | "unconfigured";
+  previousCloseRates?: PreviousCloseRates | null;
 };
 
 const SPOT_CACHE_TTL_MS = 5_000;
 const FX_CACHE_TTL_MS = 5 * 60_000;
+const PREV_CLOSE_TTL_MS = 60 * 60_000;
 const gSpotCache = globalThis as unknown as {
   __fcLiveBullionCache?: { rates: MetalRatesConfig; expiresAt: number };
   __fcUsdInrCache?: { rate: number; expiresAt: number };
+  __fcPrevCloseCache?: { rates: PreviousCloseRates; expiresAt: number };
 };
+
+function shiftIsoDate(isoDate: string, daysBack: number): string | null {
+  const m = isoDate.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return null;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  d.setUTCDate(d.getUTCDate() - daysBack);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Fetches previous session/day INR bullion close from jsDelivr currency-api history
+ * (cached for 1h) so the customer ticker always renders real 24h ▲/▼ price & % changes.
+ */
+async function getPreviousCloseBullionRates(): Promise<PreviousCloseRates | null> {
+  const cached = gSpotCache.__fcPrevCloseCache;
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.rates;
+  }
+
+  try {
+    const signal =
+      typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
+        ? AbortSignal.timeout(3500)
+        : undefined;
+
+    const latestRes = await fetch(
+      "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/xau.json",
+      { cache: "no-store", signal }
+    );
+    if (!latestRes.ok) return cached?.rates ?? null;
+    const latestJson = await latestRes.json();
+    const latestDate = typeof latestJson?.date === "string" ? latestJson.date : null;
+    if (!latestDate) return cached?.rates ?? null;
+
+    for (const backDays of [1, 2, 3]) {
+      const targetDate = shiftIsoDate(latestDate, backDays);
+      if (!targetDate) continue;
+      const [prevXauRes, prevXagRes] = await Promise.all([
+        fetch(
+          `https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${targetDate}/v1/currencies/xau.json`,
+          { cache: "no-store", signal }
+        ),
+        fetch(
+          `https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${targetDate}/v1/currencies/xag.json`,
+          { cache: "no-store", signal }
+        ),
+      ]);
+      if (prevXauRes.ok && prevXagRes.ok) {
+        const [prevXauJson, prevXagJson] = await Promise.all([
+          prevXauRes.json(),
+          prevXagRes.json(),
+        ]);
+        const xauInr = Number(prevXauJson?.xau?.inr);
+        const xagInr = Number(prevXagJson?.xag?.inr);
+        if (xauInr > 0 && xagInr > 0) {
+          const built = buildSpotResult(xauInr / TROY_OZ_GRAMS, xagInr / TROY_OZ_GRAMS, "prev-close");
+          gSpotCache.__fcPrevCloseCache = {
+            rates: built.rates,
+            expiresAt: Date.now() + PREV_CLOSE_TTL_MS,
+          };
+          return built.rates;
+        }
+      }
+    }
+  } catch {
+    return cached?.rates ?? null;
+  }
+
+  return cached?.rates ?? null;
+}
 
 /**
  * Returns admin-configured store bullion rates if any are saved (> 0),
@@ -175,15 +250,20 @@ const gSpotCache = globalThis as unknown as {
 export async function getEffectivePublicMetalRates(forceFresh = false): Promise<EffectiveMetalRatesResult> {
   const configured = await getConfiguredMetalRates();
   if (configured.gold24kPerGram > 0 || configured.silver999PerGram > 0) {
-    return { rates: configured, source: "store-rate" };
+    return { rates: configured, source: "store-rate", previousCloseRates: null };
   }
 
   const cached = gSpotCache.__fcLiveBullionCache;
   if (!forceFresh && cached && cached.expiresAt > Date.now()) {
-    return { rates: cached.rates, source: "live-spot" };
+    const previousCloseRates = await getPreviousCloseBullionRates();
+    return { rates: cached.rates, source: "live-spot", previousCloseRates };
   }
 
-  const spot = await fetchLiveBullionSpotRates(4000);
+  const [spot, previousCloseRates] = await Promise.all([
+    fetchLiveBullionSpotRates(4000),
+    getPreviousCloseBullionRates(),
+  ]);
+
   if (spot && (spot.rates.gold24kPerGram > 0 || spot.rates.silver999PerGram > 0)) {
     const withTimestamp: MetalRatesConfig = {
       ...spot.rates,
@@ -193,10 +273,10 @@ export async function getEffectivePublicMetalRates(forceFresh = false): Promise<
       rates: withTimestamp,
       expiresAt: Date.now() + SPOT_CACHE_TTL_MS,
     };
-    return { rates: withTimestamp, source: "live-spot" };
+    return { rates: withTimestamp, source: "live-spot", previousCloseRates };
   }
 
-  return { rates: configured, source: "unconfigured" };
+  return { rates: configured, source: "unconfigured", previousCloseRates: null };
 }
 
 const TROY_OZ_GRAMS = 31.1034768;

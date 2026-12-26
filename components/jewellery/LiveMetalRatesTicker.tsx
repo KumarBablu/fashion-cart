@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { MetalRatesConfig } from "@/lib/jewellery/metal-rates";
+import type { MetalRatesConfig, PreviousCloseRates } from "@/lib/jewellery/metal-rates";
 import type { JewellerySegmentSlug } from "@/lib/jewellery/segments";
 
 type RateSource = "store-rate" | "live-spot" | "unconfigured";
@@ -18,8 +18,9 @@ type RateKey =
 
 type DeltaEntry = {
   diff: number;
+  pct: number;
   dir: "up" | "down";
-  at: number;
+  kind: "tick" | "session";
 };
 
 function formatBullionINR(perGram: number, unit: "1g" | "10g"): string {
@@ -30,12 +31,14 @@ function formatBullionINR(perGram: number, unit: "1g" | "10g"): string {
   })}`;
 }
 
-function formatDelta(diffPerGram: number, unit: "1g" | "10g"): string {
-  const scaled = Math.abs(diffPerGram) * (unit === "10g" ? 10 : 1);
-  return `${diffPerGram >= 0 ? "▲ +" : "▼ -"}₹${scaled.toLocaleString("en-IN", {
+function formatDeltaBadge(entry: DeltaEntry, unit: "1g" | "10g"): string {
+  const scaled = Math.abs(entry.diff) * (unit === "10g" ? 10 : 1);
+  const arrow = entry.dir === "up" ? "▲ +" : "▼ -";
+  const pctStr = entry.pct !== 0 ? ` (${entry.dir === "up" ? "+" : "-"}${Math.abs(entry.pct).toFixed(2)}%)` : "";
+  return `${arrow}₹${scaled.toLocaleString("en-IN", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  })}`;
+  })}${pctStr}`;
 }
 
 function formatUpdatedLabel(iso?: string | null): string | null {
@@ -68,20 +71,23 @@ const TRACKED_KEYS: RateKey[] = [
 export default function LiveMetalRatesTicker({
   initialRates = null,
   initialSource = "unconfigured",
+  initialPrevCloseRates = null,
   variant = "bar",
   activeSegment = null,
 }: {
   initialRates?: MetalRatesConfig | null;
   initialSource?: RateSource;
+  initialPrevCloseRates?: PreviousCloseRates | null;
   variant?: "bar" | "gateway";
   activeSegment?: JewellerySegmentSlug | null;
 }) {
   const [rates, setRates] = useState<MetalRatesConfig | null>(initialRates);
   const [source, setSource] = useState<RateSource>(initialSource);
+  const [prevClose, setPrevClose] = useState<PreviousCloseRates | null>(initialPrevCloseRates);
   const [unit, setUnit] = useState<"1g" | "10g">("1g");
   const [open, setOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [deltas, setDeltas] = useState<Partial<Record<RateKey, DeltaEntry>>>({});
+  const [tickDeltas, setTickDeltas] = useState<Partial<Record<RateKey, DeltaEntry>>>({});
   const [flashTickAt, setFlashTickAt] = useState<number>(0);
   const [lastSyncedMs, setLastSyncedMs] = useState<number>(() => Date.now());
   const [secondsAgo, setSecondsAgo] = useState<number>(0);
@@ -91,10 +97,11 @@ export default function LiveMetalRatesTicker({
   useEffect(() => {
     setRates(initialRates);
     setSource(initialSource);
+    if (initialPrevCloseRates) setPrevClose(initialPrevCloseRates);
     if (initialRates && !prevRatesRef.current) {
       prevRatesRef.current = initialRates;
     }
-  }, [initialRates, initialSource]);
+  }, [initialRates, initialSource, initialPrevCloseRates]);
 
   const fetchLatestRates = useCallback(async (forceFresh = true) => {
     try {
@@ -104,6 +111,9 @@ export default function LiveMetalRatesTicker({
       if (!res.ok) return;
       const data = await res.json();
       const nextRates: MetalRatesConfig | undefined = data?.rates;
+      if (data?.previousCloseRates) {
+        setPrevClose(data.previousCloseRates);
+      }
       if (nextRates) {
         const prev = prevRatesRef.current;
         const now = Date.now();
@@ -118,13 +128,14 @@ export default function LiveMetalRatesTicker({
               anyChanged = true;
               nextDeltas[k] = {
                 diff,
+                pct: (diff / pVal) * 100,
                 dir: diff > 0 ? "up" : "down",
-                at: now,
+                kind: "tick",
               };
             }
           }
           if (anyChanged) {
-            setDeltas((old) => ({ ...old, ...nextDeltas }));
+            setTickDeltas((old) => ({ ...old, ...nextDeltas }));
             setFlashTickAt(now);
           }
         }
@@ -197,6 +208,23 @@ export default function LiveMetalRatesTicker({
   const hasGold = Boolean(rates && rates.gold24kPerGram > 0);
   const hasSilver = Boolean(rates && (rates.silver999PerGram > 0 || rates.silver925PerGram > 0));
   if (!hasGold && !hasSilver) return null;
+
+  // Prefer live mid-session tick delta if present, otherwise real 24h change vs previous close
+  const getMovement = (key: RateKey, currentVal: number): DeltaEntry | null => {
+    const liveTick = tickDeltas[key];
+    if (liveTick) return liveTick;
+    if (!prevClose || source !== "live-spot") return null;
+    const baseVal = Number(prevClose[key] || 0);
+    if (baseVal <= 0 || currentVal <= 0) return null;
+    const diff = Math.round((currentVal - baseVal) * 100) / 100;
+    if (Math.abs(diff) < 0.01) return null;
+    return {
+      diff,
+      pct: (diff / baseVal) * 100,
+      dir: diff > 0 ? "up" : "down",
+      kind: "session",
+    };
+  };
 
   const goldItems: { key: RateKey; label: string; purity: string; rate: number }[] = hasGold
     ? [
@@ -291,7 +319,7 @@ export default function LiveMetalRatesTicker({
             {[0, 1].map((dup) => (
               <div key={dup} className="flex items-center gap-6 shrink-0" aria-hidden={dup === 1}>
                 {streamTokens.map((tok) => {
-                  const d = deltas[tok.key];
+                  const d = getMovement(tok.key, tok.rate);
                   return (
                     <span key={`${dup}-${tok.key}`} className="inline-flex items-center gap-1.5 shrink-0">
                       <span
@@ -311,7 +339,7 @@ export default function LiveMetalRatesTicker({
                             d.dir === "up" ? "text-emerald-400" : "text-rose-400"
                           }`}
                         >
-                          {formatDelta(d.diff, unit)}
+                          {formatDeltaBadge(d, unit)}
                         </span>
                       )}
                       <span className="text-white/25 pl-3">◆</span>
@@ -326,10 +354,10 @@ export default function LiveMetalRatesTicker({
         {/* 8-Card Karat & Purity Breakdown */}
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
           {goldItems.map((item) => {
-            const d = deltas[item.key];
+            const d = getMovement(item.key, item.rate);
             const cardFlash =
-              d && isFreshFlash
-                ? d.dir === "up"
+              tickDeltas[item.key] && isFreshFlash
+                ? tickDeltas[item.key]!.dir === "up"
                   ? "ring-1 ring-emerald-400/70 bg-emerald-950/35"
                   : "ring-1 ring-rose-400/70 bg-rose-950/35"
                 : "";
@@ -348,21 +376,21 @@ export default function LiveMetalRatesTicker({
                 </p>
                 {d && (
                   <span
-                    className={`text-[9.5px] font-mono font-bold mt-0.5 ${
+                    className={`text-[9.5px] font-mono font-bold mt-0.5 leading-tight ${
                       d.dir === "up" ? "text-emerald-400" : "text-rose-400"
                     }`}
                   >
-                    {formatDelta(d.diff, unit)}
+                    {formatDeltaBadge(d, unit)}
                   </span>
                 )}
               </div>
             );
           })}
           {silverItems.map((item) => {
-            const d = deltas[item.key];
+            const d = getMovement(item.key, item.rate);
             const cardFlash =
-              d && isFreshFlash
-                ? d.dir === "up"
+              tickDeltas[item.key] && isFreshFlash
+                ? tickDeltas[item.key]!.dir === "up"
                   ? "ring-1 ring-emerald-400/70 bg-emerald-950/35"
                   : "ring-1 ring-rose-400/70 bg-rose-950/35"
                 : "";
@@ -381,11 +409,11 @@ export default function LiveMetalRatesTicker({
                 </p>
                 {d && (
                   <span
-                    className={`text-[9.5px] font-mono font-bold mt-0.5 ${
+                    className={`text-[9.5px] font-mono font-bold mt-0.5 leading-tight ${
                       d.dir === "up" ? "text-emerald-400" : "text-rose-400"
                     }`}
                   >
-                    {formatDelta(d.diff, unit)}
+                    {formatDeltaBadge(d, unit)}
                   </span>
                 )}
               </div>
@@ -397,6 +425,7 @@ export default function LiveMetalRatesTicker({
   }
 
   // Compact Bar + Expandable Live Rate Card inside JewellerySegmentBar
+  const g24Delta = getMovement("gold24kPerGram", rates!.gold24kPerGram);
   const highlightGold = hasGold
     ? `24K: ${formatBullionINR(rates!.gold24kPerGram, unit)}${unitSuffix}`
     : null;
@@ -414,12 +443,12 @@ export default function LiveMetalRatesTicker({
     activeSegment === "silver" && rates!.silver925PerGram > 0 ? "925 Silver" : "Silver";
   const primarySilverKey: RateKey =
     activeSegment === "silver" && rates!.silver925PerGram > 0 ? "silver925PerGram" : "silver999PerGram";
+  const sDelta = getMovement(primarySilverKey, primarySilverRate);
   const highlightSilver = hasSilver && primarySilverRate > 0
     ? `${primarySilverLabel}: ${formatBullionINR(primarySilverRate, unit)}${unitSuffix}`
     : null;
 
-  const headlineDelta =
-    activeSegment === "silver" ? deltas[primarySilverKey] : deltas.gold24kPerGram;
+  const headlineDelta = activeSegment === "silver" ? sDelta : g24Delta;
 
   return (
     <div ref={containerRef} className="relative">
@@ -428,7 +457,7 @@ export default function LiveMetalRatesTicker({
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         className={`inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 hover:bg-white/18 border text-[10px] sm:text-[11px] font-semibold text-white transition-all cursor-pointer max-w-full ${
-          isFreshFlash && headlineDelta
+          isFreshFlash && headlineDelta?.kind === "tick"
             ? headlineDelta.dir === "up"
               ? "border-emerald-400/75 bg-emerald-500/20"
               : "border-rose-400/75 bg-rose-500/20"
@@ -454,7 +483,7 @@ export default function LiveMetalRatesTicker({
               headlineDelta.dir === "up" ? "text-emerald-400" : "text-rose-400"
             }`}
           >
-            {headlineDelta.dir === "up" ? "▲" : "▼"}
+            {headlineDelta.dir === "up" ? "▲" : "▼"} {Math.abs(headlineDelta.pct).toFixed(2)}%
           </span>
         )}
         <span className="text-[9px] text-white/70 shrink-0">{open ? "▴" : "▾"}</span>
@@ -464,7 +493,7 @@ export default function LiveMetalRatesTicker({
         <div
           role="dialog"
           aria-label="Live Gold and Silver Bullion Rates"
-          className="absolute left-0 sm:left-auto sm:right-0 mt-2 z-50 w-[min(92vw,410px)] rounded-2xl border border-[#D4AF37]/40 bg-[#12151E] text-white p-4 shadow-2xl space-y-3"
+          className="absolute left-0 sm:left-auto sm:right-0 mt-2 z-50 w-[min(92vw,420px)] rounded-2xl border border-[#D4AF37]/40 bg-[#12151E] text-white p-4 shadow-2xl space-y-3"
         >
           <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
             <div>
@@ -521,7 +550,7 @@ export default function LiveMetalRatesTicker({
               </p>
               <div className="grid grid-cols-3 gap-1.5">
                 {goldItems.map((item) => {
-                  const d = deltas[item.key];
+                  const d = getMovement(item.key, item.rate);
                   return (
                     <div
                       key={item.label}
@@ -536,11 +565,11 @@ export default function LiveMetalRatesTicker({
                       </p>
                       {d && (
                         <span
-                          className={`block font-mono text-[9px] font-bold ${
+                          className={`block font-mono text-[9px] font-bold leading-tight mt-0.5 ${
                             d.dir === "up" ? "text-emerald-400" : "text-rose-400"
                           }`}
                         >
-                          {formatDelta(d.diff, unit)}
+                          {formatDeltaBadge(d, unit)}
                         </span>
                       )}
                     </div>
@@ -557,7 +586,7 @@ export default function LiveMetalRatesTicker({
               </p>
               <div className="grid grid-cols-2 gap-1.5">
                 {silverItems.map((item) => {
-                  const d = deltas[item.key];
+                  const d = getMovement(item.key, item.rate);
                   return (
                     <div
                       key={item.label}
@@ -572,11 +601,11 @@ export default function LiveMetalRatesTicker({
                       </p>
                       {d && (
                         <span
-                          className={`block font-mono text-[9px] font-bold ${
+                          className={`block font-mono text-[9px] font-bold leading-tight mt-0.5 ${
                             d.dir === "up" ? "text-emerald-400" : "text-rose-400"
                           }`}
                         >
-                          {formatDelta(d.diff, unit)}
+                          {formatDeltaBadge(d, unit)}
                         </span>
                       )}
                     </div>

@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { JEWELLERY_SEGMENTS, type JewellerySegmentSlug } from "@/lib/jewellery/segments";
-import type { MetalRatesConfig } from "@/lib/jewellery/metal-rates";
+import type { MetalRatesConfig, PreviousCloseRates } from "@/lib/jewellery/metal-rates";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import LiveMetalRatesTicker from "./LiveMetalRatesTicker";
 
@@ -219,10 +219,12 @@ export default function JewellerySegmentGateway({
   summary,
   initialMetalRates = null,
   metalRatesSource = "unconfigured",
+  initialPrevCloseRates = null,
 }: {
   summary: SegmentGatewaySummary;
   initialMetalRates?: MetalRatesConfig | null;
   metalRatesSource?: "store-rate" | "live-spot" | "unconfigured";
+  initialPrevCloseRates?: PreviousCloseRates | null;
 }) {
   return (
     <div className="theme-jewellery relative min-h-[calc(100vh-4.5rem)] overflow-hidden bg-gradient-to-b from-[#0E1118] via-[#151A25] to-[#0B0D12] text-white pb-16 pt-6 sm:pt-10">
@@ -285,6 +287,7 @@ export default function JewellerySegmentGateway({
         <LiveMetalRatesTicker
           initialRates={initialMetalRates}
           initialSource={metalRatesSource}
+          initialPrevCloseRates={initialPrevCloseRates}
           variant="gateway"
         />
 

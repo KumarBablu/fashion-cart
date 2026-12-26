@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { JEWELLERY_SEGMENTS, type JewellerySegmentSlug } from "@/lib/jewellery/segments";
-import type { MetalRatesConfig } from "@/lib/jewellery/metal-rates";
+import type { MetalRatesConfig, PreviousCloseRates } from "@/lib/jewellery/metal-rates";
 import LiveMetalRatesTicker from "./LiveMetalRatesTicker";
 
 export default function JewellerySegmentBar({
@@ -9,12 +9,14 @@ export default function JewellerySegmentBar({
   currentCategorySlug,
   initialMetalRates = null,
   metalRatesSource = "unconfigured",
+  initialPrevCloseRates = null,
 }: {
   activeSegment?: JewellerySegmentSlug | null;
   mode?: "jewellery" | "shop";
   currentCategorySlug?: string | null;
   initialMetalRates?: MetalRatesConfig | null;
   metalRatesSource?: "store-rate" | "live-spot" | "unconfigured";
+  initialPrevCloseRates?: PreviousCloseRates | null;
 }) {
   const buildHref = (segSlug: JewellerySegmentSlug | "all") => {
     if (mode === "shop") {
@@ -86,6 +88,7 @@ export default function JewellerySegmentBar({
           <LiveMetalRatesTicker
             initialRates={initialMetalRates}
             initialSource={metalRatesSource}
+            initialPrevCloseRates={initialPrevCloseRates}
             variant="bar"
             activeSegment={activeSegment}
           />

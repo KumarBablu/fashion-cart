@@ -190,6 +190,7 @@ export default async function JewelleryHomePage({
         summary={summary}
         initialMetalRates={metalRatesRes.rates}
         metalRatesSource={metalRatesRes.source}
+        initialPrevCloseRates={metalRatesRes.previousCloseRates ?? null}
       />
     );
   }
@@ -284,6 +285,7 @@ export default async function JewelleryHomePage({
           mode="jewellery"
           initialMetalRates={metalRatesRes.rates}
           metalRatesSource={metalRatesRes.source}
+          initialPrevCloseRates={metalRatesRes.previousCloseRates ?? null}
         />
 
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 pt-12 sm:pt-20">
@@ -332,6 +334,7 @@ export default async function JewelleryHomePage({
         mode="jewellery"
         initialMetalRates={metalRatesRes.rates}
         metalRatesSource={metalRatesRes.source}
+        initialPrevCloseRates={metalRatesRes.previousCloseRates ?? null}
       />
 
       {/* 0. Signature Jewellery Category Icon Strip & Split Tabbed Mega-Menu */}

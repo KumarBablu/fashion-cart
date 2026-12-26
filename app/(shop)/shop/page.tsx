@@ -126,6 +126,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
           currentCategorySlug={categorySlug}
           initialMetalRates={metalRatesRes?.rates ?? null}
           metalRatesSource={metalRatesRes?.source ?? "unconfigured"}
+          initialPrevCloseRates={metalRatesRes?.previousCloseRates ?? null}
         />
       )}
 

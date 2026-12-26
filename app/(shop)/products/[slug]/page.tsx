@@ -151,6 +151,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
           currentCategorySlug={directCategory?.slug}
           initialMetalRates={metalRatesRes?.rates ?? null}
           metalRatesSource={metalRatesRes?.source ?? "unconfigured"}
+          initialPrevCloseRates={metalRatesRes?.previousCloseRates ?? null}
         />
       )}
 
