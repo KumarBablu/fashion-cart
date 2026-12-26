@@ -9,6 +9,7 @@ type AdminRefundManagerProps = {
   orderId: string;
   orderNumber: string;
   orderStatus: string;
+  store?: "garments" | "jewellery";
   totalAmount: number;
   cancelledAt?: string | Date | null;
   cancelReason?: string | null;
@@ -35,6 +36,7 @@ export default function AdminRefundManager({
   orderId,
   orderNumber,
   orderStatus,
+  store: propStore,
   totalAmount,
   cancelledAt,
   cancelReason,
@@ -97,7 +99,8 @@ export default function AdminRefundManager({
   async function handleSyncWithGateway() {
     setSyncing(true);
     try {
-      const store = orderNumber.startsWith("FC-JW") ? "jewellery" : "garments";
+      const store =
+        propStore || (orderNumber.startsWith("JYO-JW") || orderNumber.startsWith("FC-JW") ? "jewellery" : "garments");
       const res = await fetch(`/api/admin/orders/${orderId}/sync`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -187,14 +190,18 @@ export default function AdminRefundManager({
             </span>
           </div>
           <div className="flex justify-between">
-            <span className="text-dim">Customer Reason:</span>
+            <span className="text-dim">
+              {cancelReason?.includes("Rejected by Store Operations") ? "Issue / Rejection Reason:" : "Customer Reason:"}
+            </span>
             <span className="font-semibold text-right max-w-[220px] text-[#141416] dark:text-white">
               {cancelReason || (cancelledAt ? "Order cancelled by customer" : "—")}
             </span>
           </div>
           {cancellationNotes && (
             <div className="pt-1.5 border-t border-rose-100 dark:border-rose-900/40">
-              <span className="text-dim block mb-0.5">Customer Feedback:</span>
+              <span className="text-dim block mb-0.5">
+                {cancelReason?.includes("Rejected by Store Operations") ? "Apology Sent to Customer:" : "Customer Feedback:"}
+              </span>
               <p className="text-[11px] italic text-[#141416] dark:text-white bg-black/5 dark:bg-white/5 p-2 rounded-lg">
                 &quot;{cancellationNotes}&quot;
               </p>

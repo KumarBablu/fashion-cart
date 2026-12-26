@@ -8,6 +8,7 @@ import {
   contactInquiryEmailTemplate,
   orderPendingPaymentEmailTemplate,
   refundProcessedEmailTemplate,
+  orderRejectedEmailTemplate,
 } from "@/lib/email/templates";
 
 describe("Email Templates", () => {
@@ -159,5 +160,33 @@ describe("Email Templates", () => {
     expect(html).toContain("rfnd_Test12345");
     expect(html).toContain("ARN99887766");
     expect(html).toContain("/account/orders/ord_ref_9?store=jewellery");
+  });
+
+  it("renders order rejected template with apology, auto-refund, and credit timeline", () => {
+    const html = orderRejectedEmailTemplate(
+      {
+        id: "ord_rej_1",
+        orderNumber: "JYO-JW-2026-000015",
+        total: 198,
+        user: { name: "Bablu Kumar" },
+      },
+      {
+        reason: "Quality Control Check Failed Before Dispatch",
+        apologyNote: "We sincerely apologize that this piece did not pass our final clasp inspection.",
+        isPrepaid: true,
+        refundAmount: 198,
+        refundStatus: "INITIATED",
+        refundId: "rfnd_Rej12345",
+        creditTimeline: "UPI: Within 2–24 hours to your bank account",
+      },
+      "jewellery"
+    );
+
+    expect(html).toContain("JYO-JW-2026-000015");
+    expect(html).toContain("Quality Control Check Failed Before Dispatch");
+    expect(html).toContain("clasp inspection");
+    expect(html).toContain("rfnd_Rej12345");
+    expect(html).toContain("UPI: Within 2–24 hours");
+    expect(html).toContain("/account/orders/ord_rej_1?store=jewellery");
   });
 });

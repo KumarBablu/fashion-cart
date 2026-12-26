@@ -178,6 +178,8 @@ export default async function AdminOrdersPage({
           payment: o.payment
             ? {
                 status: o.payment.status,
+                utrNumber: o.payment.utrNumber,
+                paymentChannel: o.payment.paymentChannel,
                 refundStatus: o.payment.refundStatus,
                 refundId: o.payment.refundId,
                 instrumentDetails: o.payment.instrumentDetails,

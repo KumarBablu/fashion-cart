@@ -49,28 +49,41 @@ export default function CancellationTracking({
 
   const refundAmount = payment?.refundAmount ? Number(payment.refundAmount) : total;
   const isRefundProcessed = payment?.refundStatus === "PROCESSED" || Boolean(payment?.refundCompletedAt);
+  const isRejectedByStore = Boolean(
+    cancelReason?.includes("Rejected by Store Operations") || cancelReason?.toLowerCase().includes("rejected")
+  );
+  const isRazorpayPrepaid = Boolean(payment?.utrNumber?.startsWith("pay_"));
+  const expectedCreditTimeline = isPrepaid
+    ? isRazorpayPrepaid
+      ? payment?.paymentChannel === "UPI"
+        ? "Within 2–24 Hours (UPI)"
+        : "3–5 Business Days (Cards / NetBanking)"
+      : "Within 1–2 Business Days (Manual UPI)"
+    : "Zero Charge";
 
   // Stepper milestones
   const steps = [
     {
-      title: "Cancellation Requested",
+      title: isRejectedByStore ? "Order Issue Identified — Sincere Apologies" : "Cancellation Requested",
       desc: cancelReason || "Customer requested order cancellation",
       time: formattedCancelDate,
       isDone: true,
       icon: "📝",
     },
     {
-      title: "Cancellation Approved & Stock Restocked",
-      desc: "Order voided and reserved items returned to boutique inventory.",
+      title: isRejectedByStore ? "No Fulfillment Scheduled & Items Released" : "Cancellation Approved & Stock Restocked",
+      desc: isRejectedByStore
+        ? "Order has been closed with no dispatch; any courier hold has been voided."
+        : "Order voided and reserved items returned to boutique inventory.",
       time: formattedCancelDate,
       isDone: true,
       icon: "📦",
     },
     {
-      title: isPrepaid ? "Refund Initiated via Secure Gateway" : "Cancellation Finalized (Zero Fee)",
+      title: isPrepaid ? "Refund Automatically Initiated" : "Cancellation Finalized (Zero Fee)",
       desc: isPrepaid
-        ? `Full refund of ${formatINR(refundAmount)} triggered to your original payment method.`
-        : "No payment was collected for this Cash on Delivery order.",
+        ? `Full refund of ${formatINR(refundAmount)} triggered automatically to your original payment method.`
+        : "No payment was collected for this order.",
       time: payment?.refundCreatedAt
         ? new Date(payment.refundCreatedAt).toLocaleString("en-IN", {
             day: "numeric",
@@ -83,11 +96,11 @@ export default function CancellationTracking({
       icon: isPrepaid ? "⚡" : "✓",
     },
     {
-      title: isPrepaid ? "Credited to Bank Account" : "Order Lifecycle Closed",
+      title: isPrepaid ? "Refund Settlement & Bank Credit" : "Order Lifecycle Closed",
       desc: isPrepaid
         ? isRefundProcessed
-          ? "Refund successfully processed by banking network. Check your account statement."
-          : "In transit with banking network. Expected in 2–24h for UPI or 3–5 working days for Cards."
+          ? `Refund settled by banking gateway${payment?.refundArn ? ` (Bank Ref: ${payment.refundArn})` : ""}. Credit should reflect in your account statement.`
+          : `In transit with banking network. Estimated credit timeline: ${expectedCreditTimeline}.`
         : "Order is closed with zero charges or liability.",
       time: isRefundProcessed && payment?.refundCompletedAt
         ? new Date(payment.refundCompletedAt).toLocaleString("en-IN", {
@@ -97,7 +110,7 @@ export default function CancellationTracking({
             minute: "2-digit",
           })
         : isPrepaid
-        ? "Processing with Bank"
+        ? expectedCreditTimeline
         : formattedCancelDate,
       isDone: isPrepaid ? isRefundProcessed : true,
       isCurrent: isPrepaid && !isRefundProcessed,
@@ -114,10 +127,10 @@ export default function CancellationTracking({
             <span className="text-xl">🚫</span>
             <div>
               <p className="text-[10px] font-black uppercase tracking-wider text-rose-700 dark:text-rose-400">
-                Order Cancelled
+                {isRejectedByStore ? "Order Could Not Be Fulfilled" : "Order Cancelled"}
               </p>
               <h3 className="font-display text-base font-bold text-fc-text dark:text-white">
-                Cancellation &amp; Refund Progress Desk
+                {isRejectedByStore ? "Store Apology & Automatic Refund Status" : "Cancellation & Refund Progress Desk"}
               </h3>
             </div>
           </div>
@@ -127,10 +140,23 @@ export default function CancellationTracking({
         </div>
 
         <p className="text-xs text-rose-900/80 dark:text-rose-200/80 leading-relaxed pt-1">
-          {isPrepaid
-            ? `Your cancellation is complete. A full refund of ${formatINR(refundAmount)} is on its way to your original source account.`
-            : "Your order was successfully cancelled with zero fees. No amount was deducted."}
+          {isRejectedByStore
+            ? isPrepaid
+              ? `We sincerely apologize for not being able to fulfill this order. A full refund of ${formatINR(refundAmount)} has been initiated automatically (${expectedCreditTimeline}).`
+              : "We sincerely apologize for not being able to fulfill this order. It has been closed with no fulfillment and ₹0 was charged."
+            : isPrepaid
+              ? `Your cancellation is complete. A full refund of ${formatINR(refundAmount)} is on its way to your original source account.`
+              : "Your order was successfully cancelled with zero fees. No amount was deducted."}
         </p>
+
+        {isRejectedByStore && cancellationNotes && (
+          <div className="mt-2 p-3 rounded-2xl bg-white/80 dark:bg-neutral-900/70 border border-rose-200 dark:border-rose-900 text-xs space-y-1">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400">
+              Note from JYOMERA Store Team
+            </p>
+            <p className="text-[#141416] dark:text-white leading-relaxed">{cancellationNotes}</p>
+          </div>
+        )}
       </div>
 
       {/* Refund Breakdown Card (Prepaid only) */}
@@ -182,7 +208,7 @@ export default function CancellationTracking({
               <div className="flex justify-between">
                 <span className="text-dim">Estimated Credit:</span>
                 <span className="font-semibold text-primary">
-                  {payment?.paymentChannel === "UPI" ? "Within 2–24 Hours" : "3–5 Business Days"}
+                  {expectedCreditTimeline}
                 </span>
               </div>
             </div>

@@ -79,6 +79,45 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
 
   if (!order) notFound();
 
+  const resolvedStore: "garments" | "jewellery" =
+    order.orderNumber.startsWith("JYO-JW") || order.orderNumber.startsWith("FC-JW") ? "jewellery" : "garments";
+
+  if (order.payment?.utrNumber?.startsWith("pay_") && order.payment.refundStatus !== "PROCESSED") {
+    try {
+      const { syncOrderPaymentWithGateway } = await import("@/lib/payments/sync");
+      const { getDb } = await import("@/lib/db");
+      const syncRes = await syncOrderPaymentWithGateway(order.id, resolvedStore);
+      if (syncRes.synced && syncRes.isRefunded) {
+        const refreshed = await getDb(resolvedStore).order.findFirst({
+          where: { id: order.id },
+          include: {
+            items: {
+              include: {
+                product: {
+                  include: {
+                    images: { take: 1, orderBy: { sortOrder: "asc" } },
+                  },
+                },
+              },
+            },
+            payment: true,
+            invoice: true,
+            shipment: {
+              include: {
+                activities: { orderBy: { timestamp: "desc" } },
+              },
+            },
+          },
+        });
+        if (refreshed) {
+          order = refreshed;
+        }
+      }
+    } catch {
+      // Non-blocking gateway sync
+    }
+  }
+
   const addr = order.shippingAddressSnapshot as {
     fullName: string;
     mobileNumber: string;
@@ -101,7 +140,8 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
       Boolean((i.product?.specifications as any)?.plating) ||
       Boolean((i.product?.specifications as any)?.gem_type)
   );
-  const isJewelleryOrder = order.orderNumber.startsWith("FC-JW") || hasJewelleryItems;
+  const isJewelleryOrder =
+    order.orderNumber.startsWith("JYO-JW") || order.orderNumber.startsWith("FC-JW") || hasJewelleryItems;
 
   return (
     <div className="space-y-6" data-order-store={isJewelleryOrder ? "jewellery" : "garments"}>

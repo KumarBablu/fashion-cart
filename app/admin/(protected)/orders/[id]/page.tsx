@@ -5,6 +5,7 @@ import PaymentVerifyPanel from "@/components/admin/PaymentVerifyPanel";
 import OrderFulfillmentManager from "@/components/admin/OrderFulfillmentManager";
 import OrderEmailReachoutModal from "@/components/admin/OrderEmailReachoutModal";
 import AdminRefundManager from "@/components/admin/AdminRefundManager";
+import AdminRejectOrderModal from "@/components/admin/AdminRejectOrderModal";
 import WhatsAppConciergeButton from "@/components/ui/WhatsAppConciergeButton";
 
 export const dynamic = "force-dynamic";
@@ -185,6 +186,19 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
             </a>
           )}
           <OrderStatusSelect orderId={order.id} currentStatus={displayStatus} isCancelled={isCancelled} />
+          {!isCancelled && order.status !== "DELIVERED" && (
+            <AdminRejectOrderModal
+              orderId={order.id}
+              orderNumber={order.orderNumber}
+              customerName={order.user.name}
+              totalAmount={Number(order.total)}
+              isPaid={order.payment?.status === "VERIFIED"}
+              isRazorpay={Boolean(order.payment?.utrNumber?.startsWith("pay_"))}
+              paymentChannel={order.payment?.paymentChannel}
+              store={store}
+              variant="header"
+            />
+          )}
         </div>
       </div>
 
@@ -193,6 +207,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
         orderId={order.id}
         orderNumber={order.orderNumber}
         orderStatus={displayStatus}
+        store={store}
         totalAmount={Number(order.total)}
         cancelledAt={order.cancelledAt || order.cancelRequestedAt}
         cancelReason={order.cancelReason}

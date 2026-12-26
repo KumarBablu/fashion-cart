@@ -22,6 +22,7 @@ type SmsOptions = {
     | "ORDER_SHIPPED"
     | "ORDER_DELIVERED"
     | "ORDER_CANCELLED"
+    | "ORDER_REJECTED"
     | "REFUND_PROCESSED"
     | "OTP";
   store?: NotificationStoreKey;
@@ -273,6 +274,17 @@ export function formatRefundProcessedSms(
   store?: NotificationStoreKey
 ) {
   return `JYOMERA: Refund of ${formatINR(amount)} for order #${order.orderNumber} has been initiated/processed to your source account. Track: ${APP_URL}/account/orders/${order.id}${storeQs(store)}`;
+}
+
+export function formatOrderRejectedSms(
+  order: { orderNumber: string; user: { name: string }; id: string },
+  info: { isPrepaid: boolean; refundAmount: any; creditTimeline: string; reason: string },
+  store?: NotificationStoreKey
+) {
+  if (info.isPrepaid) {
+    return `JYOMERA Apologies: Order #${order.orderNumber} could not be fulfilled (${info.reason}). Full refund of ${formatINR(info.refundAmount)} has been initiated (${info.creditTimeline}). Track: ${APP_URL}/account/orders/${order.id}${storeQs(store)}`;
+  }
+  return `JYOMERA Apologies: Order #${order.orderNumber} could not be fulfilled (${info.reason}). No amount was charged. Details: ${APP_URL}/account/orders/${order.id}${storeQs(store)}`;
 }
 
 /**

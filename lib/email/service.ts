@@ -22,6 +22,7 @@ import {
   paymentRejectedEmailTemplate,
   orderProgressEmailTemplate,
   refundProcessedEmailTemplate,
+  orderRejectedEmailTemplate,
 } from "./templates";
 
 export type EmailStoreKey = "garments" | "jewellery";
@@ -521,6 +522,41 @@ export async function sendRefundProcessedEmail(
       refundId: refundInfo.refundId,
       refundAmount: refundInfo.refundAmount,
       refundStatus: refundInfo.refundStatus,
+    },
+  });
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function sendOrderRejectedEmail(
+  order: any,
+  info: {
+    reason: string;
+    apologyNote: string;
+    isPrepaid: boolean;
+    refundAmount: number | string;
+    refundStatus?: string | null;
+    refundId?: string | null;
+    refundArn?: string | null;
+    creditTimeline: string;
+  },
+  store: EmailStoreKey = "garments"
+) {
+  if (!order?.user?.email) return { success: false, simulated: false };
+  const html = orderRejectedEmailTemplate(order, info, store);
+  return sendEmail({
+    to: order.user.email,
+    subject: `Order #${order.orderNumber} Update & Refund Notice (JYOMERA)`,
+    html,
+    templateName: "ORDER_REJECTED",
+    store,
+    metadata: {
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      reason: info.reason,
+      isPrepaid: info.isPrepaid,
+      refundId: info.refundId,
+      refundStatus: info.refundStatus,
+      refundAmount: info.refundAmount,
     },
   });
 }

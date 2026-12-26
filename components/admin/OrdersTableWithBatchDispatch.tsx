@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatINR } from "@/lib/format";
 import { useToast } from "@/components/providers/ToastProvider";
+import AdminRejectOrderModal from "@/components/admin/AdminRejectOrderModal";
 
 interface OrderRow {
   id: string;
@@ -17,6 +18,8 @@ interface OrderRow {
   user?: { name?: string | null; email?: string | null } | null;
   payment?: {
     status?: string | null;
+    utrNumber?: string | null;
+    paymentChannel?: string | null;
     refundStatus?: string | null;
     refundId?: string | null;
     instrumentDetails?: string | null;
@@ -266,7 +269,13 @@ export default function OrdersTableWithBatchDispatch({ orders, store }: OrdersTa
                     {isCancelled ? (
                       <div className="flex flex-col gap-0.5">
                         <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 border border-rose-300 w-max">
-                          {isRefundCompleted ? "✓ REFUNDED" : "🛑 CANCELLED"}
+                          {isRefundCompleted
+                            ? "✓ REFUNDED"
+                            : isRefundPending
+                              ? "⏳ REFUND INITIATED"
+                              : o.cancelReason?.includes("Rejected by Store Operations")
+                                ? "🚫 REJECTED"
+                                : "🛑 CANCELLED"}
                         </span>
                         {displayAwb && (
                           <span className="text-[10px] text-dim line-through">
@@ -304,7 +313,20 @@ export default function OrdersTableWithBatchDispatch({ orders, store }: OrdersTa
                   {/* Actions */}
                   <td className="px-4 py-3.5 text-right whitespace-nowrap">
                     <div className="flex items-center justify-end gap-1.5">
-                      {hasShipment && (
+                      {!isCancelled && o.status !== "DELIVERED" && (
+                        <AdminRejectOrderModal
+                          orderId={o.id}
+                          orderNumber={o.orderNumber}
+                          customerName={o.user?.name}
+                          totalAmount={o.total}
+                          isPaid={o.payment?.status === "VERIFIED"}
+                          isRazorpay={Boolean(o.payment?.utrNumber?.startsWith("pay_"))}
+                          paymentChannel={o.payment?.paymentChannel}
+                          store={store}
+                          variant="row"
+                        />
+                      )}
+                      {hasShipment && !isCancelled && (
                         <a
                           href={`/api/admin/logistics/label/${o.id}?store=${store}`}
                           target="_blank"

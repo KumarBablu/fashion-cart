@@ -796,5 +796,63 @@ export function refundProcessedEmailTemplate(
   return layout(`Refund ${isCompleted ? "Completed" : "Initiated"} #${order.orderNumber}`, content, store);
 }
 
+// 22. Admin Order Rejection with Apology & Automatic Refund Credit Timeline
+export function orderRejectedEmailTemplate(
+  order: { id: string; orderNumber: string; total: number | string; paymentMethod?: string | null; user: { name: string } },
+  info: {
+    reason: string;
+    apologyNote: string;
+    isPrepaid: boolean;
+    refundAmount: number | string;
+    refundStatus?: string | null;
+    refundId?: string | null;
+    refundArn?: string | null;
+    creditTimeline: string;
+  },
+  store?: StoreKey
+) {
+  const qs = storeQs(store);
+  const isSettled = info.refundStatus === "PROCESSED";
+  const content = `
+    <div style="margin-bottom: 14px;">
+      <span class="badge">Order Notice · No Fulfillment</span>
+    </div>
+    <h2 style="color: #141416; margin-top: 0;">Sincere Apologies Regarding Order #${order.orderNumber}</h2>
+    <p>Dear ${order.user.name},</p>
+    <p>We regret to inform you that our ${store === "jewellery" ? "Imperial Jewellery Maison" : "Garments Boutique"} operations team is unable to fulfill Order <strong>#${order.orderNumber}</strong>.</p>
+
+    <div class="card" style="border-left: 4px solid #DC2626;">
+      <p style="margin: 0 0 8px 0;"><strong>Reason:</strong> ${info.reason}</p>
+      <p style="margin: 0; color: #3A3D45;"><strong>Message from JYOMERA Care:</strong><br/>${info.apologyNote.replace(/\n/g, "<br/>")}</p>
+    </div>
+
+    ${
+      info.isPrepaid
+        ? `
+      <div class="card" style="border-left: 4px solid #059669;">
+        <h3 style="margin: 0 0 10px 0; font-size: 14px; color: #065F46;">Automatic Refund &amp; Settlement Details</h3>
+        <p style="margin: 4px 0;"><strong>Refund Amount:</strong> ${formatINR(info.refundAmount)} (100% Full Refund)</p>
+        <p style="margin: 4px 0;"><strong>Refund Status:</strong> ${isSettled ? "Processed &amp; Settled" : info.refundStatus || "Initiated Automatically"}</p>
+        ${info.refundId ? `<p style="margin: 4px 0;"><strong>Refund Reference ID:</strong> <span style="font-family: monospace;">${info.refundId}</span></p>` : ""}
+        ${info.refundArn ? `<p style="margin: 4px 0;"><strong>Bank Reference (RRN / ARN):</strong> <span style="font-family: monospace;">${info.refundArn}</span></p>` : ""}
+        <p style="margin: 8px 0 0 0;"><strong>Expected Bank Credit Timeline:</strong> ${info.creditTimeline}</p>
+      </div>
+    `
+        : `
+      <div class="card">
+        <p style="margin: 0;"><strong>Payment Status:</strong> No online payment was captured for this order (₹0 deducted), and any order hold has been closed.</p>
+      </div>
+    `
+    }
+
+    <p style="font-size: 13px; color: #787C87;">Your order has been closed with no dispatch scheduled. We sincerely value your trust and hope to serve you better on your next visit.</p>
+
+    <div style="text-align: center;">
+      <a href="${BASE_URL}/account/orders/${order.id}${qs}" class="button">Track Refund &amp; Order Timeline →</a>
+    </div>
+  `;
+  return layout(`Order #${order.orderNumber} Update & Refund Notice`, content, store);
+}
+
 
 

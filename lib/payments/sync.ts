@@ -1,4 +1,5 @@
 import { getDb } from "@/lib/db";
+import { recomputeOrderFinanceLedger } from "@/lib/finance/ledger";
 
 function getGatewayCredentials() {
   const keyId = process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
@@ -135,6 +136,7 @@ export async function syncOrderPaymentWithGateway(
         });
       });
       console.log(`[Gateway Sync] Order #${order.orderNumber} successfully synchronized to ${refundStatus} (${refundId})`);
+      await recomputeOrderFinanceLedger(store, order.id, undefined, db).catch(() => null);
     }
 
     return {
