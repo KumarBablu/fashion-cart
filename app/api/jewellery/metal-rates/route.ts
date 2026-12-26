@@ -1,18 +1,21 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getEffectivePublicMetalRates } from "@/lib/jewellery/metal-rates";
 
 export const dynamic = "force-dynamic";
 
 /**
  * Public read-only endpoint exposing today's Gold & Silver bullion rates
- * to the customer Jewellery storefront.
+ * to the customer Jewellery storefront (60s freshness; pass ?fresh=1 to force poll).
  */
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
-    const result = await getEffectivePublicMetalRates();
+    const forceFresh = req.nextUrl.searchParams.get("fresh") === "1";
+    const result = await getEffectivePublicMetalRates(forceFresh);
     return NextResponse.json(result, {
       headers: {
-        "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+        "Cache-Control": forceFresh
+          ? "no-store"
+          : "public, s-maxage=60, stale-while-revalidate=60",
       },
     });
   } catch (err) {

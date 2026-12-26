@@ -8,12 +8,12 @@ import BusinessSettingsForm from "@/components/admin/BusinessSettingsForm";
 import EmailSettingsForm from "@/components/admin/EmailSettingsForm";
 import LogisticsSettingsForm from "@/components/admin/LogisticsSettingsForm";
 import MetalRatesForm from "@/components/admin/MetalRatesForm";
-import { getMetalRates } from "@/lib/jewellery/metal-rates";
+import { getConfiguredMetalRates, getEffectivePublicMetalRates } from "@/lib/jewellery/metal-rates";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminSettingsPage() {
-  const [storesControl, paymentSettings, deliverySettings, businessSettings, emailSettings, logisticsSettings, pickupLocation, metalRates] = await Promise.all([
+  const [storesControl, paymentSettings, deliverySettings, businessSettings, emailSettings, logisticsSettings, pickupLocation, configuredMetalRates, effectiveMetalRates] = await Promise.all([
     getStoresControl(),
     prisma.paymentSettings.findFirst({ where: { isActive: true } }),
     prisma.deliverySettings.findFirst(),
@@ -21,7 +21,8 @@ export default async function AdminSettingsPage() {
     prisma.emailSettings.findFirst(),
     prisma.logisticsSettings.findFirst(),
     prisma.pickupLocation.findFirst({ where: { isDefault: true } }),
-    getMetalRates(),
+    getConfiguredMetalRates(),
+    getEffectivePublicMetalRates(),
   ]);
 
   return (
@@ -56,7 +57,10 @@ export default async function AdminSettingsPage() {
             Configure daily per-gram Gold (24K, 22K, 21K, 20K, 18K, 14K) and Silver (999, 925) bullion rates to dynamically calculate prices, making charges, and 3% GST across the Jewellery boutique.
           </p>
         </div>
-        <MetalRatesForm initialRates={metalRates} />
+        <MetalRatesForm
+          initialRates={effectiveMetalRates.rates}
+          isAutoLiveInitially={configuredMetalRates.gold24kPerGram === 0 && configuredMetalRates.silver999PerGram === 0}
+        />
       </section>
 
       {/* 2. CSV Data Export Center */}

@@ -55,7 +55,7 @@ export function deriveGoldKaratRates(rate24kPerGram: number) {
   };
 }
 
-export async function getMetalRates(): Promise<MetalRatesConfig> {
+export async function getConfiguredMetalRates(): Promise<MetalRatesConfig> {
   try {
     const db = getDb("jewellery");
     const ids = Object.values(RATE_COUNTER_IDS);
@@ -90,6 +90,15 @@ export async function getMetalRates(): Promise<MetalRatesConfig> {
     console.warn("[MetalRates] Falling back to empty rates:", err);
     return { ...EMPTY_METAL_RATES };
   }
+}
+
+/**
+ * Effective rates used across storefront pricing, product details, cart, checkout & admin preview:
+ * uses Admin fixed rates when set (> 0), otherwise auto-syncs live market spot prices.
+ */
+export async function getMetalRates(): Promise<MetalRatesConfig> {
+  const { rates } = await getEffectivePublicMetalRates();
+  return rates;
 }
 
 export async function saveMetalRates(
@@ -142,6 +151,7 @@ export async function saveMetalRates(
     )
   );
 
+  gSpotCache.__fcLiveBullionCache = undefined;
   return finalRates;
 }
 
@@ -150,24 +160,24 @@ export type EffectiveMetalRatesResult = {
   source: "store-rate" | "live-spot" | "unconfigured";
 };
 
-const SPOT_CACHE_TTL_MS = 15 * 60_000;
+const SPOT_CACHE_TTL_MS = 60_000;
 const gSpotCache = globalThis as unknown as {
   __fcLiveBullionCache?: { rates: MetalRatesConfig; expiresAt: number };
 };
 
 /**
  * Returns admin-configured store bullion rates if any are saved (> 0),
- * otherwise falls back to a 15-minute cached live spot market feed so the
- * customer storefront always displays real-time Gold & Silver rates cleanly.
+ * otherwise automatically fetches real-time spot prices cached for 60s so
+ * storefront ticker and dynamic Gold/Silver prices always stay current.
  */
-export async function getEffectivePublicMetalRates(): Promise<EffectiveMetalRatesResult> {
-  const configured = await getMetalRates();
+export async function getEffectivePublicMetalRates(forceFresh = false): Promise<EffectiveMetalRatesResult> {
+  const configured = await getConfiguredMetalRates();
   if (configured.gold24kPerGram > 0 || configured.silver999PerGram > 0) {
     return { rates: configured, source: "store-rate" };
   }
 
   const cached = gSpotCache.__fcLiveBullionCache;
-  if (cached && cached.expiresAt > Date.now()) {
+  if (!forceFresh && cached && cached.expiresAt > Date.now()) {
     return { rates: cached.rates, source: "live-spot" };
   }
 

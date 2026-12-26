@@ -3,7 +3,8 @@ import { getCurrentAdmin } from "@/lib/auth/session";
 import { invalidateStoreCatalogCache } from "@/lib/data/cache";
 import {
   fetchLiveBullionSpotRates,
-  getMetalRates,
+  getConfiguredMetalRates,
+  getEffectivePublicMetalRates,
   saveMetalRates,
 } from "@/lib/jewellery/metal-rates";
 import { z } from "zod";
@@ -32,11 +33,18 @@ export async function GET(req: NextRequest) {
         { status: 502 }
       );
     }
-    return NextResponse.json({ liveRates: live.rates, source: live.source });
+    return NextResponse.json({ live: live.rates, liveRates: live.rates, source: live.source });
   }
 
-  const rates = await getMetalRates();
-  return NextResponse.json({ rates });
+  const [configured, effective] = await Promise.all([
+    getConfiguredMetalRates(),
+    getEffectivePublicMetalRates(),
+  ]);
+  return NextResponse.json({
+    rates: effective.rates,
+    isAutoLive: configured.gold24kPerGram === 0 && configured.silver999PerGram === 0,
+    source: effective.source,
+  });
 }
 
 export async function POST(req: NextRequest) {

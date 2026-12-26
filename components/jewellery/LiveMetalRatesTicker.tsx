@@ -41,6 +41,7 @@ export default function LiveMetalRatesTicker({
   const [source, setSource] = useState<RateSource>(initialSource);
   const [unit, setUnit] = useState<"1g" | "10g">("1g");
   const [open, setOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -48,26 +49,45 @@ export default function LiveMetalRatesTicker({
     setSource(initialSource);
   }, [initialRates, initialSource]);
 
-  useEffect(() => {
-    const needsFetch =
-      !initialRates ||
-      (initialRates.gold24kPerGram <= 0 && initialRates.silver999PerGram <= 0);
-    if (!needsFetch) return;
+  const fetchLatestRates = async (forceFresh = false) => {
+    try {
+      if (forceFresh) setRefreshing(true);
+      const url = forceFresh ? "/api/jewellery/metal-rates?fresh=1" : "/api/jewellery/metal-rates";
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data?.rates) setRates(data.rates);
+      if (data?.source) setSource(data.source);
+    } catch {
+      // Non-fatal background sync error
+    } finally {
+      if (forceFresh) setRefreshing(false);
+    }
+  };
 
+  useEffect(() => {
     let cancelled = false;
-    fetch("/api/jewellery/metal-rates")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (cancelled || !data?.rates) return;
-        setRates(data.rates);
-        if (data.source) setSource(data.source);
-      })
-      .catch(() => {});
+    const syncSafely = () => {
+      if (!cancelled && typeof document !== "undefined" && document.visibilityState !== "hidden") {
+        void fetchLatestRates(false);
+      }
+    };
+
+    // Always pull live server bullion prices on mount (bypasses any static HTML edge cache)
+    syncSafely();
+    // Auto-refresh every 60 seconds while tab is active
+    const interval = setInterval(syncSafely, 60_000);
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") syncSafely();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
 
     return () => {
       cancelled = true;
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [initialRates]);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -128,8 +148,17 @@ export default function LiveMetalRatesTicker({
               {source === "store-rate" ? "• Boutique Fixed Rate" : "• Live Market Reference"}
             </span>
             {updatedLabel && (
-              <span className="text-[10px] text-white/55">· {updatedLabel}</span>
+              <span className="text-[10px] text-white/55">· Updated {updatedLabel}</span>
             )}
+            <button
+              type="button"
+              onClick={() => void fetchLatestRates(true)}
+              disabled={refreshing}
+              title="Refresh current Gold & Silver rates"
+              className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/8 hover:bg-white/16 border border-white/15 text-[#F3DF9E] transition-colors cursor-pointer disabled:opacity-50"
+            >
+              {refreshing ? "Syncing…" : "↻ Auto-Live"}
+            </button>
           </div>
 
           <div
@@ -248,11 +277,21 @@ export default function LiveMetalRatesTicker({
                 <span>Live Gold &amp; Silver Rates</span>
               </p>
               <p className="text-[10px] text-white/60 mt-0.5">
-                {source === "store-rate" ? "Active Boutique Bullion Rate" : "Live Market Spot"}
+                {source === "store-rate" ? "Active Boutique Bullion Rate" : "Auto-Updating Live Spot"}
                 {updatedLabel ? ` · ${updatedLabel}` : ""}
               </p>
             </div>
-            <div className="inline-flex items-center p-0.5 rounded-full bg-white/10 border border-white/15 text-[10px] font-bold shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => void fetchLatestRates(true)}
+                disabled={refreshing}
+                title="Refresh latest rates now"
+                className="px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/18 border border-white/15 text-[10px] font-bold text-[#F3DF9E] cursor-pointer disabled:opacity-50"
+              >
+                {refreshing ? "…" : "↻"}
+              </button>
+              <div className="inline-flex items-center p-0.5 rounded-full bg-white/10 border border-white/15 text-[10px] font-bold">
               <button
                 type="button"
                 onClick={() => setUnit("1g")}
@@ -271,6 +310,7 @@ export default function LiveMetalRatesTicker({
               >
                 10g
               </button>
+            </div>
             </div>
           </div>
 

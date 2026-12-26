@@ -6,7 +6,13 @@ import { useToast } from "@/components/providers/ToastProvider";
 import { formatINR } from "@/lib/format";
 import type { MetalRatesConfig } from "@/lib/jewellery/metal-rates";
 
-export default function MetalRatesForm({ initialRates }: { initialRates: MetalRatesConfig }) {
+export default function MetalRatesForm({
+  initialRates,
+  isAutoLiveInitially = true,
+}: {
+  initialRates: MetalRatesConfig;
+  isAutoLiveInitially?: boolean;
+}) {
   const router = useRouter();
   const { success, error: toastError } = useToast();
 
@@ -20,6 +26,7 @@ export default function MetalRatesForm({ initialRates }: { initialRates: MetalRa
   const [silver925, setSilver925] = useState(String(initialRates.silver925PerGram || ""));
   const [autoDeriveGold, setAutoDeriveGold] = useState(true);
   const [autoDeriveSilver, setAutoDeriveSilver] = useState(true);
+  const [isAutoLive, setIsAutoLive] = useState(isAutoLiveInitially);
   const [updatedAt, setUpdatedAt] = useState<string | null>(initialRates.updatedAtIso);
   const [saving, setSaving] = useState(false);
   const [fetchingLive, setFetchingLive] = useState(false);
@@ -72,26 +79,62 @@ export default function MetalRatesForm({ initialRates }: { initialRates: MetalRa
         toastError("Market Feed Unavailable", data.error || "Enter your daily bullion rate manually.");
         return;
       }
-      if (data.live) {
-        setGold24k(String(data.live.gold24kPerGram));
-        setGold22k(String(Math.round((data.live.gold24kPerGram * 22) / 24)));
-        setGold21k(String(Math.round((data.live.gold24kPerGram * 21) / 24)));
-        setGold20k(String(Math.round((data.live.gold24kPerGram * 20) / 24)));
-        setGold18k(String(Math.round((data.live.gold24kPerGram * 18) / 24)));
-        setGold14k(String(Math.round((data.live.gold24kPerGram * 14) / 24)));
-        setSilver999(String(data.live.silver999PerGram));
-        setSilver925(String(Math.round(data.live.silver999PerGram * 0.925)));
+      const fetched = data.live ?? data.liveRates;
+      if (fetched) {
+        setGold24k(String(fetched.gold24kPerGram));
+        setGold22k(String(Math.round((fetched.gold24kPerGram * 22) / 24)));
+        setGold21k(String(Math.round((fetched.gold24kPerGram * 21) / 24)));
+        setGold20k(String(Math.round((fetched.gold24kPerGram * 20) / 24)));
+        setGold18k(String(Math.round((fetched.gold24kPerGram * 18) / 24)));
+        setGold14k(String(Math.round((fetched.gold24kPerGram * 14) / 24)));
+        setSilver999(String(fetched.silver999PerGram));
+        setSilver925(String(Math.round(fetched.silver999PerGram * 0.925)));
         setAutoDeriveGold(true);
         setAutoDeriveSilver(true);
         success(
           "Live Bullion Spot Fetched ✨",
-          `24K Gold: ${formatINR(data.live.gold24kPerGram)}/g · Silver 999: ${formatINR(data.live.silver999PerGram)}/g — Click Save to apply storewide.`
+          `24K Gold: ${formatINR(fetched.gold24kPerGram)}/g · Silver 999: ${formatINR(fetched.silver999PerGram)}/g`
         );
       }
     } catch {
       toastError("Network Error", "Could not reach bullion feed right now.");
     } finally {
       setFetchingLive(false);
+    }
+  }
+
+  async function handleResetAutoLive() {
+    setSaving(true);
+    try {
+      const res = await fetch("/api/admin/settings/metal-rates", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          gold24kPerGram: 0,
+          gold22kPerGram: 0,
+          gold21kPerGram: 0,
+          gold20kPerGram: 0,
+          gold18kPerGram: 0,
+          gold14kPerGram: 0,
+          silver999PerGram: 0,
+          silver925PerGram: 0,
+        }),
+      });
+      if (!res.ok) {
+        toastError("Reset Failed", "Could not switch back to automatic live market pricing.");
+        return;
+      }
+      setIsAutoLive(true);
+      success(
+        "Auto Live Market Enabled 🟢",
+        "Storefront & product prices now automatically follow current global Gold & Silver spot rates every minute."
+      );
+      await handleFetchLiveMarket();
+      router.refresh();
+    } catch {
+      toastError("Network Error", "Failed to enable auto-live bullion sync.");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -118,10 +161,11 @@ export default function MetalRatesForm({ initialRates }: { initialRates: MetalRa
         toastError("Save Failed", data.error || "Could not update metal rates.");
         return;
       }
+      setIsAutoLive((Number(gold24k) || 0) === 0 && (Number(silver999) || 0) === 0);
       setUpdatedAt(data.rates?.updatedAtIso ?? new Date().toISOString());
       success(
-        "Live Metal Rates Saved 🪙",
-        "All Gold & Silver jewellery prices across catalog, cart, and billing are now recalculated."
+        "Fixed Bullion Rates Saved 🪙",
+        "All Gold & Silver jewellery prices across catalog, cart, and billing now use your custom saved rates."
       );
       router.refresh();
     } catch {
@@ -139,14 +183,37 @@ export default function MetalRatesForm({ initialRates }: { initialRates: MetalRa
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-fc-border">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
-            Daily Bullion Pricing Engine (INR per Gram)
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+              Daily Bullion Pricing Engine (INR per Gram)
+            </p>
+            <span
+              className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider border ${
+                isAutoLive
+                  ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                  : "bg-amber-50 text-amber-900 border-amber-300"
+              }`}
+            >
+              {isAutoLive ? "● Auto-Live Market Sync" : "● Manual Fixed Override"}
+            </span>
+          </div>
           <p className="text-[11px] text-dim mt-0.5">
-            Entering 24K Gold or 999 Silver auto-fills standard purity karats, or you can override any karat individually.
+            {isAutoLive
+              ? "Currently syncing current global Gold & Silver spot rates automatically every 60s. Click Save Fixed Override only if you want to lock a custom price."
+              : "Using your custom saved rates instead of automatic spot market updates. Switch back to Auto-Live anytime."}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {!isAutoLive && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={handleResetAutoLive}
+              className="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold hover:bg-emerald-100 cursor-pointer disabled:opacity-50"
+            >
+              ↺ Enable Auto-Live Market
+            </button>
+          )}
           <button
             type="button"
             onClick={applyAutoDeriveAll}
@@ -213,16 +280,18 @@ export default function MetalRatesForm({ initialRates }: { initialRates: MetalRa
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-fc-border">
         <p className="text-[11px] text-dim">
-          {updatedAt
-            ? `Last rate sync: ${new Date(updatedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}`
-            : "Not configured yet — Gold/Silver pieces fall back to fixed variant prices until rates are saved."}
+          {isAutoLive
+            ? "Auto-Live Mode: prices update automatically every 60 seconds from live Gold & Silver market feeds."
+            : updatedAt
+            ? `Manual Override Active · Last updated: ${new Date(updatedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}`
+            : "Manual fixed rate override active."}
         </p>
         <button
           type="submit"
           disabled={saving}
           className="px-6 py-2.5 rounded-xl bg-[#C59B27] hover:bg-[#B0881E] text-white text-xs font-extrabold uppercase tracking-wider shadow-sm transition-colors disabled:opacity-50 cursor-pointer"
         >
-          {saving ? "Updating Catalog Rates…" : "Save Bullion Rates"}
+          {saving ? "Updating Catalog Rates…" : "Save Fixed Override"}
         </button>
       </div>
     </form>
