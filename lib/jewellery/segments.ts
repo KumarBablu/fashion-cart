@@ -118,8 +118,9 @@ type SegmentClassifiableProduct = {
 
 /**
  * Resolves whether a jewellery listing belongs to GOLD, SILVER, or ARTIFICIAL.
- * Explicit admin selections (`department` / `specifications.jewellery_segment` / category)
- * always take priority over material/title classification.
+ * Only explicit admin/CSV segment selections (`specifications.jewellery_segment`,
+ * `department`, or segment-named category) resolve to GOLD or SILVER.
+ * Untagged or legacy jewellery listings default strictly to ARTIFICIAL.
  */
 export function resolveProductJewellerySegment(
   product: SegmentClassifiableProduct
@@ -143,35 +144,6 @@ export function resolveProductJewellerySegment(
     if (normalized) return segmentSlugToId(normalized);
   }
 
-  // Smart fallback classification for legacy products by metal/finish/title
-  const plating = String(specs.plating || "").toLowerCase();
-  const metalType = String(specs.metal_type || "").toLowerCase();
-  const materialType = String(specs.material_type || product.material || "").toLowerCase();
-  const nameLower = String(product.name || "").toLowerCase();
-  const combined = `${nameLower} ${materialType} ${metalType} ${plating}`;
-
-  // Silver / Sterling / Rhodium / White Silver
-  if (
-    combined.includes("925 sterling silver") ||
-    combined.includes("sterling silver") ||
-    combined.includes("rhodium") ||
-    (combined.includes("silver") && !combined.includes("gold silver"))
-  ) {
-    return "SILVER";
-  }
-
-  // Heritage Gold Craft / 24K / 22K / Temple / Kundan / Gold-finish pieces
-  if (
-    nameLower.includes("gold") ||
-    nameLower.includes("kundan") ||
-    nameLower.includes("temple") ||
-    nameLower.includes("chandbali") ||
-    plating.includes("22k") ||
-    plating.includes("24k") && (materialType === "" || materialType.includes("gold"))
-  ) {
-    return "GOLD";
-  }
-
-  // Fashion / Pearl / Crystal / Alloy / Artificial
+  // All untagged or legacy jewellery listings without explicit GOLD/SILVER tag belong to ARTIFICIAL
   return "ARTIFICIAL";
 }

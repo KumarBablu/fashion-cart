@@ -359,7 +359,7 @@ export default function BulkProductUploadModal({
                 <span>📋</span> Step 1: Download Sample Upload Template
               </h4>
               <p className="text-[11px] text-dim mt-0.5">
-                Choose the official template formatted for your catalogue.
+                Includes the <strong className="text-fc-text">Segment</strong> (GOLD / SILVER / ARTIFICIAL) and Category/Subcategory columns.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -371,11 +371,11 @@ export default function BulkProductUploadModal({
               />
               <a
                 href="/api/admin/export?type=jewellery-template"
-                download="jyomera-jewellery-72col-template.csv"
+                download="jyomera-jewellery-73col-template.csv"
                 className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-[#C59B27] hover:bg-[#B0881E] text-white transition-all duration-200 cursor-pointer shadow-sm shrink-0"
               >
                 <span>💍</span>
-                <span>Jewellery (72 Cols)</span>
+                <span>Jewellery (w/ Segment)</span>
               </a>
             </div>
           </div>

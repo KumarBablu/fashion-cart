@@ -215,29 +215,61 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
 
       {/* Full-Width 4-Column Product Grid */}
       <div>
-        {products.length === 0 ? (
-          <div
-            className="rounded-3xl border p-16 text-center space-y-3"
-            style={{ backgroundColor: "var(--fc-surface)", borderColor: "var(--fc-border)" }}
-          >
-            <div className="text-4xl">{isJewellery ? "💎" : "🔍"}</div>
-            <h3 className="font-display text-lg font-bold">No Products Found</h3>
-            <p className="text-xs text-dim max-w-xs mx-auto">
-              We couldn&apos;t find any items matching your selected criteria. Try clearing some filters.
-            </p>
-            <Link
-              href={
-                isJewellery
-                  ? `/shop?store=jewellery${segmentSlug ? `&segment=${segmentSlug}` : ""}`
-                  : "/shop"
-              }
-              className="inline-block px-5 py-2.5 rounded-full text-xs font-bold text-white transition-opacity hover:opacity-90 mt-2"
-              style={{ backgroundColor: "var(--fc-primary)" }}
+        {products.length === 0 ? (() => {
+          const hasExtraNarrowFilters = Boolean(
+            q || size || colour || minPrice !== undefined || maxPrice !== undefined || onSale || inStock || occasion
+          );
+          const activeCategoryName = categorySlug
+            ? categories.find((c) => c.slug === categorySlug)?.name ?? categorySlug.replace(/-/g, " ")
+            : null;
+          const isComingSoon = (Boolean(activeSegmentConfig) || Boolean(categorySlug)) && !hasExtraNarrowFilters;
+
+          return (
+            <div
+              className="rounded-3xl border p-12 sm:p-16 text-center space-y-4"
+              style={{ backgroundColor: "var(--fc-surface)", borderColor: "var(--fc-border)" }}
             >
-              Clear All Filters
-            </Link>
-          </div>
-        ) : (
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-fc-badge-bg border border-fc-border text-fc-accent text-[10px] font-extrabold uppercase tracking-[0.22em]">
+                ✦ {isComingSoon ? "Coming Soon" : "No Results"}
+              </span>
+              <h3 className="font-display text-xl sm:text-2xl font-bold text-fc-text">
+                {isComingSoon
+                  ? activeCategoryName && activeSegmentConfig
+                    ? `${activeSegmentConfig.shortLabel} ${activeCategoryName} — Coming Soon`
+                    : activeCategoryName
+                    ? `${activeCategoryName} — Coming Soon`
+                    : `${activeSegmentConfig?.title} — Coming Soon`
+                  : "No Products Found"}
+              </h3>
+              <p className="text-xs sm:text-sm text-dim max-w-md mx-auto leading-relaxed">
+                {isComingSoon
+                  ? `No SKU listings are currently available under this ${activeCategoryName ? "category" : "segment"}. New curated creations are arriving shortly.`
+                  : "We couldn't find any items matching your selected filters. Try clearing some filters to explore the collection."}
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                {isComingSoon && isJewellery && (
+                  <Link
+                    href="/jewellery?segment=artificial"
+                    className="inline-block px-5 py-2.5 rounded-full text-xs font-bold text-white transition-opacity hover:opacity-90"
+                    style={{ backgroundColor: "var(--fc-primary)" }}
+                  >
+                    Explore Artificial Jewellery →
+                  </Link>
+                )}
+                <Link
+                  href={
+                    isJewellery
+                      ? `/shop?store=jewellery${!isComingSoon && segmentSlug ? `&segment=${segmentSlug}` : ""}`
+                      : "/shop"
+                  }
+                  className="inline-block px-5 py-2.5 rounded-full text-xs font-bold border border-fc-border text-fc-text hover:border-fc-accent transition-colors"
+                >
+                  {isComingSoon ? (isJewellery ? "View All Jewellery" : "View All Garments") : "Clear All Filters"}
+                </Link>
+              </div>
+            </div>
+          );
+        })() : (
           <ScrollRevealGroup className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 sm:gap-6" staggerMs={50} distance={32}>
             {products.map((product) => (
               <ProductCard key={product.id} product={product} store={store} />

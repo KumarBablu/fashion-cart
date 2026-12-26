@@ -42,6 +42,7 @@ export async function GET(req: NextRequest) {
           "Slug",
           "ProductURL",
           "Department",
+          "Segment",
           "Category",
           "Subcategory",
           "CategoryPath",
@@ -118,6 +119,7 @@ export async function GET(req: NextRequest) {
             "mughal-royal-uncut-kundan-pearl-bridal-choker-set",
             "https://jyomera.vercel.app/products/kundan-choker-01",
             "Jewellery",
+            "ARTIFICIAL",
             "Necklaces & Sets",
             "Kundan Chokers",
             "Jewellery > Necklaces & Sets > Kundan Chokers",
@@ -192,6 +194,7 @@ export async function GET(req: NextRequest) {
             "24k-micro-plated-antique-openable-royal-kadas-pair",
             "https://jyomera.vercel.app/products/royal-kadas-02",
             "Jewellery",
+            "ARTIFICIAL",
             "Bangles & Kadas",
             "Openable Kadas",
             "Jewellery > Bangles & Kadas > Openable Kadas",
@@ -265,7 +268,7 @@ export async function GET(req: NextRequest) {
         return new NextResponse(csv, {
           headers: {
             "Content-Type": "text/csv; charset=utf-8",
-            "Content-Disposition": `attachment; filename="jyomera-jewellery-72col-template-${timestamp}.csv"`,
+            "Content-Disposition": `attachment; filename="jyomera-jewellery-73col-template-${timestamp}.csv"`,
           },
         });
       }
@@ -282,6 +285,7 @@ export async function GET(req: NextRequest) {
           "Slug",
           "ProductURL",
           "Department",
+          "Segment",
           "Category",
           "Subcategory",
           "Brand",
@@ -320,6 +324,7 @@ export async function GET(req: NextRequest) {
             "royal-emerald-banarasi-silk-saree",
             "https://supplier.example.com/item/banarasi-emerald-99",
             "Women",
+            "Ethnic Couture",
             "Ethnic Wear",
             "Sarees",
             "JYOMERA Atelier",
@@ -377,6 +382,7 @@ export async function GET(req: NextRequest) {
           "SKU",
           "Title",
           "Slug",
+          "Segment",
           "Category",
           "Brand",
           "Price",
@@ -387,21 +393,35 @@ export async function GET(req: NextRequest) {
           "ImageURL",
         ];
 
-        const rows = products.map((p) => [
-          p.listingId || p.productId || p.id,
-          p.productId || p.id,
-          p.variants[0]?.sku || "",
-          p.name,
-          p.slug,
-          p.category.name,
-          p.brand || "",
-          p.variants[0]?.price ? Number(p.variants[0].price) : 0,
-          p.variants[0]?.compareAtPrice ? Number(p.variants[0].compareAtPrice) : "",
-          p.variants.reduce((acc, v) => acc + v.stockQuantity, 0),
-          p.status,
-          p.material || p.fabric || "",
-          p.images[0]?.imageUrl || "",
-        ]);
+        const rows = products.map((p) => {
+          const specs =
+            p.specifications && typeof p.specifications === "object"
+              ? (p.specifications as Record<string, unknown>)
+              : {};
+          const seg =
+            typeof specs.jewellery_segment === "string" && specs.jewellery_segment
+              ? specs.jewellery_segment
+              : isJewellery && (p.department === "GOLD" || p.department === "SILVER" || p.department === "ARTIFICIAL")
+              ? p.department
+              : p.department || p.category.name;
+
+          return [
+            p.listingId || p.productId || p.id,
+            p.productId || p.id,
+            p.variants[0]?.sku || "",
+            p.name,
+            p.slug,
+            seg,
+            p.category.name,
+            p.brand || "",
+            p.variants[0]?.price ? Number(p.variants[0].price) : 0,
+            p.variants[0]?.compareAtPrice ? Number(p.variants[0].compareAtPrice) : "",
+            p.variants.reduce((acc, v) => acc + v.stockQuantity, 0),
+            p.status,
+            p.material || p.fabric || "",
+            p.images[0]?.imageUrl || "",
+          ];
+        });
 
         const csv = convertToCsv(headers, rows);
         return new NextResponse(csv, {

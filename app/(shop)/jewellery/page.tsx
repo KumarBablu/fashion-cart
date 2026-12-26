@@ -251,6 +251,49 @@ export default async function JewelleryHomePage({
     }))
   );
 
+  if (targetSegmentId && segmentProducts.length === 0 && activeSegmentConfig) {
+    return (
+      <div className="theme-jewellery min-h-screen bg-[#F9F9FB] text-[#1B1E26] pb-24">
+        <JewellerySegmentBar activeSegment={normSeg} mode="jewellery" />
+
+        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 pt-12 sm:pt-20">
+          <div className={`rounded-[32px] border-2 bg-gradient-to-br ${activeSegmentConfig.surfaceBg} ${activeSegmentConfig.cardBorder} text-white p-8 sm:p-14 text-center space-y-6 shadow-2xl`}>
+            <span className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-[11px] font-black uppercase tracking-[0.22em] ${activeSegmentConfig.badgeBg} ${activeSegmentConfig.badgeText}`}>
+              ✦ {activeSegmentConfig.id} Segment · Coming Soon
+            </span>
+
+            <div className="space-y-2.5">
+              <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-white">
+                {activeSegmentConfig.title} — Coming Soon
+              </h1>
+              <p className="text-xs sm:text-sm text-white/80 max-w-xl mx-auto leading-relaxed">
+                Our dedicated {activeSegmentConfig.title} collection is currently being curated and tagged for release. Right now, explore our live handcrafted Artificial Jewellery pieces or return to the 3D segment vaults.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <Link
+                href="/jewellery?segment=artificial"
+                prefetch={true}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-[#FCE7DF] via-[#E6A897] to-[#D49B8B] text-[#1E1117] text-xs font-extrabold uppercase tracking-wider shadow-lg hover:brightness-105 transition-all"
+              >
+                <span>Explore Artificial Jewellery ({allProducts.length})</span>
+                <span>→</span>
+              </Link>
+              <Link
+                href="/jewellery"
+                prefetch={true}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white/10 hover:bg-white/18 border border-white/25 text-white text-xs font-bold uppercase tracking-wider transition-all"
+              >
+                <span>← Back to 3D Vaults</span>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="theme-jewellery min-h-screen bg-[#F9F9FB] text-[#1B1E26] pb-24">
       {/* Segment Switcher Ribbon (Gold / Silver / Artificial / All / 3D Vaults) */}

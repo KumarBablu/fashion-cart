@@ -1,9 +1,13 @@
 import Link from "next/link";
 import Image from "next/image";
-import { getCachedDetailedCategories } from "@/lib/data/cache";
+import { getCachedDetailedCategories, getCachedHomeProducts } from "@/lib/data/cache";
 import { formatINR } from "@/lib/format";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
-import { JEWELLERY_SEGMENTS } from "@/lib/jewellery/segments";
+import {
+  JEWELLERY_SEGMENTS,
+  resolveProductJewellerySegment,
+  type JewellerySegmentSlug,
+} from "@/lib/jewellery/segments";
 
 export const revalidate = 60;
 
@@ -59,7 +63,18 @@ export default async function CategoriesPage({
   const storeParam = isJewellery ? "?store=jewellery" : "";
   const storeAppend = isJewellery ? "&store=jewellery" : "";
 
-  const categories = await getCachedDetailedCategories(store);
+  const [categories, jewelProducts] = await Promise.all([
+    getCachedDetailedCategories(store),
+    isJewellery ? getCachedHomeProducts("jewellery") : Promise.resolve([]),
+  ]);
+
+  const segmentCounts: Record<JewellerySegmentSlug, number> = { gold: 0, silver: 0, artificial: 0 };
+  if (isJewellery) {
+    for (const prod of jewelProducts) {
+      const segSlug = resolveProductJewellerySegment(prod).toLowerCase() as JewellerySegmentSlug;
+      segmentCounts[segSlug] = (segmentCounts[segSlug] || 0) + 1;
+    }
+  }
 
   const totalCategories = categories.reduce((acc: number, cat: any) => acc + 1 + (cat.children?.length || 0), 0);
 
@@ -128,24 +143,34 @@ export default async function CategoriesPage({
             </Link>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {JEWELLERY_SEGMENTS.map((seg) => (
-              <Link
-                key={seg.id}
-                href={`/jewellery?segment=${seg.slug}`}
-                className={`group rounded-2xl border-2 p-5 bg-gradient-to-br ${seg.surfaceBg} ${seg.cardBorder} text-white flex flex-col justify-between gap-3 shadow-md hover:shadow-xl transition-all`}
-              >
-                <div className="space-y-2">
-                  <span className={`inline-block px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${seg.badgeBg} ${seg.badgeText}`}>
-                    {seg.id}
+            {JEWELLERY_SEGMENTS.map((seg) => {
+              const count = segmentCounts[seg.slug] || 0;
+              return (
+                <Link
+                  key={seg.id}
+                  href={`/jewellery?segment=${seg.slug}`}
+                  className={`group rounded-2xl border-2 p-5 bg-gradient-to-br ${seg.surfaceBg} ${seg.cardBorder} text-white flex flex-col justify-between gap-3 shadow-md hover:shadow-xl transition-all`}
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={`inline-block px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${seg.badgeBg} ${seg.badgeText}`}>
+                        {seg.id}
+                      </span>
+                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-white/12 text-white/90">
+                        {count > 0 ? `${count} Live` : "Coming Soon"}
+                      </span>
+                    </div>
+                    <h3 className="font-display text-xl font-bold text-white">{seg.title}</h3>
+                    <p className="text-xs text-white/75 leading-relaxed">
+                      {count > 0 ? seg.tagline : "New heirloom creations for this vault are arriving soon."}
+                    </p>
+                  </div>
+                  <span className="text-xs font-bold text-[#F3DF9E] group-hover:translate-x-1 transition-transform inline-flex items-center gap-1">
+                    {count > 0 ? `Enter ${seg.shortLabel} House →` : "Coming Soon →"}
                   </span>
-                  <h3 className="font-display text-xl font-bold text-white">{seg.title}</h3>
-                  <p className="text-xs text-white/75 leading-relaxed">{seg.tagline}</p>
-                </div>
-                <span className="text-xs font-bold text-[#F3DF9E] group-hover:translate-x-1 transition-transform inline-flex items-center gap-1">
-                  Enter {seg.shortLabel} House →
-                </span>
-              </Link>
-            ))}
+                </Link>
+              );
+            })}
           </div>
         </section>
       )}
@@ -260,7 +285,7 @@ export default async function CategoriesPage({
                               {sub.name}
                             </p>
                             <p className="text-[9px] sm:text-[10px] text-fc-text-dim mt-0.5">
-                              Curated Looks
+                              {(sub._count?.products ?? sub.products?.length ?? 0) > 0 ? "Curated Looks" : "Coming Soon"}
                             </p>
                           </div>
                           <span className="text-fc-text-dim group-hover:text-fc-text group-hover:translate-x-0.5 transition-transform text-xs font-bold shrink-0">
@@ -273,7 +298,7 @@ export default async function CategoriesPage({
                 )}
 
                 {/* Sample Live Products in this Department */}
-                {sampleProducts.length > 0 && (
+                {sampleProducts.length > 0 ? (
                   <div className="pt-4 border-t border-fc-border space-y-3">
                     <div className="flex items-center justify-between">
                       <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-fc-text-dim">
@@ -321,6 +346,13 @@ export default async function CategoriesPage({
                         );
                       })}
                     </div>
+                  </div>
+                ) : (
+                  <div className="pt-4 border-t border-fc-border flex items-center justify-between gap-3">
+                    <p className="text-xs text-fc-text-dim">
+                      <span className="font-bold text-fc-accent uppercase tracking-wider mr-1.5">✦ Coming Soon</span>
+                      Curated listings for {cat.name} are arriving shortly.
+                    </p>
                   </div>
                 )}
 

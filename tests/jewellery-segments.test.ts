@@ -46,22 +46,23 @@ describe("JYOMERA Jewellery Segments (GOLD, SILVER, ARTIFICIAL)", () => {
     ).toBe("SILVER");
   });
 
-  it("falls back deterministically for legacy jewellery listings by metal, plating, and title", () => {
+  it("keeps untagged legacy or gold-plated/silver-plated artificial jewellery in ARTIFICIAL unless explicitly tagged GOLD or SILVER", () => {
     expect(
       resolveProductJewellerySegment({
         department: "Earrings & Jhumkas",
-        material: "925 Sterling Silver",
-        name: "Moonlit Rhodium Studs",
+        material: "925 Sterling Silver Plated Brass",
+        name: "Moonlit Rhodium Artificial Studs",
       })
-    ).toBe("SILVER");
+    ).toBe("ARTIFICIAL");
 
     expect(
       resolveProductJewellerySegment({
         department: "Necklaces & Bridal Sets",
         material: "Gold Plated Brass",
         name: "Maharani Temple Kundan Choker",
+        specifications: { plating: "24K Micron Gold Plated" },
       })
-    ).toBe("GOLD");
+    ).toBe("ARTIFICIAL");
 
     expect(
       resolveProductJewellerySegment({

@@ -5,6 +5,7 @@ import { getCurrentAdmin } from "@/lib/auth/session";
 import { normalizeImageUrl } from "@/lib/utils/imageUrl";
 import { invalidateStoreCatalogCache } from "@/lib/data/cache";
 import { deriveCategoryCode, formatListingPrefix } from "@/lib/products/listing-code";
+import { normalizeJewellerySegment, segmentSlugToId } from "@/lib/jewellery/segments";
 
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
@@ -345,6 +346,7 @@ export async function POST(req: NextRequest) {
       slug: findIndex("slug", "handle"),
       productUrl: findIndex("producturl", "sellerurl", "sourcelink", "sourceurl", "url"),
       department: findIndex("department", "maincategory", "gender", "dept"),
+      segment: findIndex("jewellerysegment", "metalsegment", "categorysegment", "segment"),
       category: findIndex("category", "parentcategory", "cat"),
       subcategory: findIndex("subcategory", "subcat", "type"),
       categoryPath: findIndex("categorypath"),
@@ -428,16 +430,36 @@ export async function POST(req: NextRequest) {
         const rowRandomEntropy = Math.random().toString(36).substring(2, 7).toLowerCase();
         const rowSkuEntropy = Math.random().toString(36).substring(2, 7).toUpperCase();
 
-        // 1. Taxonomy & Hierarchy
+        // 1. Taxonomy & Segment Hierarchy
         const rawDept = getVal(colIndex.department);
+        const rawSegment = getVal(colIndex.segment);
         const rawCat = getVal(colIndex.category);
         const rawSubcat = getVal(colIndex.subcategory);
-        const { department, category, subcategory } = inferTaxonomy(title, rawDept, rawCat, rawSubcat, isJewellery);
+        const { department: inferredDept, category, subcategory } = inferTaxonomy(
+          title,
+          rawDept,
+          rawCat,
+          rawSubcat,
+          isJewellery
+        );
+        const resolvedSegSlug = isJewellery
+          ? normalizeJewellerySegment(rawSegment) ??
+            normalizeJewellerySegment(rawDept) ??
+            normalizeJewellerySegment(rawCat)
+          : null;
+        const resolvedJewellerySegment = isJewellery
+          ? resolvedSegSlug
+            ? segmentSlugToId(resolvedSegSlug)
+            : "ARTIFICIAL"
+          : null;
+        const department = isJewellery ? resolvedJewellerySegment! : (rawSegment || inferredDept);
         const rawCategoryPath = getVal(colIndex.categoryPath);
-        const categoryPath = rawCategoryPath || [department, category, subcategory]
-          .filter(Boolean)
-          .filter((v, i, a) => a.indexOf(v) === i)
-          .join(" > ");
+        const categoryPath =
+          rawCategoryPath ||
+          [department, category, subcategory]
+            .filter(Boolean)
+            .filter((v, i, a) => a.indexOf(v) === i)
+            .join(" > ");
 
         // 2. Specifications & Materials
         const rawMaterial = getVal(colIndex.materialType);
@@ -451,6 +473,9 @@ export async function POST(req: NextRequest) {
           if (val && val.trim()) specifications[key] = val.trim();
         };
 
+        if (resolvedJewellerySegment) {
+          addSpec("jewellery_segment", resolvedJewellerySegment);
+        }
         addSpec("product_type", getVal(colIndex.productType) || subcategory);
         addSpec("net_qty", getVal(colIndex.netQty) || "1 Unit");
         addSpec("material_type", material);
@@ -462,7 +487,13 @@ export async function POST(req: NextRequest) {
         addSpec("occasion", getVal(colIndex.occasion) || (isJewellery ? "Bridal & Festive" : "Party & Casual"));
         addSpec("design_type", getVal(colIndex.designType));
         addSpec("gem_type", getVal(colIndex.gemType));
-        addSpec("plating", getVal(colIndex.plating) || (isJewellery ? "24K Micro-Plated Gold" : ""));
+        const defaultJewelPlating =
+          resolvedJewellerySegment === "GOLD"
+            ? "24K Gold Finish"
+            : resolvedJewellerySegment === "SILVER"
+            ? "925 Sterling Silver Finish"
+            : "Anti-Tarnish Fashion Polish";
+        addSpec("plating", getVal(colIndex.plating) || (isJewellery ? defaultJewelPlating : ""));
         addSpec("metal_type", getVal(colIndex.metalType) || (isJewellery ? "Brass Alloy" : ""));
         addSpec("gift", getVal(colIndex.gift) || "Velvet Gift Box Ready");
         addSpec("country_of_origin", getVal(colIndex.countryOfOrigin) || "India 🇮🇳");
@@ -546,7 +577,8 @@ export async function POST(req: NextRequest) {
 
         try {
           // 1. Resolve Category in active store DB (cached)
-          const assignedCategoryId = await resolveCategoryHierarchy(department, subcategory, db, categoryCache);
+          const categoryRootName = isJewellery ? (category || "Fine Jewellery") : department;
+          const assignedCategoryId = await resolveCategoryHierarchy(categoryRootName, subcategory, db, categoryCache);
 
           // 2. Resolve or Create Seller in active store DB
           let linkedSellerId: string | null = null;
