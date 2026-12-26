@@ -1,6 +1,8 @@
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { getDb } from "@/lib/db";
+import { getAdminPortalPath } from "@/lib/auth/admin-portal";
+import { syncOrderPaymentWithGateway } from "@/lib/payments/sync";
 import { formatINR } from "@/lib/format";
 import { Prisma } from "@prisma/client";
 import DownloadCsvButton from "@/components/admin/DownloadCsvButton";
@@ -60,7 +62,7 @@ export default async function AdminOrdersPage({
       : {}),
   };
 
-  const [orders, total, garmentsCount, jewelleryCount] = await Promise.all([
+  let [orders, total, garmentsCount, jewelleryCount] = await Promise.all([
     db.order.findMany({
       where,
       orderBy: { createdAt: "desc" },
@@ -73,6 +75,33 @@ export default async function AdminOrdersPage({
     getDb("jewellery").order.count().catch(() => 0),
   ]);
 
+  // Real-Time Gateway Sync for any visible orders with in-progress Razorpay refunds
+  const pendingGatewayRefunds = orders.filter(
+    (o) =>
+      o.payment?.utrNumber?.startsWith("pay_") &&
+      (o.status === "REFUND_PENDING" || o.payment?.refundStatus === "INITIATED") &&
+      o.payment?.refundStatus !== "PROCESSED"
+  );
+
+  if (pendingGatewayRefunds.length > 0) {
+    const syncResults = await Promise.allSettled(
+      pendingGatewayRefunds.slice(0, 8).map((o) => syncOrderPaymentWithGateway(o.id, store))
+    );
+    const anyChanged = syncResults.some(
+      (r) => r.status === "fulfilled" && r.value.synced && r.value.isRefunded
+    );
+    if (anyChanged) {
+      orders = await db.order.findMany({
+        where,
+        orderBy: { createdAt: "desc" },
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        include: { user: true, payment: true, shipment: true },
+      });
+    }
+  }
+
+  const portalPrefix = `/${getAdminPortalPath()}`;
   const totalPages = Math.ceil(total / pageSize);
 
   return (
@@ -86,7 +115,7 @@ export default async function AdminOrdersPage({
             </h1>
             <div className="flex items-center gap-1.5 p-1 rounded-full bg-black/5 dark:bg-white/5 border border-[#E7DFD5] dark:border-neutral-800">
               <Link
-                href={`/admin/orders?store=garments${statusFilter ? `&status=${statusFilter}` : ""}`}
+                href={`${portalPrefix}/orders?store=garments${statusFilter ? `&status=${statusFilter}` : ""}`}
                 className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${
                   store === "garments"
                     ? "bg-[#141416] text-white shadow-xs"
@@ -96,7 +125,7 @@ export default async function AdminOrdersPage({
                 👗 Garments ({garmentsCount})
               </Link>
               <Link
-                href={`/admin/orders?store=jewellery${statusFilter ? `&status=${statusFilter}` : ""}`}
+                href={`${portalPrefix}/orders?store=jewellery${statusFilter ? `&status=${statusFilter}` : ""}`}
                 className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${
                   store === "jewellery"
                     ? "bg-[#C59B27] text-white shadow-xs"
@@ -121,7 +150,7 @@ export default async function AdminOrdersPage({
           return (
             <Link
               key={tab.label}
-              href={`/admin/orders?store=${store}${tab.status ? `&status=${tab.status}` : ""}${sp.q ? `&q=${encodeURIComponent(sp.q)}` : ""}`}
+              href={`${portalPrefix}/orders?store=${store}${tab.status ? `&status=${tab.status}` : ""}${sp.q ? `&q=${encodeURIComponent(sp.q)}` : ""}`}
               className={`px-3.5 py-1.5 rounded-full font-bold transition-all border ${
                 isActive
                   ? "bg-[#141416] text-white border-[#141416] shadow-xs"
@@ -154,7 +183,7 @@ export default async function AdminOrdersPage({
         </button>
         {sp.q && (
           <Link
-            href={`/admin/orders?store=${store}${sp.status ? `&status=${sp.status}` : ""}`}
+            href={`${portalPrefix}/orders?store=${store}${sp.status ? `&status=${sp.status}` : ""}`}
             className="rounded-xl border px-3 py-2 text-xs font-semibold text-dim hover:text-text flex items-center"
             style={{ borderColor: "var(--fc-border)" }}
           >
@@ -166,6 +195,7 @@ export default async function AdminOrdersPage({
       {/* Orders Table with Batch Dispatch */}
       <OrdersTableWithBatchDispatch
         store={store}
+        portalPrefix={portalPrefix}
         orders={orders.map((o) => ({
           id: o.id,
           orderNumber: o.orderNumber,
@@ -182,6 +212,7 @@ export default async function AdminOrdersPage({
                 paymentChannel: o.payment.paymentChannel,
                 refundStatus: o.payment.refundStatus,
                 refundId: o.payment.refundId,
+                refundArn: o.payment.refundArn,
                 instrumentDetails: o.payment.instrumentDetails,
               }
             : null,
@@ -204,7 +235,7 @@ export default async function AdminOrdersPage({
           {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
             <Link
               key={p}
-              href={`/admin/orders?page=${p}&store=${store}${sp.status ? `&status=${sp.status}` : ""}${sp.q ? `&q=${encodeURIComponent(sp.q)}` : ""}`}
+              href={`${portalPrefix}/orders?page=${p}&store=${store}${sp.status ? `&status=${sp.status}` : ""}${sp.q ? `&q=${encodeURIComponent(sp.q)}` : ""}`}
               className={`h-8 w-8 flex items-center justify-center rounded-full border transition-all ${
                 p === page ? "bg-primary text-white border-primary shadow-xs" : "border-line text-dim hover:text-text"
               }`}

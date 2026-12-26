@@ -1,5 +1,7 @@
 import { getDb } from "@/lib/db";
 import { recomputeOrderFinanceLedger } from "@/lib/finance/ledger";
+import { sendRefundProcessedEmail } from "@/lib/email/service";
+import { sendMobileSms, formatRefundProcessedSms } from "@/lib/notifications/sms";
 
 function getGatewayCredentials() {
   const keyId = process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
@@ -35,7 +37,7 @@ export async function syncOrderPaymentWithGateway(
     const db = getDb(store);
     const order = await db.order.findUnique({
       where: { id: orderId },
-      include: { payment: true },
+      include: { payment: true, user: true },
     });
 
     if (!order || !order.payment || !order.payment.utrNumber) {
@@ -137,6 +139,45 @@ export async function syncOrderPaymentWithGateway(
       });
       console.log(`[Gateway Sync] Order #${order.orderNumber} successfully synchronized to ${refundStatus} (${refundId})`);
       await recomputeOrderFinanceLedger(store, order.id, undefined, db).catch(() => null);
+
+      // If transitioning to settled PROCESSED refund, notify customer reliably once if not already logged
+      if (refundStatus === "PROCESSED" && order.payment.refundStatus !== "PROCESSED" && order.user) {
+        const existingLog = await db.emailLog
+          .findFirst({
+            where: {
+              template: "REFUND_PROCESSED",
+              recipient: order.user.email,
+              metadata: { path: ["refundId"], equals: refundId },
+            },
+          })
+          .catch(() => null);
+
+        if (!existingLog) {
+          await sendRefundProcessedEmail(
+            order,
+            {
+              refundAmount,
+              refundStatus: "PROCESSED",
+              refundId,
+              refundArn,
+              reason: refundItem?.notes?.reason || order.cancelReason || "Refund settled via banking gateway",
+            },
+            store
+          ).catch(() => null);
+
+          const phone =
+            order.user.phone ||
+            (order.shippingAddressSnapshot as { mobileNumber?: string } | null)?.mobileNumber;
+          if (phone) {
+            await sendMobileSms({
+              to: phone,
+              message: formatRefundProcessedSms(order, refundAmount, store),
+              templateType: "REFUND_PROCESSED",
+              store,
+            }).catch(() => null);
+          }
+        }
+      }
     }
 
     return {

@@ -22,6 +22,7 @@ interface OrderRow {
     paymentChannel?: string | null;
     refundStatus?: string | null;
     refundId?: string | null;
+    refundArn?: string | null;
     instrumentDetails?: string | null;
   } | null;
   shipment?: {
@@ -37,15 +38,58 @@ interface OrderRow {
 interface OrdersTableProps {
   orders: OrderRow[];
   store: "garments" | "jewellery";
+  portalPrefix?: string;
 }
 
-export default function OrdersTableWithBatchDispatch({ orders, store }: OrdersTableProps) {
+export default function OrdersTableWithBatchDispatch({
+  orders,
+  store,
+  portalPrefix = "/admin",
+}: OrdersTableProps) {
   const router = useRouter();
   const { success, error: toastError } = useToast();
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [batchLoading, setBatchLoading] = useState(false);
   const [quickFulfillingId, setQuickFulfillingId] = useState<string | null>(null);
+  const [syncingRefundId, setSyncingRefundId] = useState<string | null>(null);
+  const [syncedRefundMap, setSyncedRefundMap] = useState<
+    Record<string, { status: string; refundStatus: string; refundArn?: string | null }>
+  >({});
+
+  async function handleSyncRefundRow(orderId: string) {
+    setSyncingRefundId(orderId);
+    try {
+      const res = await fetch(`/api/admin/orders/${orderId}/sync`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ store }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
+        if (data.isRefunded) {
+          setSyncedRefundMap((prev) => ({
+            ...prev,
+            [orderId]: {
+              status: data.refundStatus === "PROCESSED" ? "REFUNDED" : "REFUND_PENDING",
+              refundStatus: data.refundStatus || "PROCESSED",
+              refundArn: data.refundArn || null,
+            },
+          }));
+          success("Refund Synced", data.message || "Refund status updated from gateway.");
+        } else {
+          success("Synced", "Checked Razorpay; settlement still in progress.");
+        }
+        router.refresh();
+      } else {
+        toastError("Sync Notice", data?.error || "Could not check gateway refund status.");
+      }
+    } catch {
+      toastError("Network Error", "Could not contact server.");
+    } finally {
+      setSyncingRefundId(null);
+    }
+  }
 
   const fulfillableOrders = orders.filter((o) => {
     const isCancelled =
@@ -198,15 +242,29 @@ export default function OrdersTableWithBatchDispatch({ orders, store }: OrdersTa
           <tbody>
             {orders.map((o) => {
               const localDispatched = dispatchedMap[o.id];
-              const isRefundCompleted = o.payment?.refundStatus === "PROCESSED" || o.status === "REFUNDED";
-              const isRefundPending = o.payment?.refundStatus === "INITIATED" || o.status === "REFUND_PENDING";
-              const isCancelled = o.status === "CANCELLED" || isRefundCompleted || isRefundPending;
+              const localRefundSync = syncedRefundMap[o.id];
+              const effectiveRefundStatus = localRefundSync?.refundStatus || o.payment?.refundStatus;
+              const effectiveOrderStatus = localRefundSync?.status || o.status;
+              const isRefundCompleted =
+                effectiveRefundStatus === "PROCESSED" || effectiveOrderStatus === "REFUNDED";
+              const isRefundPending =
+                !isRefundCompleted &&
+                (effectiveRefundStatus === "INITIATED" || effectiveOrderStatus === "REFUND_PENDING");
+              const isCancelled =
+                effectiveOrderStatus === "CANCELLED" || isRefundCompleted || isRefundPending;
               const hasShipment = Boolean(o.shipment || o.trackingNumber || localDispatched);
-              const isReadyToShip = (o.status === "CONFIRMED" || o.status === "PROCESSING") && !hasShipment;
+              const isReadyToShip =
+                (effectiveOrderStatus === "CONFIRMED" || effectiveOrderStatus === "PROCESSING") &&
+                !hasShipment &&
+                !isCancelled;
 
               const displayAwb = localDispatched?.awb || o.shipment?.awbNumber || o.trackingNumber;
-              const displayCarrier = localDispatched?.carrier || o.shipment?.carrierName || o.carrierName || "Courier Partner";
-              const displayStatus = localDispatched ? "AWB ASSIGNED" : (o.shipment?.status.replace(/_/g, " ") || o.status);
+              const displayCarrier =
+                localDispatched?.carrier || o.shipment?.carrierName || o.carrierName || "Courier Partner";
+              const displayStatus = localDispatched
+                ? "AWB ASSIGNED"
+                : o.shipment?.status.replace(/_/g, " ") || effectiveOrderStatus;
+              const displayArn = localRefundSync?.refundArn || o.payment?.refundArn;
 
               return (
                 <tr key={o.id} className="border-b border-line last:border-0 hover:bg-slate-50/60 dark:hover:bg-neutral-800/50 transition-colors">
@@ -226,7 +284,7 @@ export default function OrdersTableWithBatchDispatch({ orders, store }: OrdersTa
 
                   {/* Order Number */}
                   <td className="px-4 py-3.5">
-                    <Link href={`/admin/orders/${o.id}?store=${store}`} className="font-bold text-primary hover:underline font-mono text-xs">
+                    <Link href={`${portalPrefix}/orders/${o.id}?store=${store}`} className="font-bold text-primary hover:underline font-mono text-xs">
                       {o.orderNumber}
                     </Link>
                   </td>
@@ -267,16 +325,40 @@ export default function OrdersTableWithBatchDispatch({ orders, store }: OrdersTa
                   {/* Fulfillment & Courier Status */}
                   <td className="px-4 py-3.5">
                     {isCancelled ? (
-                      <div className="flex flex-col gap-0.5">
-                        <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 border border-rose-300 w-max">
-                          {isRefundCompleted
-                            ? "✓ REFUNDED"
-                            : isRefundPending
-                              ? "⏳ REFUND INITIATED"
-                              : o.cancelReason?.includes("Rejected by Store Operations")
-                                ? "🚫 REJECTED"
-                                : "🛑 CANCELLED"}
-                        </span>
+                      <div className="flex flex-col gap-1">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase border w-max ${
+                              isRefundCompleted
+                                ? "bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950 dark:text-emerald-300"
+                                : "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 border-rose-300"
+                            }`}
+                          >
+                            {isRefundCompleted
+                              ? "✓ REFUNDED"
+                              : isRefundPending
+                                ? "⏳ REFUND INITIATED"
+                                : o.cancelReason?.includes("Rejected by Store Operations")
+                                  ? "🚫 REJECTED"
+                                  : "🛑 CANCELLED"}
+                          </span>
+                          {isRefundPending && o.payment?.utrNumber?.startsWith("pay_") && (
+                            <button
+                              type="button"
+                              disabled={syncingRefundId === o.id}
+                              onClick={() => handleSyncRefundRow(o.id)}
+                              className="px-2 py-0.5 rounded-full text-[9px] font-bold border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 transition-colors cursor-pointer disabled:opacity-50"
+                              title="Sync live refund settlement status from Razorpay"
+                            >
+                              {syncingRefundId === o.id ? "Syncing…" : "🔄 Sync"}
+                            </button>
+                          )}
+                        </div>
+                        {isRefundCompleted && (displayArn || o.payment?.refundId) && (
+                          <span className="text-[10px] font-mono text-emerald-700 dark:text-emerald-400">
+                            {displayArn ? `RRN: ${displayArn}` : `Ref: ${o.payment?.refundId}`}
+                          </span>
+                        )}
                         {displayAwb && (
                           <span className="text-[10px] text-dim line-through">
                             AWB: {displayAwb} (Void)
@@ -338,7 +420,7 @@ export default function OrdersTableWithBatchDispatch({ orders, store }: OrdersTa
                         </a>
                       )}
                       <Link
-                        href={`/admin/orders/${o.id}?store=${store}`}
+                        href={`${portalPrefix}/orders/${o.id}?store=${store}`}
                         className="px-2.5 py-1 rounded-lg text-[10px] font-bold border hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
                         style={{ borderColor: "var(--fc-border)" }}
                       >
