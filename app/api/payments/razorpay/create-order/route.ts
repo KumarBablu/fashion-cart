@@ -92,6 +92,7 @@ export async function POST(req: NextRequest) {
       receipt: order.orderNumber.slice(0, 40),
       currency: "INR",
       notes: {
+        orderId: order.id,
         orderNumber: order.orderNumber,
         store: store === "jewellery" ? "Jewellery Atelier" : "Garments Boutique",
         customerName: (addressSnapshot?.fullName || user.name || "Customer").slice(0, 50),

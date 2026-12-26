@@ -2,6 +2,7 @@ import { NextRequest, NextResponse, after } from "next/server";
 import { getDb } from "@/lib/db";
 import { verifyRazorpayWebhookSignature } from "@/lib/payments/razorpay";
 import { generateInvoiceBufferForOrder } from "@/lib/invoice/generate";
+import { recomputeOrderFinanceLedger } from "@/lib/finance/ledger";
 import { sendOrderPlacedEmail, sendPaymentVerifiedEmail, sendRefundProcessedEmail } from "@/lib/email/service";
 import { sendMobileSms, formatPaymentVerifiedSms, formatRefundProcessedSms } from "@/lib/notifications/sms";
 
@@ -69,6 +70,10 @@ export async function POST(req: NextRequest) {
               const targetOrder = payment.order;
               const resolvedAmount = refundAmount || Number(targetOrder.total);
               after(async () => {
+                await recomputeOrderFinanceLedger(storeName, targetOrder.id, undefined, db).catch((err) =>
+                  console.error("Webhook refund ledger sync failed:", err)
+                );
+
                 await sendRefundProcessedEmail(
                   targetOrder,
                   {
@@ -238,39 +243,93 @@ export async function POST(req: NextRequest) {
           }
         });
 
-        // Trigger background invoices and notifications reliably via Next.js after()
+        // Trigger background ledger sync, invoices, and notifications reliably via Next.js after()
         after(async () => {
           try {
+            await recomputeOrderFinanceLedger(store, order.id, undefined, db).catch((err) =>
+              console.error("Webhook payment ledger sync failed:", err)
+            );
+
             const fullOrder = await db.order.findUnique({
               where: { id: order.id },
               include: { user: true, items: true, payment: true },
             });
 
             if (fullOrder) {
-              await sendOrderPlacedEmail(fullOrder, store).catch(() => null);
-
+              let invoiceBuffer: Buffer | undefined;
+              let invoiceFilename: string | undefined;
               try {
                 const { buffer, invoiceNumber } = await generateInvoiceBufferForOrder(order.id);
-                const invoiceFilename = `JYOMERA-Invoice-${order.orderNumber}-${invoiceNumber}.pdf`;
-                await sendPaymentVerifiedEmail(fullOrder, buffer, invoiceFilename, store).catch(() => null);
+                invoiceBuffer = buffer;
+                invoiceFilename = `JYOMERA-Invoice-${order.orderNumber}-${invoiceNumber}.pdf`;
               } catch {
-                await sendPaymentVerifiedEmail(fullOrder, undefined, undefined, store).catch(() => null);
+                // ignore PDF failure so confirmation email still delivers
               }
 
               const phone = fullOrder.user.phone || (fullOrder.shippingAddressSnapshot as Record<string, string> | null)?.mobileNumber;
-              if (phone) {
-                await sendMobileSms({
-                  to: phone,
-                  message: formatPaymentVerifiedSms(fullOrder, store),
-                  templateType: "PAYMENT_VERIFIED",
-                  store,
-                }).catch(() => null);
-              }
+              await Promise.allSettled([
+                sendOrderPlacedEmail(fullOrder, store),
+                sendPaymentVerifiedEmail(fullOrder, invoiceBuffer, invoiceFilename, store),
+                ...(phone
+                  ? [
+                      sendMobileSms({
+                        to: phone,
+                        message: formatPaymentVerifiedSms(fullOrder, store),
+                        templateType: "PAYMENT_VERIFIED",
+                        store,
+                      }),
+                    ]
+                  : []),
+              ]);
             }
           } catch (e) {
             console.error("Webhook post-processing error:", e);
           }
         });
+      }
+    }
+
+    // 3. Handle payment.failed events so Admin sees live attempt errors without cancelling retriable orders
+    if (event === "payment.failed") {
+      const paymentEntity = payload?.payload?.payment?.entity;
+      const notes = paymentEntity?.notes || {};
+      const orderId = notes.orderId;
+      const orderNumber = notes.orderNumber || paymentEntity?.description;
+      const rawStore = notes.store;
+      let store: "garments" | "jewellery" =
+        rawStore === "jewellery" || rawStore === "Jewellery Atelier" ? "jewellery" : "garments";
+
+      let db = getDb(store);
+      let order = orderId
+        ? await db.order.findUnique({ where: { id: orderId }, include: { payment: true } })
+        : orderNumber
+          ? await db.order.findUnique({ where: { orderNumber }, include: { payment: true } })
+          : null;
+
+      if (!order && (orderId || orderNumber)) {
+        store = store === "jewellery" ? "garments" : "jewellery";
+        db = getDb(store);
+        order = orderId
+          ? await db.order.findUnique({ where: { id: orderId }, include: { payment: true } })
+          : orderNumber
+            ? await db.order.findUnique({ where: { orderNumber }, include: { payment: true } })
+            : null;
+      }
+
+      if (order && order.payment && order.payment.status !== "VERIFIED") {
+        const failReason =
+          paymentEntity?.error_description ||
+          paymentEntity?.error_reason ||
+          "Gateway attempt was declined or cancelled.";
+        await db.payment
+          .update({
+            where: { id: order.payment.id },
+            data: {
+              paymentMetadata: paymentEntity ? (paymentEntity as any) : undefined,
+              rejectionReason: `Last gateway attempt: ${failReason}`,
+            },
+          })
+          .catch(() => null);
       }
     }
 

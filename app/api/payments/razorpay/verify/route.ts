@@ -207,10 +207,6 @@ export async function POST(req: NextRequest) {
         });
 
         if (fullOrder) {
-          sendOrderPlacedEmail(fullOrder, store).catch((err) => {
-            console.error("Order placed email failed to dispatch:", err);
-          });
-
           let invoiceBuffer: Buffer | undefined;
           let invoiceFilename: string | undefined;
 
@@ -222,20 +218,28 @@ export async function POST(req: NextRequest) {
             console.error("Invoice generation error on payment verification:", invErr);
           }
 
-          sendPaymentVerifiedEmail(fullOrder, invoiceBuffer, invoiceFilename, store).catch((err) => {
-            console.error("Payment verified email failed to dispatch:", err);
-          });
-
           const phone = fullOrder.user.phone || (fullOrder.shippingAddressSnapshot as Record<string, string> | null)?.mobileNumber;
+          const tasks: Promise<unknown>[] = [
+            sendOrderPlacedEmail(fullOrder, store),
+            sendPaymentVerifiedEmail(fullOrder, invoiceBuffer, invoiceFilename, store),
+          ];
+
           if (phone) {
-            sendMobileSms({
-              to: phone,
-              message: formatPaymentVerifiedSms(fullOrder, store),
-              templateType: "PAYMENT_VERIFIED",
-              store,
-            }).catch((smsErr) => {
-              console.error("SMS notification failed to dispatch:", smsErr);
-            });
+            tasks.push(
+              sendMobileSms({
+                to: phone,
+                message: formatPaymentVerifiedSms(fullOrder, store),
+                templateType: "PAYMENT_VERIFIED",
+                store,
+              })
+            );
+          }
+
+          const settled = await Promise.allSettled(tasks);
+          for (const r of settled) {
+            if (r.status === "rejected") {
+              console.error("Post-verification notification dispatch failed:", r.reason);
+            }
           }
         }
       } catch (bgErr) {
