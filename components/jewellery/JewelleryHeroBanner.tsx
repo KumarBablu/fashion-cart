@@ -203,10 +203,51 @@ export default function JewelleryHeroBanner({
     return () => clearInterval(timer);
   }, [slides.length]);
 
+  const bannerTheme =
+    segment === "gold"
+      ? {
+          borderClass: "border-[#D4A429]/50",
+          bgBase: "bg-[#1A1304]",
+          scrimLeft: "from-[#1E1605]/88 via-[#2E2108]/55 to-transparent",
+          scrimVert: "from-[#1A1304]/78 via-transparent to-[#1A1304]/25",
+          pillBorder: "border-[#F3D98B]/50 bg-[#281D07]/85 text-[#FFF2C6]",
+          highlightGrad: "from-[#FFF2C6] via-[#F0C850] to-[#E5B83B]",
+          ctaClass: "text-[#1E1402] bg-gradient-to-r from-[#FFF0B8] via-[#E5B83B] to-[#C8961E] shadow-[0_4px_24px_rgba(229,184,59,0.45)]",
+        }
+      : segment === "silver"
+      ? {
+          borderClass: "border-[#CBD5E1]/50",
+          bgBase: "bg-[#101824]",
+          scrimLeft: "from-[#101824]/88 via-[#1E2B3D]/55 to-transparent",
+          scrimVert: "from-[#101824]/75 via-transparent to-[#101824]/25",
+          pillBorder: "border-[#E2E8F0]/55 bg-[#1B283A]/85 text-[#F8FAFC]",
+          highlightGrad: "from-[#FFFFFF] via-[#E2E8F0] to-[#CBD5E1]",
+          ctaClass: "text-[#0F172A] bg-gradient-to-r from-[#FFFFFF] via-[#E2E8F0] to-[#CBD5E1] shadow-[0_4px_24px_rgba(226,232,240,0.35)]",
+        }
+      : segment === "artificial"
+      ? {
+          borderClass: "border-[#F472B6]/50",
+          bgBase: "bg-[#270918]",
+          scrimLeft: "from-[#2D0A1B]/88 via-[#4A142E]/55 to-transparent",
+          scrimVert: "from-[#270918]/78 via-transparent to-[#270918]/25",
+          pillBorder: "border-[#FBCFE8]/50 bg-[#4A112D]/85 text-[#FCE7F3]",
+          highlightGrad: "from-[#FCE7F3] via-[#F9A8D4] to-[#F472B6]",
+          ctaClass: "text-[#3B0A22] bg-gradient-to-r from-[#FCE7F3] via-[#F9A8D4] to-[#F472B6] shadow-[0_4px_24px_rgba(244,114,182,0.42)]",
+        }
+      : {
+          borderClass: "border-[#C5A059]/35",
+          bgBase: "bg-[#14171F]",
+          scrimLeft: "from-[#14171F]/85 via-[#1E232E]/48 to-transparent",
+          scrimVert: "from-[#14171F]/72 via-transparent to-[#14171F]/22",
+          pillBorder: "border-[#D4DAE6]/40 bg-[#1E232E]/80 text-[#F2E3BF]",
+          highlightGrad: "from-[#F2E3BF] via-[#D8B972] to-[#E3E6EE]",
+          ctaClass: "text-[#161922] bg-gradient-to-r from-[#F2E3BF] via-[#D4B46A] to-[#E3E6EE] shadow-[0_4px_24px_rgba(197,160,89,0.38)]",
+        };
+
   return (
-    <section className="relative min-h-[420px] sm:min-h-[460px] lg:min-h-[500px] text-white overflow-hidden border-b border-[#C5A059]/35 shadow-2xl flex flex-col justify-between">
+    <section className={`relative min-h-[420px] sm:min-h-[460px] lg:min-h-[500px] text-white overflow-hidden border-b ${bannerTheme.borderClass} shadow-2xl flex flex-col justify-between`}>
       {/* 🌟 1. Full-Bleed Background Image with continuous cross-fade */}
-      <div className="absolute inset-0 z-0 overflow-hidden bg-[#14171F]">
+      <div className={`absolute inset-0 z-0 overflow-hidden ${bannerTheme.bgBase}`}>
         {slides.map((s, idx) => (
           <div
             key={s.id}
@@ -226,9 +267,9 @@ export default function JewelleryHeroBanner({
           </div>
         ))}
 
-        {/* Refined Obsidian-Platinum Atmospheric Gradient Scrim */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#14171F]/85 via-[#1E232E]/48 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#14171F]/72 via-transparent to-[#14171F]/22" />
+        {/* Segment-Aware Atmospheric Gradient Scrim */}
+        <div className={`absolute inset-0 bg-gradient-to-r ${bannerTheme.scrimLeft}`} />
+        <div className={`absolute inset-0 bg-gradient-to-t ${bannerTheme.scrimVert}`} />
       </div>
 
       {/* 👑 2. Foreground Content Overlay (Compact Balanced Proportions) */}
@@ -247,15 +288,15 @@ export default function JewelleryHeroBanner({
                     : "opacity-0 translate-y-2 pointer-events-none absolute inset-0 z-0"
                 }`}
               >
-                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-[#D4DAE6]/40 bg-[#1E232E]/80 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-widest text-[#F2E3BF] backdrop-blur-md shadow-md">
-                  <span className="w-2 h-2 rounded-full bg-gradient-to-tr from-[#C5A059] to-[#E5E8F0] animate-pulse" />
+                <div className={`inline-flex items-center gap-2 px-3.5 py-1 rounded-full border text-[10px] sm:text-[11px] font-extrabold uppercase tracking-widest backdrop-blur-md shadow-md ${bannerTheme.pillBorder}`}>
+                  <span className="w-2 h-2 rounded-full bg-current animate-pulse" />
                   <span>{s.tag}</span>
                 </div>
 
                 <div className="space-y-2 sm:space-y-2.5">
                   <h1 className="font-display text-2xl sm:text-3xl lg:text-[2.35rem] font-bold tracking-tight text-white leading-tight [text-shadow:_0_2px_14px_rgba(0,0,0,0.85)]">
                     {s.title} <br />
-                    <span className="bg-gradient-to-r from-[#F2E3BF] via-[#D8B972] to-[#E3E6EE] bg-clip-text text-transparent italic font-serif font-normal [text-shadow:_0_2px_14px_rgba(0,0,0,0.7)]">
+                    <span className={`bg-gradient-to-r ${bannerTheme.highlightGrad} bg-clip-text text-transparent italic font-serif font-normal [text-shadow:_0_2px_14px_rgba(0,0,0,0.7)]`}>
                       {s.titleHighlight}
                     </span>
                   </h1>
@@ -269,7 +310,7 @@ export default function JewelleryHeroBanner({
                   <Link
                     href={s.primaryBtnHref}
                     prefetch={true}
-                    className="px-6 py-2.5 rounded-full font-bold text-[11px] uppercase tracking-wider text-[#161922] bg-gradient-to-r from-[#F2E3BF] via-[#D4B46A] to-[#E3E6EE] hover:brightness-105 active:scale-95 transition-all duration-200 shadow-[0_4px_24px_rgba(197,160,89,0.38)] cursor-pointer"
+                    className={`px-6 py-2.5 rounded-full font-bold text-[11px] uppercase tracking-wider hover:brightness-105 active:scale-95 transition-all duration-200 cursor-pointer ${bannerTheme.ctaClass}`}
                   >
                     View Featured Jewellery →
                   </Link>

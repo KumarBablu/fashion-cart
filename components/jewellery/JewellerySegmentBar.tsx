@@ -21,8 +21,17 @@ export default function JewellerySegmentBar({
     return `/jewellery?segment=${segSlug}`;
   };
 
+  const barGradient =
+    activeSegment === "gold"
+      ? "from-[#281D07] via-[#3B2B0B] to-[#281D07] border-[#D4A429]/45"
+      : activeSegment === "silver"
+      ? "from-[#1A2433] via-[#263448] to-[#1A2433] border-[#CBD5E1]/40"
+      : activeSegment === "artificial"
+      ? "from-[#3D1027] via-[#541736] to-[#3D1027] border-[#F472B6]/45"
+      : "from-[#161922] via-[#1F2432] to-[#161922] border-[#E0E3EB]";
+
   return (
-    <div className="border-b border-[#E0E3EB] bg-gradient-to-r from-[#161922] via-[#1F2432] to-[#161922] text-white">
+    <div className={`border-b bg-gradient-to-r text-white ${barGradient}`}>
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <Link

@@ -17,6 +17,7 @@ export type JewellerySegmentConfig = {
   badgeBg: string;
   badgeText: string;
   cardBorder: string;
+  themeClass: string;
   ctaLabel: string;
 };
 
@@ -34,11 +35,12 @@ export const JEWELLERY_SEGMENTS: JewellerySegmentConfig[] = [
     craftPoints: ["24K & 22K Gold Finish", "Temple & Bridal Kundan", "Warm Heritage Polish"],
     heroImage:
       "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=1200&auto=format&fit=crop&q=85",
-    accentHex: "#D4AF37",
-    surfaceBg: "from-[#1A160B] via-[#2A2210] to-[#120F07]",
-    badgeBg: "bg-gradient-to-r from-[#F3DF9E] via-[#D4AF37] to-[#B68D2C]",
-    badgeText: "text-[#141006]",
-    cardBorder: "border-[#D4AF37]/55 hover:border-[#F3DF9E]",
+    accentHex: "#F0C850",
+    surfaceBg: "from-[#281E09] via-[#41300E] to-[#1A1304]",
+    badgeBg: "bg-gradient-to-r from-[#FFF0B8] via-[#E5B83B] to-[#C8961E]",
+    badgeText: "text-[#1E1402]",
+    cardBorder: "border-[#E5B83B]/65 hover:border-[#FFF0B8]",
+    themeClass: "theme-jewellery-gold",
     ctaLabel: "Explore Gold",
   },
   {
@@ -54,11 +56,12 @@ export const JEWELLERY_SEGMENTS: JewellerySegmentConfig[] = [
     craftPoints: ["925 Sterling Silver", "High-Lustre Rhodium", "Moonlit Everyday Wear"],
     heroImage:
       "https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=1200&auto=format&fit=crop&q=85",
-    accentHex: "#CBD5E1",
-    surfaceBg: "from-[#12161F] via-[#1E2533] to-[#0D1017]",
-    badgeBg: "bg-gradient-to-r from-[#F8FAFC] via-[#CBD5E1] to-[#94A3B8]",
+    accentHex: "#E2EEFF",
+    surfaceBg: "from-[#1A2433] via-[#273549] to-[#121A26]",
+    badgeBg: "bg-gradient-to-r from-[#FFFFFF] via-[#E2E8F0] to-[#CBD5E1]",
     badgeText: "text-[#0F172A]",
-    cardBorder: "border-[#CBD5E1]/50 hover:border-white",
+    cardBorder: "border-[#E2E8F0]/70 hover:border-white",
+    themeClass: "theme-jewellery-silver",
     ctaLabel: "Explore Silver",
   },
   {
@@ -74,11 +77,12 @@ export const JEWELLERY_SEGMENTS: JewellerySegmentConfig[] = [
     craftPoints: ["Cultured Pearls & CZ", "Featherlight Alloy", "Party & Festive Trends"],
     heroImage:
       "https://images.unsplash.com/photo-1630019852942-f89202989a59?w=1200&auto=format&fit=crop&q=85",
-    accentHex: "#E6A897",
-    surfaceBg: "from-[#1E141B] via-[#311F2A] to-[#140C11]",
-    badgeBg: "bg-gradient-to-r from-[#FCE7DF] via-[#E6A897] to-[#C87D6B]",
-    badgeText: "text-[#1E1117]",
-    cardBorder: "border-[#E6A897]/50 hover:border-[#FCE7DF]",
+    accentHex: "#F9A8D4",
+    surfaceBg: "from-[#3B1026] via-[#591839] to-[#270918]",
+    badgeBg: "bg-gradient-to-r from-[#FCE7F3] via-[#F472B6] to-[#EC4899]",
+    badgeText: "text-[#3B0A22]",
+    cardBorder: "border-[#F472B6]/65 hover:border-[#FBCFE8]",
+    themeClass: "theme-jewellery-artificial",
     ctaLabel: "Explore Artificial",
   },
 ];

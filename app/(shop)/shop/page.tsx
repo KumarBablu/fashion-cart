@@ -111,8 +111,12 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   const totalPages = Math.ceil(total / PAGE_SIZE);
   const isJewellery = store === "jewellery";
 
+  const themeClasses = isJewellery
+    ? `theme-jewellery${activeSegmentConfig ? ` ${activeSegmentConfig.themeClass}` : ""} bg-fc-bg min-h-screen`
+    : "theme-garments";
+
   return (
-    <div className={isJewellery ? "theme-jewellery bg-[#F9F9FB] min-h-screen" : "theme-garments"}>
+    <div className={themeClasses}>
       {isJewellery && (
         <JewellerySegmentBar
           activeSegment={segmentSlug}

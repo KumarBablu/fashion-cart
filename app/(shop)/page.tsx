@@ -258,13 +258,13 @@ export default async function StoreGatewayLandingPage() {
                   Collections Available
                 </p>
                 <div className="flex flex-wrap gap-2 text-xs font-semibold text-[#061A14]">
-                  <span className="bg-[#FDF4D8] px-3.5 py-1.5 rounded-xl border border-[#D4AF37]/45 group-hover:border-[#D4AF37] transition-colors">
+                  <span className="bg-[#FFF9E6] text-[#5A4208] px-3.5 py-1.5 rounded-xl border border-[#E5B83B]/55 group-hover:border-[#E5B83B] transition-colors">
                     Gold Jewellery
                   </span>
-                  <span className="bg-[#F4F6FA] text-slate-800 px-3.5 py-1.5 rounded-xl border border-slate-300/80 group-hover:border-slate-400 transition-colors">
+                  <span className="bg-[#F6F9FD] text-[#1B283A] px-3.5 py-1.5 rounded-xl border border-[#CBD5E1] group-hover:border-[#94A3B8] transition-colors">
                     Silver Jewellery
                   </span>
-                  <span className="bg-[#FDF1EE] text-[#7A3528] px-3.5 py-1.5 rounded-xl border border-[#E6A897]/55 group-hover:border-[#C87D6B] transition-colors">
+                  <span className="bg-[#FFF0F6] text-[#831843] px-3.5 py-1.5 rounded-xl border border-[#F472B6]/55 group-hover:border-[#EC4899] transition-colors">
                     Artificial Jewellery
                   </span>
                 </div>

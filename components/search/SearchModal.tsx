@@ -1,41 +1,73 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { formatINR } from "@/lib/format";
 import { resolveClientStore, type StoreKey } from "@/lib/utils/storeContext";
+import { normalizeJewellerySegment, type JewellerySegmentSlug } from "@/lib/jewellery/segments";
 import { pushWithBrandLogo } from "@/lib/utils/navigateWithLogo";
+import type { SearchSuggestionItem } from "@/lib/search/suggestions";
 
-type SearchResult = {
+type SuggestProductCard = {
   id: string;
   name: string;
   slug: string;
   brand: string | null;
-  category: { name: string; slug: string; parent?: { name: string } | null };
-  images: { imageUrl: string }[];
-  variants: { price: number | string; stockQuantity: number; colour?: string; size?: string }[];
+  category: { name: string; slug: string; parent?: { name: string; slug: string } | null } | null;
+  imageUrl: string;
+  minPrice: number;
+  inStock: boolean;
 };
 
-const GARMENTS_CHIPS = [
-  { label: "✨ Silk Sarees", query: "Silk" },
-  { label: "👗 Ethnic Kurtis", query: "Kurti" },
-  { label: "🌿 French Linen", query: "Linen" },
-  { label: "👑 Anarkali Gowns", query: "Anarkali" },
-  { label: "👖 Men's Denim", query: "Denim" },
-  { label: "🏷️ Under ₹1,999", query: "Cotton" },
+type SuggestCategoryItem = {
+  id: string;
+  name: string;
+  slug: string;
+};
+
+const GARMENTS_TRENDING = [
+  { label: "Silk Sarees", query: "Silk" },
+  { label: "Ethnic Kurtis", query: "Kurti" },
+  { label: "French Linen", query: "Linen" },
+  { label: "Anarkali Sets", query: "Anarkali" },
+  { label: "Menswear Shirts", query: "Shirt" },
+  { label: "Festive Cotton", query: "Cotton" },
 ];
 
-const JEWELLERY_CHIPS = [
-  { label: "👑 Bridal Chokers", query: "Choker" },
-  { label: "💎 Kundan Sets", query: "Kundan" },
-  { label: "✨ 24K Gold Plated", query: "Gold" },
-  { label: "💫 Openable Bangles", query: "Bangle" },
-  { label: "🌸 Royal Jhumkas", query: "Earring" },
-  { label: "💍 Solitaire Rings", query: "Ring" },
+const JEWELLERY_TRENDING = [
+  { label: "Bridal Chokers", query: "Choker" },
+  { label: "Kundan Sets", query: "Kundan" },
+  { label: "Pearl Earrings", query: "Pearl" },
+  { label: "Jhumkas & Drops", query: "Jhumka" },
+  { label: "Bangles & Kadas", query: "Bangle" },
+  { label: "Solitaire Rings", query: "Ring" },
 ];
+
+function HighlightWord({ text, query }: { text: string; query: string }) {
+  const q = query.trim();
+  if (!q) return <>{text}</>;
+  const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const parts = text.split(new RegExp(`(${escaped})`, "gi"));
+  return (
+    <>
+      {parts.map((part, i) =>
+        part.toLowerCase() === q.toLowerCase() ? (
+          <mark
+            key={i}
+            className="bg-fc-highlight/60 text-fc-text font-extrabold rounded px-0.5 not-italic"
+          >
+            {part}
+          </mark>
+        ) : (
+          <span key={i}>{part}</span>
+        )
+      )}
+    </>
+  );
+}
 
 export default function SearchModal({
   isOpen,
@@ -46,18 +78,25 @@ export default function SearchModal({
 }) {
   const pathname = usePathname() || "/";
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const inputRef = useRef<HTMLInputElement>(null);
+
   const [mounted, setMounted] = useState(false);
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<SearchResult[]>([]);
+  const [suggestions, setSuggestions] = useState<SearchSuggestionItem[]>([]);
+  const [categories, setCategories] = useState<SuggestCategoryItem[]>([]);
+  const [results, setResults] = useState<SuggestProductCard[]>([]);
+  const [activeIndex, setActiveIndex] = useState(-1);
   const [loading, setLoading] = useState(false);
   const [activeStore, setActiveStore] = useState<StoreKey>(() =>
     resolveClientStore(pathname, searchParams)
   );
-  const router = useRouter();
-  const inputRef = useRef<HTMLInputElement>(null);
+  const [activeSegment, setActiveSegment] = useState<JewellerySegmentSlug | null>(() =>
+    normalizeJewellerySegment(searchParams?.get("segment"))
+  );
 
   const isJewellery = activeStore === "jewellery";
-  const chips = isJewellery ? JEWELLERY_CHIPS : GARMENTS_CHIPS;
+  const trendingChips = isJewellery ? JEWELLERY_TRENDING : GARMENTS_TRENDING;
 
   useEffect(() => {
     setMounted(true);
@@ -65,7 +104,11 @@ export default function SearchModal({
 
   useEffect(() => {
     const sync = () => {
-      setActiveStore(resolveClientStore(pathname, searchParams));
+      const nextStore = resolveClientStore(pathname, searchParams);
+      setActiveStore(nextStore);
+      setActiveSegment(
+        nextStore === "jewellery" ? normalizeJewellerySegment(searchParams?.get("segment")) : null
+      );
     };
     sync();
     const handleStoreSwitched = (e: Event) => {
@@ -80,11 +123,13 @@ export default function SearchModal({
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = "hidden";
-      setTimeout(() => inputRef.current?.focus(), 50);
+      setTimeout(() => inputRef.current?.focus(), 40);
     } else {
       document.body.style.overflow = "unset";
       setQuery("");
+      setSuggestions([]);
       setResults([]);
+      setActiveIndex(-1);
     }
     return () => {
       document.body.style.overflow = "unset";
@@ -104,83 +149,190 @@ export default function SearchModal({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
 
-  useEffect(() => {
-    if (!query.trim()) {
-      setResults([]);
-      setLoading(false);
-      return;
-    }
-
-    const timer = setTimeout(async () => {
+  const fetchSuggestionsAndProducts = useCallback(
+    async (qText: string, storeKey: StoreKey, seg: JewellerySegmentSlug | null, signal: AbortSignal) => {
       setLoading(true);
       try {
-        const res = await fetch(`/api/products?q=${encodeURIComponent(query.trim())}&take=6&store=${activeStore}`);
+        const params = new URLSearchParams({ store: storeKey });
+        if (storeKey === "jewellery" && seg) params.set("segment", seg);
+        if (qText.trim()) params.set("q", qText.trim());
+
+        const res = await fetch(`/api/products/suggest?${params.toString()}`, { signal });
         if (res.ok) {
           const data = await res.json();
+          setSuggestions(data.suggestions || []);
+          setCategories(data.categories || []);
           setResults(data.products || []);
+          setActiveIndex(-1);
         }
-      } catch {
-        // ignore network error
+      } catch (err: unknown) {
+        if ((err as { name?: string })?.name !== "AbortError") {
+          // ignore network hiccup
+        }
       } finally {
-        setLoading(false);
+        if (!signal.aborted) setLoading(false);
       }
-    }, 120);
+    },
+    []
+  );
 
-    return () => clearTimeout(timer);
-  }, [query, activeStore]);
+  useEffect(() => {
+    if (!isOpen) return;
+    const controller = new AbortController();
+    const delay = query.trim() ? 110 : 0;
+    const timer = setTimeout(() => {
+      fetchSuggestionsAndProducts(query, activeStore, activeSegment, controller.signal);
+    }, delay);
 
-  function handleFullSearch(e?: React.FormEvent) {
-    if (e) e.preventDefault();
-    if (query.trim()) {
-      const targetPath = isJewellery
-        ? `/shop?store=jewellery&q=${encodeURIComponent(query.trim())}`
-        : `/shop?q=${encodeURIComponent(query.trim())}`;
-      pushWithBrandLogo(router, targetPath, activeStore);
-      onClose();
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, activeStore, activeSegment, isOpen, fetchSuggestionsAndProducts]);
+
+  function buildSearchUrl(qStr: string, categorySlug?: string) {
+    const params = new URLSearchParams();
+    if (isJewellery) {
+      params.set("store", "jewellery");
+      if (activeSegment) params.set("segment", activeSegment);
     }
+    if (categorySlug) {
+      params.set("category", categorySlug);
+    } else if (qStr.trim()) {
+      params.set("q", qStr.trim());
+    }
+    const qs = params.toString();
+    return qs ? `/shop?${qs}` : "/shop";
   }
 
-  function handleTagClick(tagQuery: string) {
-    setQuery(tagQuery);
-    if (inputRef.current) {
-      inputRef.current.value = tagQuery;
-      inputRef.current.focus();
+  function handleFullSearch(e?: React.FormEvent, overrideQuery?: string) {
+    if (e) e.preventDefault();
+    const finalQ = (overrideQuery ?? query).trim();
+    if (!finalQ) return;
+    pushWithBrandLogo(router, buildSearchUrl(finalQ), activeStore);
+    onClose();
+  }
+
+  function handleSelectSuggestion(item: SearchSuggestionItem) {
+    if (item.categorySlug) {
+      pushWithBrandLogo(router, buildSearchUrl("", item.categorySlug), activeStore);
+      onClose();
+      return;
+    }
+    setQuery(item.text);
+    inputRef.current?.focus();
+  }
+
+  function handleInputKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (suggestions.length === 0) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActiveIndex((prev) => (prev + 1) % suggestions.length);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActiveIndex((prev) => (prev <= 0 ? suggestions.length - 1 : prev - 1));
+    } else if (e.key === "Enter" && activeIndex >= 0 && suggestions[activeIndex]) {
+      e.preventDefault();
+      const chosen = suggestions[activeIndex];
+      if (chosen.categorySlug) {
+        handleSelectSuggestion(chosen);
+      } else {
+        handleFullSearch(undefined, chosen.text);
+      }
     }
   }
 
   if (!isOpen || !mounted) return null;
 
+  const headerSurface = isJewellery
+    ? activeSegment === "gold"
+      ? "from-[#281E09] via-[#3D2C0C] to-[#1D1505] border-[#E5B83B]/40"
+      : activeSegment === "silver"
+      ? "from-[#16202E] via-[#223044] to-[#131C28] border-[#CBD5E1]/35"
+      : activeSegment === "artificial"
+      ? "from-[#3D1027] via-[#591839] to-[#2B0A1B] border-[#F472B6]/45"
+      : "from-[#181D27] via-[#242A38] to-[#141820] border-[#D4B46A]/35"
+    : "from-[#0E1626] via-[#17243D] to-[#0D1422] border-[#A45D3D]/35";
+
+  const activeThemeClass = isJewellery
+    ? `theme-jewellery${activeSegment ? ` theme-jewellery-${activeSegment}` : ""}`
+    : "theme-garments";
+
   const modalContent = (
     <div
-      className="fixed inset-0 z-[999999] overflow-y-auto p-3 sm:p-6 md:p-10 flex items-start justify-center"
+      className={`fixed inset-0 z-[999999] overflow-y-auto p-3 sm:p-6 lg:p-10 flex items-start justify-center ${activeThemeClass}`}
       role="dialog"
       aria-modal="true"
-      aria-label="Universal Search & Catalog Discovery"
+      aria-label="Global Store Search & Word Suggestions"
     >
-      {/* Luxury Darkened Backdrop Overlay with Silk Blur */}
+      {/* Silk Backdrop */}
       <div
         onClick={onClose}
-        className="fixed inset-0 bg-[#0A0D0C]/80 backdrop-blur-xl transition-opacity duration-300 animate-in fade-in"
+        className="fixed inset-0 bg-[#090C12]/80 backdrop-blur-xl transition-opacity duration-300 animate-in fade-in"
       />
 
-      {/* Main Luxury Search Command Card */}
-      <div
-        className="relative w-full max-w-2xl rounded-3xl bg-fc-bg border border-fc-border shadow-[0_30px_90px_rgba(0,0,0,0.4)] overflow-hidden z-10 animate-in zoom-in-95 duration-200 mt-8 sm:mt-14"
-      >
-        {/* Top Champagne Gold Luxury Accent Ribbon */}
-        <div className="h-1.5 w-full bg-gradient-to-r from-fc-accent via-fc-highlight to-fc-primary" />
+      {/* Editorial Split-Panel Luxury Search Atelier */}
+      <div className="relative w-full max-w-4xl rounded-[28px] bg-fc-bg border border-fc-border shadow-[0_32px_100px_rgba(0,0,0,0.52)] overflow-hidden z-10 animate-in zoom-in-95 duration-200 mt-4 sm:mt-10">
+        {/* Dark Architectural Header + Store Selector + Search Input */}
+        <div className={`bg-gradient-to-r border-b px-5 sm:px-7 pt-4 pb-5 text-white ${headerSurface}`}>
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5">
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-extrabold uppercase tracking-[0.26em] text-white/80">
+                ✦ JYOMERA Search
+              </span>
+              {isJewellery && activeSegment && (
+                <span className="px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-white/12 text-white border border-white/20">
+                  {activeSegment} Collection
+                </span>
+              )}
+            </div>
 
-        {/* Encapsulated Search Input Section */}
-        <div className="p-4 sm:p-5 pb-3">
+            {/* Respective Store Scope Switcher inside Search */}
+            <div className="flex items-center gap-1.5">
+              <div className="inline-flex rounded-full bg-black/30 p-0.5 border border-white/15">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveStore("garments");
+                    setActiveSegment(null);
+                  }}
+                  className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                    !isJewellery ? "bg-white text-[#111D32] shadow-xs" : "text-white/75 hover:text-white"
+                  }`}
+                >
+                  Garments
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveStore("jewellery")}
+                  className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                    isJewellery ? "bg-white text-[#181B22] shadow-xs" : "text-white/75 hover:text-white"
+                  }`}
+                >
+                  Jewellery
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors text-xs font-bold cursor-pointer ml-1"
+                aria-label="Close search"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+
           <form
-            onSubmit={handleFullSearch}
-            className="relative flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-white border border-fc-border hover:border-fc-border-hover focus-within:border-fc-accent focus-within:ring-3 focus-within:ring-fc-accent/15 focus-within:shadow-[0_4px_24px_rgba(197,155,39,0.18)] transition-all duration-200"
+            onSubmit={(e) => handleFullSearch(e)}
+            className="relative flex items-center gap-3 pb-2 border-b border-white/25 focus-within:border-white transition-colors"
           >
-            <span className="text-fc-accent text-lg shrink-0 flex items-center justify-center">
+            <span className="text-white/80 shrink-0 flex items-center justify-center">
               {loading ? (
-                <span className="w-5 h-5 border-2 border-fc-accent border-t-transparent rounded-full animate-spin inline-block" />
+                <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin inline-block" />
               ) : (
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                   <circle cx="11" cy="11" r="8" />
                   <path d="m21 21-4.3-4.3" />
                 </svg>
@@ -192,12 +344,13 @@ export default function SearchModal({
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={handleInputKeyDown}
               placeholder={
                 isJewellery
-                  ? "Search bridal chokers, bangles, kundan sets, rings..."
-                  : "Search pure silk sarees, kurtis, linen shirts, fabrics..."
+                  ? "Type a word — choker, pearl, kundan, jhumka, ring…"
+                  : "Type a word — silk saree, kurti, linen, anarkali, denim…"
               }
-              className="flex-1 bg-transparent text-sm sm:text-base font-semibold text-fc-text placeholder:text-[#8E929D] outline-none border-0 ring-0 shadow-none focus:outline-none focus:ring-0 focus:border-0 p-0"
+              className="flex-1 bg-transparent text-base sm:text-xl font-medium text-white placeholder:text-white/45 outline-none border-0 ring-0 shadow-none focus:outline-none focus:ring-0 p-0"
               autoComplete="off"
               spellCheck={false}
             />
@@ -209,205 +362,268 @@ export default function SearchModal({
                   setQuery("");
                   inputRef.current?.focus();
                 }}
-                className="p-1 rounded-full text-fc-text-dim hover:text-fc-text hover:bg-fc-bg transition-all cursor-pointer active:scale-90"
-                title="Clear search"
+                className="px-2.5 py-1 rounded-full bg-white/12 hover:bg-white/22 text-[10px] font-bold uppercase tracking-wider text-white transition-colors cursor-pointer"
               >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
+                Clear
               </button>
             )}
-
-            <div className="flex items-center gap-1.5 shrink-0 pl-1 border-l border-fc-border">
-              <kbd className="hidden sm:inline-block px-2 py-0.5 text-[10px] font-mono font-bold rounded-lg bg-fc-bg border border-fc-border text-fc-text-dim">
-                ESC
-              </kbd>
-              <button
-                type="button"
-                onClick={onClose}
-                className="w-7 h-7 rounded-full bg-fc-bg hover:bg-fc-border text-fc-text flex items-center justify-center transition-colors text-xs font-bold cursor-pointer active:scale-90"
-                aria-label="Close modal"
-              >
-                ✕
-              </button>
-            </div>
           </form>
         </div>
 
-        {/* Quick Trending Suggestions Bar */}
-        <div className="px-5 sm:px-6 py-2.5 border-b border-fc-border/80 bg-white/70 flex items-center gap-2 overflow-x-auto no-scrollbar">
-          <span className="text-[10px] font-extrabold uppercase tracking-widest text-fc-text-dim shrink-0 flex items-center gap-1">
-            <span>🔥</span> Popular:
-          </span>
-          <div className="flex items-center gap-1.5">
-            {chips.map((chip) => (
-              <button
-                key={chip.label}
-                type="button"
-                onClick={() => handleTagClick(chip.query)}
-                className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-all shrink-0 cursor-pointer active:scale-95 ${
-                  query.toLowerCase() === chip.query.toLowerCase()
-                    ? "bg-fc-primary text-white font-bold shadow-xs scale-105"
-                    : "bg-fc-bg text-fc-text-muted hover:bg-fc-bg-subtle hover:text-fc-accent hover:border-fc-border-hover border border-fc-border"
-                }`}
-              >
-                {chip.label}
-              </button>
-            ))}
-          </div>
-        </div>
+        {/* Two-Column Editorial Studio Body */}
+        <div className="grid grid-cols-1 md:grid-cols-12 max-h-[62vh] overflow-y-auto divide-y md:divide-y-0 md:divide-x divide-fc-border">
+          {/* Left Rail: Word-Based Live Suggestions OR Trending & Categories */}
+          <div className="md:col-span-5 p-4 sm:p-5 bg-fc-surface space-y-4">
+            {query.trim() ? (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-fc-text-dim">
+                    Word Suggestions
+                  </span>
+                  <span className="text-[10px] text-fc-accent font-semibold">
+                    {isJewellery ? "Jewellery" : "Garments"}
+                  </span>
+                </div>
 
-        {/* Search Body Results Container */}
-        <div className="max-h-[52vh] overflow-y-auto p-4 sm:p-5 space-y-3">
-          {query.trim() === "" ? (
-            /* Initial Discovery State */
-            <div className="py-10 text-center space-y-3">
-              <div className="w-14 h-14 rounded-full bg-white border border-fc-border flex items-center justify-center text-2xl mx-auto text-fc-accent shadow-sm animate-bounce-subtle">
-                {isJewellery ? "💍" : "✨"}
+                {suggestions.length > 0 ? (
+                  <ul className="space-y-1">
+                    {suggestions.map((s, idx) => {
+                      const isFocused = idx === activeIndex;
+                      return (
+                        <li key={`${s.kind}-${s.text}-${idx}`}>
+                          <button
+                            type="button"
+                            onClick={() => handleSelectSuggestion(s)}
+                            className={`w-full text-left px-3 py-2 rounded-xl flex items-center justify-between gap-2 transition-all cursor-pointer ${
+                              isFocused
+                                ? "bg-fc-primary text-fc-primary-fg shadow-xs"
+                                : "hover:bg-fc-bg-subtle text-fc-text"
+                            }`}
+                          >
+                            <div className="min-w-0 flex items-center gap-2">
+                              <span className="text-xs opacity-60">↗</span>
+                              <span className="text-xs font-semibold truncate">
+                                <HighlightWord text={s.text} query={query} />
+                              </span>
+                            </div>
+                            {s.subtitle && (
+                              <span
+                                className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full shrink-0 ${
+                                  isFocused
+                                    ? "bg-white/15 text-white"
+                                    : "bg-fc-badge-bg text-fc-badge-fg"
+                                }`}
+                              >
+                                {s.subtitle}
+                              </span>
+                            )}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  !loading && (
+                    <p className="text-xs text-fc-text-dim py-2">
+                      Press <kbd className="px-1.5 py-0.5 rounded border border-fc-border font-mono text-[10px]">↵</kbd> to search all {isJewellery ? "Jewellery" : "Garments"} for &ldquo;{query}&rdquo;.
+                    </p>
+                  )
+                )}
+
+                {categories.length > 0 && (
+                  <div className="pt-3 border-t border-fc-border space-y-2">
+                    <span className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-fc-text-dim block">
+                      Matching Collections
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {categories.map((cat) => (
+                        <Link
+                          key={cat.id}
+                          href={buildSearchUrl("", cat.slug)}
+                          onClick={onClose}
+                          className="px-3 py-1 rounded-full text-[11px] font-semibold bg-fc-badge-bg text-fc-badge-fg border border-fc-border hover:border-fc-accent transition-colors"
+                        >
+                          {cat.name} →
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
-              <div className="space-y-1">
-                <h4 className="font-display font-bold text-base text-fc-text">
-                  {isJewellery
-                    ? "Imperial Fine Jewellery & Solitaire Discovery"
-                    : "Luxury Atelier & Artisan Garments Discovery"}
-                </h4>
-                <p className="text-xs text-fc-text-dim max-w-sm mx-auto leading-relaxed">
-                  {isJewellery
-                    ? "Explore handcrafted 24K micro-plated Kundan chokers, temple jhumkas, openable bangles, and solitaire rings."
-                    : "Explore pure mulberry silk sarees, breathable French linen shirts, kurtis, and festive bridal ensembles."}
-                </p>
+            ) : (
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <span className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-fc-text-dim block">
+                    Popular in {isJewellery ? "Jewellery" : "Garments"}
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {trendingChips.map((chip) => (
+                      <button
+                        key={chip.label}
+                        type="button"
+                        onClick={() => {
+                          setQuery(chip.query);
+                          inputRef.current?.focus();
+                        }}
+                        className="px-3 py-1.5 rounded-full text-[11px] font-semibold bg-fc-bg border border-fc-border text-fc-text hover:border-fc-accent hover:bg-fc-bg-subtle transition-all cursor-pointer active:scale-95"
+                      >
+                        {chip.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {categories.length > 0 && (
+                  <div className="pt-3 border-t border-fc-border space-y-2">
+                    <span className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-fc-text-dim block">
+                      Explore Categories
+                    </span>
+                    <div className="grid grid-cols-1 gap-1">
+                      {categories.map((cat) => (
+                        <Link
+                          key={cat.id}
+                          href={buildSearchUrl("", cat.slug)}
+                          onClick={onClose}
+                          className="px-3 py-1.5 rounded-xl text-xs font-semibold text-fc-text hover:bg-fc-bg-subtle hover:text-fc-accent flex items-center justify-between transition-colors"
+                        >
+                          <span className="truncate">{cat.name}</span>
+                          <span className="text-[11px] opacity-60">→</span>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
+            )}
+          </div>
+
+          {/* Right Stage: Instant Live Matching Products / Discovery Spotlight */}
+          <div className="md:col-span-7 p-4 sm:p-5 bg-fc-bg space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-fc-text-dim">
+                {query.trim()
+                  ? `Curated Matches (${results.length})`
+                  : `Spotlight in ${isJewellery ? "Jewellery" : "Garments"}`}
+              </span>
+              {query.trim() && (
+                <button
+                  type="button"
+                  onClick={() => handleFullSearch()}
+                  className="text-[11px] font-bold text-fc-accent hover:underline cursor-pointer"
+                >
+                  View all results →
+                </button>
+              )}
             </div>
-          ) : loading && results.length === 0 ? (
-            /* Loading State */
-            <div className="py-14 text-center space-y-2.5">
-              <span className="w-8 h-8 border-2 border-fc-accent border-t-transparent rounded-full animate-spin inline-block" />
-              <p className="text-xs text-fc-text-dim font-medium">
-                {isJewellery ? "Locating jewellery masterpieces…" : "Searching atelier collections…"}
-              </p>
-            </div>
-          ) : results.length === 0 ? (
-            /* Empty Search Results */
-            <div className="py-10 text-center space-y-2.5">
-              <div className="text-3xl">🔍</div>
-              <div className="space-y-1">
+
+            {loading && results.length === 0 ? (
+              <div className="py-12 text-center space-y-2">
+                <span className="w-6 h-6 border-2 border-fc-accent border-t-transparent rounded-full animate-spin inline-block" />
+                <p className="text-xs text-fc-text-dim">Searching {isJewellery ? "Jewellery" : "Garments"}…</p>
+              </div>
+            ) : results.length === 0 ? (
+              <div className="py-10 text-center space-y-2.5 bg-fc-surface rounded-2xl border border-fc-border p-6">
                 <h4 className="font-display font-bold text-sm text-fc-text">
-                  {isJewellery
-                    ? `No matching jewellery found for "${query}"`
-                    : `No matching garments found for "${query}"`}
+                  No direct matches for &ldquo;{query}&rdquo;
                 </h4>
                 <p className="text-xs text-fc-text-dim max-w-xs mx-auto leading-relaxed">
                   {isJewellery
-                    ? "Try searching by Choker, Bangle, Kundan, Jhumka, or Ring."
-                    : "Try searching by Saree, Kurti, Linen, Denim, or Cotton."}
+                    ? "Try a keyword like Pearl, Kundan, Choker, Jhumka, Bangle, or Ring."
+                    : "Try a keyword like Saree, Silk, Kurti, Linen, Anarkali, or Shirt."}
                 </p>
-              </div>
-              <Link
-                href={isJewellery ? "/jewellery" : "/shop"}
-                onClick={onClose}
-                className="inline-block mt-2 px-5 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider bg-fc-primary text-white hover:bg-fc-primary-hover transition-all shadow-sm active:scale-95"
-              >
-                Browse Full Collection →
-              </Link>
-            </div>
-          ) : (
-            /* Populated Search Results Grid */
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between text-xs text-fc-text-dim px-1">
-                <span className="font-semibold">
-                  {isJewellery ? "💍 Jewellery Masterpieces" : "👗 Apparel Collections"} ({results.length} found)
-                </span>
-                <button
-                  onClick={() => handleFullSearch()}
-                  className="font-bold text-fc-accent hover:underline cursor-pointer flex items-center gap-1 active:scale-95"
+                <Link
+                  href={isJewellery ? "/jewellery" : "/shop"}
+                  onClick={onClose}
+                  className="inline-block mt-1 px-5 py-2 rounded-full text-xs font-bold uppercase tracking-wider bg-fc-primary text-fc-primary-fg hover:opacity-90 transition-opacity"
                 >
-                  <span>View all in boutique</span>
-                  <span>→</span>
-                </button>
+                  Browse Full Collection →
+                </Link>
               </div>
-
+            ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {results.map((product) => {
-                  const minPrice = Math.min(...product.variants.map((v) => Number(v.price)));
-                  const inStock = product.variants.some((v) => v.stockQuantity > 0);
+                {results.map((prod) => (
+                  <Link
+                    key={prod.id}
+                    href={`/products/${prod.slug}${isJewellery ? `?store=jewellery${activeSegment ? `&segment=${activeSegment}` : ""}` : ""}`}
+                    onClick={onClose}
+                    className="group flex gap-3 p-2.5 rounded-2xl bg-fc-surface hover:bg-white border border-fc-border hover:border-fc-accent transition-all duration-200 shadow-2xs hover:shadow-md"
+                  >
+                    <div className="relative h-20 w-16 shrink-0 rounded-xl overflow-hidden bg-fc-bg-subtle border border-fc-border">
+                      {prod.imageUrl ? (
+                        <Image
+                          src={prod.imageUrl}
+                          alt={prod.name}
+                          fill
+                          sizes="64px"
+                          className="object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="h-full w-full flex items-center justify-center text-[10px] text-fc-text-dim">
+                          {isJewellery ? "Jewellery" : "Garment"}
+                        </div>
+                      )}
+                    </div>
 
-                  return (
-                    <Link
-                      key={product.id}
-                      href={`/products/${product.slug}`}
-                      onClick={onClose}
-                      className="group flex gap-3 p-3 rounded-2xl bg-white hover:bg-fc-bg border border-fc-border hover:border-fc-accent transition-all duration-200 shadow-2xs hover:shadow-md active:scale-[0.98]"
-                    >
-                      {/* Product Thumbnail */}
-                      <div className="relative h-20 w-16 shrink-0 rounded-xl overflow-hidden bg-fc-bg-subtle border border-fc-border">
-                        {product.images[0] ? (
-                          <Image
-                            src={product.images[0].imageUrl}
-                            alt={product.name}
-                            fill
-                            sizes="64px"
-                            className="object-cover transition-transform duration-300 group-hover:scale-108"
-                          />
-                        ) : (
-                          <div className="h-full w-full flex items-center justify-center text-[10px] text-fc-text-dim">
-                            {isJewellery ? "Jewellery" : "Garment"}
-                          </div>
-                        )}
+                    <div className="flex-1 min-w-0 flex flex-col justify-between">
+                      <div className="space-y-0.5">
+                        <span className="text-[9px] uppercase tracking-wider font-extrabold text-fc-accent block truncate">
+                          {prod.category?.name || (isJewellery ? "Fine Jewellery" : "Apparel")}
+                        </span>
+                        <h5 className="text-xs font-bold text-fc-text group-hover:text-fc-accent transition-colors line-clamp-2 leading-snug">
+                          <HighlightWord text={prod.name} query={query} />
+                        </h5>
                       </div>
 
-                      {/* Product Info */}
-                      <div className="flex-1 min-w-0 flex flex-col justify-between">
-                        <div className="space-y-0.5">
-                          <span className="text-[9px] uppercase tracking-wider font-extrabold text-fc-accent block truncate">
-                            {product.category?.name || (isJewellery ? "Fine Jewellery" : "Apparel")}
-                          </span>
-                          <h5 className="text-xs font-bold text-fc-text group-hover:text-fc-accent transition-colors line-clamp-1 leading-snug">
-                            {product.name}
-                          </h5>
-                        </div>
-
-                        <div className="flex items-center justify-between pt-1">
-                          <span className="font-mono text-xs font-black text-fc-text">
-                            {formatINR(minPrice)}
-                          </span>
-                          <span
-                            className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${
-                              inStock ? "bg-[#E8F5E9] text-[#2E7D32]" : "bg-rose-50 text-rose-600"
-                            }`}
-                          >
-                            {inStock ? "In Stock" : "Sold Out"}
-                          </span>
-                        </div>
+                      <div className="flex items-center justify-between pt-1">
+                        <span className="font-mono text-xs font-black text-fc-text">
+                          {formatINR(prod.minPrice)}
+                        </span>
+                        <span
+                          className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${
+                            prod.inStock ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-600"
+                          }`}
+                        >
+                          {prod.inStock ? "In Stock" : "Sold Out"}
+                        </span>
                       </div>
-                    </Link>
-                  );
-                })}
+                    </div>
+                  </Link>
+                ))}
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
-        {/* Footer Navigation Bar */}
-        <div className="px-5 sm:px-6 py-3 border-t border-fc-border bg-fc-bg flex items-center justify-between text-xs text-fc-text-dim">
+        {/* Footer Hints & Direct Store Catalog CTA */}
+        <div className="px-5 sm:px-7 py-3 border-t border-fc-border bg-fc-surface flex flex-wrap items-center justify-between gap-2 text-xs text-fc-text-dim">
           <div className="flex items-center gap-3">
-            <span className="flex items-center gap-1">
-              <kbd className="font-mono bg-white border border-fc-border px-1.5 py-0.5 rounded text-[10px] font-bold shadow-2xs">↵</kbd>
-              <span>to search</span>
-            </span>
-            <span className="hidden sm:inline">•</span>
             <span className="hidden sm:flex items-center gap-1">
-              <kbd className="font-mono bg-white border border-fc-border px-1.5 py-0.5 rounded text-[10px] font-bold shadow-2xs">ESC</kbd>
-              <span>to close</span>
+              <kbd className="font-mono bg-fc-bg border border-fc-border px-1.5 py-0.5 rounded text-[10px] font-bold">↑↓</kbd>
+              <span>navigate</span>
+            </span>
+            <span className="flex items-center gap-1">
+              <kbd className="font-mono bg-fc-bg border border-fc-border px-1.5 py-0.5 rounded text-[10px] font-bold">↵</kbd>
+              <span>search</span>
+            </span>
+            <span className="flex items-center gap-1">
+              <kbd className="font-mono bg-fc-bg border border-fc-border px-1.5 py-0.5 rounded text-[10px] font-bold">ESC</kbd>
+              <span>close</span>
             </span>
           </div>
 
           <button
             type="button"
-            onClick={() => handleFullSearch()}
-            className="font-bold text-fc-text hover:text-fc-accent transition-colors cursor-pointer active:scale-95"
+            onClick={() => {
+              if (query.trim()) {
+                handleFullSearch();
+              } else {
+                pushWithBrandLogo(router, buildSearchUrl(""), activeStore);
+                onClose();
+              }
+            }}
+            className="font-bold text-fc-text hover:text-fc-accent transition-colors cursor-pointer"
           >
-            {isJewellery ? "Search Full Jewellery Maison →" : "Search Full Catalog →"}
+            {isJewellery ? "Explore Full Jewellery Collection →" : "Explore Full Garments Collection →"}
           </button>
         </div>
       </div>

@@ -263,7 +263,7 @@ export default function JewellerySegmentGateway({
 
           <h1 className="font-display text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white leading-[1.08]">
             Choose Your{" "}
-            <span className="bg-gradient-to-r from-[#F3DF9E] via-[#FFFFFF] to-[#E6A897] bg-clip-text text-transparent italic font-serif">
+            <span className="bg-gradient-to-r from-[#FFF0B8] via-[#FFFFFF] to-[#F9A8D4] bg-clip-text text-transparent italic font-serif">
               Jewellery Collection
             </span>
           </h1>

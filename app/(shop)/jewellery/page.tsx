@@ -251,9 +251,11 @@ export default async function JewelleryHomePage({
     }))
   );
 
+  const themeClass = activeSegmentConfig ? `theme-jewellery ${activeSegmentConfig.themeClass}` : "theme-jewellery";
+
   if (targetSegmentId && segmentProducts.length === 0 && activeSegmentConfig) {
     return (
-      <div className="theme-jewellery min-h-screen bg-[#F9F9FB] text-[#1B1E26] pb-24">
+      <div className={`${themeClass} min-h-screen bg-fc-bg text-fc-text pb-24`}>
         <JewellerySegmentBar activeSegment={normSeg} mode="jewellery" />
 
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 pt-12 sm:pt-20">
@@ -275,7 +277,7 @@ export default async function JewelleryHomePage({
               <Link
                 href="/jewellery?segment=artificial"
                 prefetch={true}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-[#FCE7DF] via-[#E6A897] to-[#D49B8B] text-[#1E1117] text-xs font-extrabold uppercase tracking-wider shadow-lg hover:brightness-105 transition-all"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-[#FCE7F3] via-[#F472B6] to-[#EC4899] text-[#3B0A22] text-xs font-extrabold uppercase tracking-wider shadow-lg hover:brightness-105 transition-all"
               >
                 <span>Explore Artificial Jewellery</span>
                 <span>→</span>
@@ -295,8 +297,8 @@ export default async function JewelleryHomePage({
   }
 
   return (
-    <div className="theme-jewellery min-h-screen bg-[#F9F9FB] text-[#1B1E26] pb-24">
-      {/* Segment Switcher Ribbon (Gold / Silver / Artificial / All / 3D Vaults) */}
+    <div className={`${themeClass} min-h-screen bg-fc-bg text-fc-text pb-24`}>
+      {/* Segment Switcher Ribbon (Gold / Silver / Artificial / All / Collections) */}
       <JewellerySegmentBar activeSegment={normSeg} mode="jewellery" />
 
       {/* 0. Signature Jewellery Category Icon Strip & Split Tabbed Mega-Menu */}
@@ -345,13 +347,13 @@ export default async function JewelleryHomePage({
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
         <ScrollReveal direction="up" distance={20}>
           <div className="text-center max-w-2xl mx-auto space-y-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white text-[#9A7732] text-[11px] font-bold uppercase tracking-[0.2em] border border-[#D8DCE6]">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-fc-surface text-fc-accent text-[11px] font-bold uppercase tracking-[0.2em] border border-fc-border">
               ✦ Bespoke Edits
             </span>
-            <h2 className="font-display text-2xl sm:text-4xl font-semibold text-[#1B1E26] tracking-tight">
+            <h2 className="font-display text-2xl sm:text-4xl font-semibold text-fc-text tracking-tight">
               Curated by Occasion
             </h2>
-            <p className="text-xs sm:text-sm text-[#7B8294]">
+            <p className="text-xs sm:text-sm text-fc-text-dim">
               Find signature pieces for weddings, festivals, and cocktail soirées.
             </p>
           </div>
@@ -361,9 +363,9 @@ export default async function JewelleryHomePage({
           {jewelleryOccasions.map((occ) => (
             <div
               key={occ.title}
-              className="luxury-3d-card luxury-card-hover group relative rounded-2xl sm:rounded-3xl overflow-hidden bg-white border border-[#E0E3EB] hover:border-[#C5A059] shadow-sm flex flex-col block w-full"
+              className="luxury-3d-card luxury-card-hover group relative rounded-2xl sm:rounded-3xl overflow-hidden bg-fc-surface border border-fc-border hover:border-fc-border-hover shadow-sm flex flex-col block w-full"
             >
-              <div className="relative h-36 sm:h-60 w-full overflow-hidden bg-[#F3F4F8]">
+              <div className="relative h-36 sm:h-60 w-full overflow-hidden bg-fc-bg-subtle">
                 <Image
                   src={occ.image}
                   alt={occ.title}
@@ -371,23 +373,23 @@ export default async function JewelleryHomePage({
                   sizes="(max-width: 640px) 50vw, 25vw"
                   className="object-cover group-hover:scale-108 transition-transform duration-700 ease-out"
                 />
-                <div className="absolute top-2 left-2 sm:top-3 sm:left-3 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full bg-[#1E232E]/88 text-[#F2E3BF] text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider sm:tracking-widest backdrop-blur-xs border border-[#D4B46A]/45 shadow-xs">
+                <div className="absolute top-2 left-2 sm:top-3 sm:left-3 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full bg-fc-primary/90 text-fc-primary-fg text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider sm:tracking-widest backdrop-blur-xs border border-white/20 shadow-xs">
                   {occ.tag}
                 </div>
               </div>
               <div className="p-3 sm:p-5 flex-1 flex flex-col justify-between space-y-2.5 sm:space-y-4">
                 <div className="space-y-1">
-                  <h3 className="font-display text-xs sm:text-base font-bold text-[#1B1E26] leading-snug line-clamp-2">
+                  <h3 className="font-display text-xs sm:text-base font-bold text-fc-text leading-snug line-clamp-2">
                     {occ.title}
                   </h3>
-                  <p className="text-[10px] sm:text-xs text-[#7B8294] leading-relaxed line-clamp-2 hidden sm:block">
+                  <p className="text-[10px] sm:text-xs text-fc-text-dim leading-relaxed line-clamp-2 hidden sm:block">
                     {occ.subtitle}
                   </p>
                 </div>
                 <Link
                   href={occ.href}
                   prefetch={true}
-                  className="w-full py-2 sm:py-2.5 rounded-full text-center text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-[#1B1E26] bg-[#F5F6FA] group-hover:bg-gradient-to-r group-hover:from-[#C8A458] group-hover:to-[#B89348] group-hover:text-[#171921] border border-[#E0E3EB] group-hover:border-[#D4B46A] transition-all duration-200 active:scale-95 cursor-pointer block"
+                  className="w-full py-2 sm:py-2.5 rounded-full text-center text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-fc-text bg-fc-bg-subtle hover:bg-fc-primary hover:text-fc-primary-fg border border-fc-border transition-all duration-200 active:scale-95 cursor-pointer block"
                 >
                   {occ.buttonText} →
                 </Link>
@@ -397,22 +399,54 @@ export default async function JewelleryHomePage({
         </ScrollRevealGroup>
       </section>
 
-      {/* 5. Gold & Silver Bridal Pavilion Promotional Feature Banner */}
+      {/* 5. Collection Pavilion Promotional Feature Banner */}
       <ScrollReveal direction="up" distance={30}>
         <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="relative rounded-3xl overflow-hidden bg-gradient-to-r from-[#171B24] via-[#242A37] to-[#171B24] border border-[#C5A059]/45 shadow-2xl">
-            {/* Ambient Gold & Silver Lighting */}
-            <div className="absolute -top-32 -left-32 w-80 h-80 bg-[#C5A059]/18 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute -bottom-32 -right-32 w-80 h-80 bg-[#CBD2E1]/18 rounded-full blur-3xl pointer-events-none" />
+          <div
+            className={`relative rounded-3xl overflow-hidden border shadow-2xl ${
+              normSeg === "gold"
+                ? "bg-gradient-to-r from-[#281E09] via-[#3E2D0D] to-[#1F1706] border-[#E5B83B]/55"
+                : normSeg === "silver"
+                ? "bg-gradient-to-r from-[#16202E] via-[#223044] to-[#131C28] border-[#CBD5E1]/45"
+                : normSeg === "artificial"
+                ? "bg-gradient-to-r from-[#3D1027] via-[#591839] to-[#2B0A1B] border-[#F472B6]/50"
+                : "bg-gradient-to-r from-[#171B24] via-[#242A37] to-[#171B24] border-[#C5A059]/45"
+            }`}
+          >
+            {/* Ambient Lighting */}
+            <div
+              className={`absolute -top-32 -left-32 w-80 h-80 rounded-full blur-3xl pointer-events-none ${
+                normSeg === "silver"
+                  ? "bg-[#E2E8F0]/15"
+                  : normSeg === "artificial"
+                  ? "bg-[#F472B6]/20"
+                  : "bg-[#C5A059]/20"
+              }`}
+            />
+            <div
+              className={`absolute -bottom-32 -right-32 w-80 h-80 rounded-full blur-3xl pointer-events-none ${
+                normSeg === "artificial" ? "bg-[#FBCFE8]/18" : "bg-[#CBD2E1]/18"
+              }`}
+            />
 
             <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-8 items-center p-8 sm:p-12 lg:p-14">
               <div className="lg:col-span-7 space-y-5 text-white">
-                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 border border-[#D4DAE6]/35 text-[10px] font-extrabold uppercase tracking-widest text-[#F2E3BF] shadow-md">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 border border-white/25 text-[10px] font-extrabold uppercase tracking-widest text-white/95 shadow-md">
                   <span>✦ 2026 BRIDAL PAVILION</span>
                 </div>
                 <h3 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white leading-tight">
                   The Bridal &amp; Gift Pavilion <br />
-                  <span className="bg-gradient-to-r from-[#F2E3BF] via-[#E5E8F0] to-[#D4B46A] bg-clip-text text-transparent italic font-serif">
+                  <span
+                    className={`bg-clip-text text-transparent italic font-serif ${
+                      normSeg === "gold"
+                        ? "bg-gradient-to-r from-[#FFF0B8] via-[#F0C850] to-[#E5B83B]"
+                        : normSeg === "silver"
+                        ? "bg-gradient-to-r from-[#FFFFFF] via-[#E2E8F0] to-[#94A3B8]"
+                        : normSeg === "artificial"
+                        ? "bg-gradient-to-r from-[#FCE7F3] via-[#F9A8D4] to-[#F472B6]"
+                        : "bg-gradient-to-r from-[#F2E3BF] via-[#E5E8F0] to-[#D4B46A]"
+                    }`}
+                  >
                     Complimentary Velvet Casket
                   </span>
                 </h3>
@@ -502,7 +536,17 @@ export default async function JewelleryHomePage({
       {/* 7. Jewellery Care & Craft Seal */}
       <ScrollReveal direction="up" distance={28}>
         <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="rounded-3xl bg-gradient-to-r from-[#191D26] via-[#242936] to-[#191D26] border border-[#D4DAE6]/25 p-8 sm:p-12 text-white grid grid-cols-1 md:grid-cols-3 gap-8 shadow-xl luxury-card-hover">
+          <div
+            className={`rounded-3xl border p-8 sm:p-12 text-white grid grid-cols-1 md:grid-cols-3 gap-8 shadow-xl luxury-card-hover ${
+              normSeg === "gold"
+                ? "bg-gradient-to-r from-[#281E09] via-[#3A2A0B] to-[#1F1706] border-[#E5B83B]/40"
+                : normSeg === "silver"
+                ? "bg-gradient-to-r from-[#16202E] via-[#202E42] to-[#131C28] border-[#CBD5E1]/35"
+                : normSeg === "artificial"
+                ? "bg-gradient-to-r from-[#3D1027] via-[#541736] to-[#2B0A1B] border-[#F472B6]/40"
+                : "bg-gradient-to-r from-[#191D26] via-[#242936] to-[#191D26] border-[#D4DAE6]/25"
+            }`}
+          >
             <div className="space-y-2 text-center md:text-left">
               <div className="w-12 h-12 rounded-2xl bg-white/8 border border-[#D4B46A]/40 flex items-center justify-center text-xl text-[#F2E3BF] mx-auto md:mx-0 shadow-inner">
                 ✨

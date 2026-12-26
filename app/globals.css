@@ -633,6 +633,109 @@ main {
   color: #FFFFFF !important;
 }
 
+/* Collection-Specific Jewellery Palettes: Gold (Golden), Silver (White/Cool), Artificial (Pink) */
+.theme-jewellery.theme-jewellery-gold {
+  --fc-bg: #FFFDF7;
+  --fc-bg-subtle: #FBF3DC;
+  --fc-surface: #FFFFFF;
+  --fc-border: #EADBA8;
+  --fc-border-hover: #D4A429;
+  --fc-border-focus: #6B4D08;
+  --fc-text: #221A08;
+  --fc-text-muted: #5A471E;
+  --fc-text-dim: #8A6F32;
+  --fc-primary: #3A2A08;
+  --fc-primary-hover: #523B0C;
+  --fc-primary-fg: #FFF6D6;
+  --fc-accent: #C2911C;
+  --fc-accent-hover: #9F7410;
+  --fc-accent-light: #FDF3D0;
+  --fc-highlight: #F3D98B;
+  --fc-badge-bg: #FDF5DB;
+  --fc-badge-fg: #7D5A09;
+  --fc-progress-from: #D4A429;
+  --fc-progress-via: #FFF0B8;
+  --fc-progress-to: #9F7410;
+  --scrollbar-thumb: #B68816;
+  --scrollbar-track: #FBF3DC;
+}
+
+.theme-jewellery.theme-jewellery-gold .gold-jewellery-btn,
+.theme-jewellery.theme-jewellery-gold .btn-primary {
+  background: linear-gradient(135deg, #F6DF92 0%, #D4A429 52%, #B28212 100%) !important;
+  color: #221A08 !important;
+  border-color: rgba(255, 240, 184, 0.85) !important;
+  box-shadow: 0 6px 20px rgba(194, 145, 28, 0.34) !important;
+}
+
+.theme-jewellery.theme-jewellery-silver {
+  --fc-bg: #F6F9FD;
+  --fc-bg-subtle: #EBF1F8;
+  --fc-surface: #FFFFFF;
+  --fc-border: #D5E0EC;
+  --fc-border-hover: #7E93AD;
+  --fc-border-focus: #1B283A;
+  --fc-text: #101A29;
+  --fc-text-muted: #3E4E63;
+  --fc-text-dim: #66788F;
+  --fc-primary: #1B283A;
+  --fc-primary-hover: #2A3D57;
+  --fc-primary-fg: #F8FAFC;
+  --fc-accent: #526780;
+  --fc-accent-hover: #3B4E66;
+  --fc-accent-light: #E8F0F8;
+  --fc-highlight: #DCE6F2;
+  --fc-badge-bg: #EEF4FA;
+  --fc-badge-fg: #2B3D54;
+  --fc-progress-from: #64748B;
+  --fc-progress-via: #FFFFFF;
+  --fc-progress-to: #334155;
+  --scrollbar-thumb: #64748B;
+  --scrollbar-track: #EBF1F8;
+}
+
+.theme-jewellery.theme-jewellery-silver .gold-jewellery-btn,
+.theme-jewellery.theme-jewellery-silver .btn-primary {
+  background: linear-gradient(135deg, #FFFFFF 0%, #E2E8F0 52%, #CBD5E1 100%) !important;
+  color: #0F172A !important;
+  border-color: #CBD5E1 !important;
+  box-shadow: 0 6px 20px rgba(100, 116, 139, 0.22) !important;
+}
+
+.theme-jewellery.theme-jewellery-artificial {
+  --fc-bg: #FFF7FA;
+  --fc-bg-subtle: #FCEBF2;
+  --fc-surface: #FFFFFF;
+  --fc-border: #F5C6DB;
+  --fc-border-hover: #E04F92;
+  --fc-border-focus: #7B1C4A;
+  --fc-text: #2D0C1D;
+  --fc-text-muted: #6E2F4E;
+  --fc-text-dim: #9C577A;
+  --fc-primary: #5E1438;
+  --fc-primary-hover: #7B1C4A;
+  --fc-primary-fg: #FFF0F6;
+  --fc-accent: #D63384;
+  --fc-accent-hover: #B8236D;
+  --fc-accent-light: #FCE7F3;
+  --fc-highlight: #FBCFE8;
+  --fc-badge-bg: #FCE7F3;
+  --fc-badge-fg: #9D174D;
+  --fc-progress-from: #F472B6;
+  --fc-progress-via: #FCE7F3;
+  --fc-progress-to: #DB2777;
+  --scrollbar-thumb: #D63384;
+  --scrollbar-track: #FCEBF2;
+}
+
+.theme-jewellery.theme-jewellery-artificial .gold-jewellery-btn,
+.theme-jewellery.theme-jewellery-artificial .btn-primary {
+  background: linear-gradient(135deg, #FCE7F3 0%, #F472B6 48%, #DB2777 100%) !important;
+  color: #FFFFFF !important;
+  border-color: rgba(244, 114, 182, 0.7) !important;
+  box-shadow: 0 6px 20px rgba(214, 51, 132, 0.30) !important;
+}
+
 /* Brushed Sterling Silver Accent Surface */
 .silver-surface {
   background: linear-gradient(145deg, #FFFFFF 0%, #F4F5F8 55%, #ECEEF4 100%);
