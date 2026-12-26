@@ -151,3 +151,45 @@ export function resolveProductJewellerySegment(
   // All untagged or legacy jewellery listings without explicit GOLD/SILVER tag belong to ARTIFICIAL
   return "ARTIFICIAL";
 }
+
+export function collectSegmentCategoryIds(
+  products: Array<{ category?: { id?: string | null; parent?: { id?: string | null } | null } | null }>
+): Set<string> {
+  const ids = new Set<string>();
+  for (const p of products) {
+    if (p.category?.id) ids.add(p.category.id);
+    if (p.category?.parent?.id) ids.add(p.category.parent.id);
+  }
+  return ids;
+}
+
+export function scopeCategoryTreeByIds<
+  T extends { id: string; parentId?: string | null; children?: { id: string }[] }
+>(categories: T[], matchingIds: Set<string>): T[] {
+  if (matchingIds.size === 0) return [];
+  return categories
+    .filter(
+      (cat) =>
+        matchingIds.has(cat.id) ||
+        (cat.children || []).some((ch) => matchingIds.has(ch.id))
+    )
+    .map((cat) => {
+      if (!cat.children) return cat;
+      const matchingSubs = cat.children.filter((ch) => matchingIds.has(ch.id));
+      return {
+        ...cat,
+        children: matchingSubs.length > 0 ? matchingSubs : cat.children,
+      };
+    });
+}
+
+export function scopeFlatCategoriesByIds<
+  T extends { id: string; parentId?: string | null }
+>(categories: T[], matchingIds: Set<string>): T[] {
+  if (matchingIds.size === 0) return [];
+  return categories.filter(
+    (c) =>
+      matchingIds.has(c.id) ||
+      (!c.parentId && categories.some((ch) => ch.parentId === c.id && matchingIds.has(ch.id)))
+  );
+}

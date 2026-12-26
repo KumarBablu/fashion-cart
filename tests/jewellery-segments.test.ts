@@ -1,9 +1,12 @@
 import { describe, it, expect } from "vitest";
 import {
   JEWELLERY_SEGMENTS,
+  collectSegmentCategoryIds,
   getSegmentConfig,
   normalizeJewellerySegment,
   resolveProductJewellerySegment,
+  scopeCategoryTreeByIds,
+  scopeFlatCategoriesByIds,
   segmentSlugToId,
 } from "@/lib/jewellery/segments";
 import { getStoreSwitchDestination } from "@/lib/utils/storeContext";
@@ -87,5 +90,83 @@ describe("JYOMERA Jewellery Segments (GOLD, SILVER, ARTIFICIAL)", () => {
     expect(
       getStoreSwitchDestination("garments", "/shop", new URLSearchParams("store=jewellery&segment=gold&page=2"))
     ).toEqual({ href: "/shop?store=garments" });
+  });
+
+  it("isolates segment categories cleanly for bulk-uploaded Gold jewellery without leaking Artificial categories", () => {
+    const goldProducts = [
+      {
+        department: "GOLD",
+        specifications: { jewellery_segment: "GOLD" },
+        category: {
+          id: "cat-gold-earrings",
+          name: "Gold Earrings",
+          slug: "earrings-gold-earrings",
+          parent: { id: "cat-earrings", name: "Earrings", slug: "earrings" },
+        },
+      },
+      {
+        department: "GOLD",
+        specifications: { jewellery_segment: "GOLD" },
+        category: {
+          id: "cat-gold-nathni",
+          name: "Gold Nathni",
+          slug: "nathni-gold-nathni",
+          parent: { id: "cat-nathni", name: "Nathni", slug: "nathni" },
+        },
+      },
+    ];
+
+    for (const p of goldProducts) {
+      expect(resolveProductJewellerySegment(p)).toBe("GOLD");
+    }
+
+    const goldIds = collectSegmentCategoryIds(goldProducts);
+    expect(Array.from(goldIds).sort()).toEqual([
+      "cat-earrings",
+      "cat-gold-earrings",
+      "cat-gold-nathni",
+      "cat-nathni",
+    ]);
+
+    const fullTree = [
+      {
+        id: "cat-earrings",
+        name: "Earrings",
+        slug: "earrings",
+        parentId: null,
+        children: [
+          { id: "cat-gold-earrings", name: "Gold Earrings", slug: "earrings-gold-earrings" },
+          { id: "cat-art-earrings", name: "Fashion Drops", slug: "fashion-drops" },
+        ],
+      },
+      {
+        id: "cat-nathni",
+        name: "Nathni",
+        slug: "nathni",
+        parentId: null,
+        children: [{ id: "cat-gold-nathni", name: "Gold Nathni", slug: "nathni-gold-nathni" }],
+      },
+      {
+        id: "cat-necklaces",
+        name: "Necklaces & Bridal Sets",
+        slug: "necklaces-sets",
+        parentId: null,
+        children: [{ id: "cat-kundan", name: "Kundan Chokers", slug: "kundan-chokers" }],
+      },
+    ];
+
+    const scopedTree = scopeCategoryTreeByIds(fullTree, goldIds);
+    expect(scopedTree.map((c) => c.slug)).toEqual(["earrings", "nathni"]);
+    expect(scopedTree[0].children.map((c) => c.slug)).toEqual(["earrings-gold-earrings"]);
+
+    const flatList = [
+      { id: "cat-earrings", name: "Earrings", slug: "earrings", parentId: null },
+      { id: "cat-gold-earrings", name: "Gold Earrings", slug: "earrings-gold-earrings", parentId: "cat-earrings" },
+      { id: "cat-necklaces", name: "Necklaces & Bridal Sets", slug: "necklaces-sets", parentId: null },
+    ];
+    expect(scopeFlatCategoriesByIds(flatList, goldIds).map((c) => c.slug)).toEqual([
+      "earrings",
+      "earrings-gold-earrings",
+    ]);
   });
 });

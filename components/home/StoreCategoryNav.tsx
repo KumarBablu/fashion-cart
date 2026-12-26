@@ -176,6 +176,16 @@ function getDepartmentIcon(slug: string, name: string) {
   return <HangerSilkIcon />;
 }
 
+function getJewelleryDepartmentIcon(slug: string, name: string) {
+  const s = `${slug} ${name}`.toLowerCase();
+  if (s.includes("earring") || s.includes("jhumka") || s.includes("stud") || s.includes("chandbali")) return <EarringIcon />;
+  if (s.includes("necklace") || s.includes("haar") || s.includes("choker") || s.includes("pendant")) return <NecklaceIcon />;
+  if (s.includes("bangle") || s.includes("kada") || s.includes("bracelet")) return <BangleIcon />;
+  if (s.includes("ring")) return <RingIcon />;
+  if (s.includes("nath") || s.includes("bridal") || s.includes("tikka")) return <BridalIcon />;
+  return <SparkTagIcon />;
+}
+
 export default function StoreCategoryNav({
   store = "garments",
   categories = [],
@@ -207,16 +217,71 @@ export default function StoreCategoryNav({
     (c) => !c.parentId && c.slug !== "jewellery" && c.slug !== "garments"
   );
 
-  // Build top horizontal strip items: Jewellery preserves active segment across category links
+  // Build top horizontal strip items: when inside a specific jewellery collection (Gold / Silver / Artificial),
+  // dynamically reflect ONLY the categories available in that collection rather than hardcoded Artificial categories.
+  const segmentDisplayLabel =
+    segment === "gold"
+      ? "Gold"
+      : segment === "silver"
+      ? "Silver"
+      : segment === "artificial"
+      ? "Artificial"
+      : null;
+
   const topNavItems: TopNavItem[] = isJewellery
-    ? JEWELLERY_NAV_ITEMS.filter((item) => {
-        if (!segment) return true;
-        // When already inside a specific metal house, focus the bar on item categories instead of redundant tone shortcuts
-        return item.id !== "gold" && item.id !== "silver";
-      }).map((item) => ({
-        ...item,
-        href: withJewellerySegment(item.href),
-      }))
+    ? segment
+      ? [
+          {
+            id: "all",
+            label: `All ${segmentDisplayLabel ?? "Collection"}`,
+            href: withJewellerySegment("/shop?store=jewellery"),
+            icon: <AllJewelleryIcon />,
+            variant: rootCats.length > 0 ? "photo-grid" : "icon-grid",
+            defaultTab: "category",
+          },
+          ...rootCats.map((dept) => ({
+            id: `dept-${dept.slug}`,
+            label: dept.name,
+            href: withJewellerySegment(`/shop?store=jewellery&category=${dept.slug}`),
+            deptSlug: dept.slug,
+            icon: getJewelleryDepartmentIcon(dept.slug, dept.name),
+            variant:
+              dept.children && dept.children.length > 0 ? ("photo-grid" as const) : ("icon-grid" as const),
+            defaultTab: "category" as const,
+          })),
+          {
+            id: "bridal",
+            label: "Bridal & Festive",
+            href: withJewellerySegment("/shop?store=jewellery&occasion=Bridal"),
+            icon: <BridalIcon />,
+            variant: "photo-grid",
+            defaultTab: "occasion",
+          },
+          {
+            id: "gifting",
+            label: "Special Offers",
+            href: withJewellerySegment("/shop?store=jewellery&onSale=true"),
+            icon: <GiftIcon />,
+            variant: "icon-grid",
+            defaultTab: "price",
+          },
+          ...(segment === "artificial"
+            ? [
+                {
+                  id: "under999",
+                  label: "Under ₹999",
+                  href: withJewellerySegment("/shop?store=jewellery&maxPrice=999"),
+                  icon: <SparkTagIcon />,
+                  variant: "icon-grid" as const,
+                  defaultTab: "price" as MegaTabId,
+                },
+              ]
+            : []),
+        ]
+      : JEWELLERY_NAV_ITEMS.map((item) => ({
+          ...item,
+          href: withJewellerySegment(item.href),
+        }))
     : [
         {
           id: "all",
@@ -384,14 +449,17 @@ export default function StoreCategoryNav({
       : allFlatCategories;
 
   const visualTiles =
-    scopedCategoryPool.length >= 2
+    scopedCategoryPool.length >= (isJewellery && segment ? 1 : 2)
       ? scopedCategoryPool.slice(0, 6).map((cat, idx) => ({
           label: cat.name,
           href: `${storeQueryPrefix}${isJewellery ? "&" : "?"}category=${cat.slug}`,
           img:
             normalizeImageUrl(cat.imageUrl) ||
+            normalizeImageUrl(spotlightProduct?.images?.[0]?.imageUrl) ||
             fallbackTileSet[idx % fallbackTileSet.length].img,
         }))
+      : isJewellery && segment
+      ? []
       : fallbackTileSet;
 
   const isNavItemActive = (item: TopNavItem) => {
@@ -670,6 +738,8 @@ export default function StoreCategoryNav({
 
                       {(scopedCategoryPool.length > 0
                         ? scopedCategoryPool
+                        : isJewellery && segment
+                        ? []
                         : fallbackTileSet.map((t, i) => ({
                             id: String(i),
                             name: t.label,

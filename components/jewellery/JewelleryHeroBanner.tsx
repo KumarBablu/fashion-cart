@@ -104,14 +104,23 @@ const DEFAULT_JEWELLERY_SLIDES: JewelleryBannerSlide[] = [
 
 const AUTO_CHANGE_INTERVAL_MS = 6500;
 
+type HeroCategoryRef = {
+  id: string;
+  name: string;
+  slug: string;
+  children?: { id: string; name: string; slug: string }[];
+};
+
 export default function JewelleryHeroBanner({
   products = [],
   adminBanners = [],
   segment,
+  categories = [],
 }: {
   products?: any[];
   adminBanners?: any[];
   segment?: string | null;
+  categories?: HeroCategoryRef[];
 }) {
   const [currentSlide, setCurrentSlide] = useState(0);
   const withSeg = (href: string) => {
@@ -120,22 +129,59 @@ export default function JewelleryHeroBanner({
     return href.includes("?") ? `${href}&segment=${encodeURIComponent(segment)}` : `${href}?segment=${encodeURIComponent(segment)}`;
   };
 
-  // 👑 Multi-Store Slide Engine (Dynamic Count matching Admin Banners / Catalog):
+  // Build dynamic quick-link pills from the active segment's real categories whenever possible
+  const segmentPills: { name: string; href: string }[] = (() => {
+    if (!segment) return [];
+    const candidates: { name: string; slug: string }[] = [];
+    const seen = new Set<string>();
+    for (const root of categories) {
+      if (root.slug === "jewellery" || root.slug === "garments") continue;
+      if (!seen.has(root.slug)) {
+        seen.add(root.slug);
+        candidates.push({ name: root.name, slug: root.slug });
+      }
+      if (candidates.length < 4 && root.children) {
+        for (const ch of root.children) {
+          if (!seen.has(ch.slug)) {
+            seen.add(ch.slug);
+            candidates.push({ name: ch.name, slug: ch.slug });
+          }
+          if (candidates.length >= 4) break;
+        }
+      }
+      if (candidates.length >= 4) break;
+    }
+    return candidates.slice(0, 4).map((c) => ({
+      name: `✦ ${c.name}`,
+      href: withSeg(`/shop?store=jewellery&category=${c.slug}`),
+    }));
+  })();
+
+  // 👑 Multi-Store Slide Engine:
+  // Global Artificial/storewide admin banners must NOT override Gold/Silver segment pages when those segments have live products.
   const activeHeroBanners = (adminBanners || []).filter((b) => b.position === "HERO" && b.isActive);
+  const segmentHeroBanners = segment
+    ? activeHeroBanners.filter(
+        (b) => typeof b.linkUrl === "string" && b.linkUrl.toLowerCase().includes(`segment=${segment.toLowerCase()}`)
+      )
+    : activeHeroBanners;
 
   let dynamicSlides: JewelleryBannerSlide[] = [];
 
-  if (activeHeroBanners.length > 0) {
-    dynamicSlides = activeHeroBanners.map((b, idx) => ({
+  if (segmentHeroBanners.length > 0) {
+    dynamicSlides = segmentHeroBanners.map((b, idx) => ({
       id: b.id || `admin-hero-${idx}`,
       tag: b.badge || "👑 Signature Collection",
       title: b.title || "Imperial Heritage in",
       titleHighlight: "Fine Handcrafted Jewels.",
       description: b.subtitle || "Discover masterfully crafted fine jewellery designed for royal celebrations.",
-      pills: DEFAULT_JEWELLERY_SLIDES[idx % DEFAULT_JEWELLERY_SLIDES.length].pills.map((p) => ({
-        ...p,
-        href: withSeg(p.href),
-      })),
+      pills:
+        segmentPills.length > 0
+          ? segmentPills
+          : DEFAULT_JEWELLERY_SLIDES[idx % DEFAULT_JEWELLERY_SLIDES.length].pills.map((p) => ({
+              ...p,
+              href: withSeg(p.href),
+            })),
       primaryBtnText: b.buttonText || "Shop Collection →",
       primaryBtnHref: withSeg(b.linkUrl || "/shop?store=jewellery"),
       conciergeMsg: "Hi Imperial Jewels Stylist, I would like personal jewellery recommendations!",
@@ -145,36 +191,49 @@ export default function JewelleryHeroBanner({
       masterpieceName: b.title,
       masterpieceDescription: b.subtitle || "24K Micro-Plated craftsmanship.",
       masterpiecePrice: "In Stock",
-      masterpieceHref: b.linkUrl || "/shop?store=jewellery",
+      masterpieceHref: withSeg(b.linkUrl || "/shop?store=jewellery"),
     }));
   } else if (products.length > 0) {
-    // Generate spotlight slides from the store catalog
+    // Generate spotlight slides strictly from the active segment's catalog
     const productPool = products.slice(0, 4);
     dynamicSlides = productPool.map((prod, idx) => {
       const defaultTemplate = DEFAULT_JEWELLERY_SLIDES[idx % DEFAULT_JEWELLERY_SLIDES.length];
-      const price = prod.variants?.[0]?.price
-        ? `₹${Number(prod.variants[0].price).toLocaleString("en-IN")} · In Stock`
+      const liveUnitPrice = prod.dynamicPricing?.displayPrice ?? prod.variants?.[0]?.price;
+      const price = liveUnitPrice
+        ? `₹${Math.round(Number(liveUnitPrice)).toLocaleString("en-IN")} · In Stock`
         : defaultTemplate.masterpiecePrice;
       const prodUrl = `/products/${prod.slug}?store=jewellery`;
       const prodImg = prod.images?.[0]?.imageUrl || defaultTemplate.bgImageUrl;
 
       const words = (prod.name || "").split(" ");
-      const titlePrefix = words.length > 2 ? words.slice(0, 3).join(" ") + " in" : defaultTemplate.title;
+      const titlePrefix = words.length > 2 ? words.slice(0, 3).join(" ") + " —" : defaultTemplate.title;
       const titleSuffix = words.length > 2 ? words.slice(3).join(" ") : defaultTemplate.titleHighlight;
+
+      const segmentTagPrefix =
+        segment === "gold"
+          ? "Hallmark Gold"
+          : segment === "silver"
+          ? "925 Sterling Silver"
+          : segment === "artificial"
+          ? "Fine Fashion"
+          : "Signature";
 
       return {
         id: prod.id || `jewellery-prod-${idx}`,
-        tag: prod.category?.name ? `👑 ${prod.category.name}` : defaultTemplate.tag,
+        tag: prod.category?.name ? `👑 ${segmentTagPrefix} · ${prod.category.name}` : `👑 ${segmentTagPrefix}`,
         title: titlePrefix,
         titleHighlight: titleSuffix,
         description: prod.description ? prod.description.slice(0, 160) : defaultTemplate.description,
-        pills: defaultTemplate.pills.map((p) => ({ ...p, href: withSeg(p.href) })),
+        pills:
+          segmentPills.length > 0
+            ? segmentPills
+            : defaultTemplate.pills.map((p) => ({ ...p, href: withSeg(p.href) })),
         primaryBtnText: "View Featured Jewellery →",
         primaryBtnHref: prodUrl,
-        conciergeMsg: `Hi Imperial Jewels Stylist, I would like to inquire about ${prod.name}!`,
+        conciergeMsg: `Hi Jyomera Stylist, I would like to inquire about ${prod.name}!`,
         bgImageUrl: prodImg,
-        lookbookBadge: prod.category?.name ? `👑 ${prod.category.name}` : defaultTemplate.lookbookBadge,
-        masterpieceCollection: `✦ Spotlight Piece #${idx + 1}`,
+        lookbookBadge: prod.category?.name ? `👑 ${prod.category.name}` : `✦ ${segmentTagPrefix}`,
+        masterpieceCollection: `✦ ${segmentTagPrefix} Spotlight #${idx + 1}`,
         masterpieceName: prod.name,
         masterpieceDescription: prod.description ? prod.description.slice(0, 120) : defaultTemplate.masterpieceDescription,
         masterpiecePrice: price,

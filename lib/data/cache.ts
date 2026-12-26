@@ -234,6 +234,53 @@ export async function getCachedCategories(store: string = "garments"): Promise<a
   return setToMemory(memKey, result, 300_000); // 5 min L1 cache
 }
 
+export async function getCachedJewellerySegmentCategoryIds(
+  segment?: string | null
+): Promise<string[] | null> {
+  const norm = normalizeJewellerySegment(segment);
+  if (!norm) return null;
+
+  const memKey = `jewellery_segment_cats_${norm}`;
+  const cached = getFromMemory<string[]>(memKey);
+  if (cached) return cached;
+
+  const targetSegmentId = segmentSlugToId(norm);
+  const products = await getDb("jewellery").product.findMany({
+    where: {
+      status: "ACTIVE",
+      category: {
+        isActive: true,
+        OR: [{ parentId: null }, { parent: { isActive: true } }],
+      },
+    },
+    select: {
+      department: true,
+      material: true,
+      name: true,
+      specifications: true,
+      category: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          parent: { select: { id: true, name: true, slug: true } },
+        },
+      },
+    },
+    take: 1000,
+  });
+
+  const matchingIds = new Set<string>();
+  for (const p of products) {
+    if (resolveProductJewellerySegment(p) === targetSegmentId) {
+      if (p.category?.id) matchingIds.add(p.category.id);
+      if (p.category?.parent?.id) matchingIds.add(p.category.parent.id);
+    }
+  }
+
+  return setToMemory(memKey, Array.from(matchingIds), 90_000);
+}
+
 // ============================================================================
 // 3. CATALOG FILTER FACETS CACHING (Sizes, Colours)
 // ============================================================================

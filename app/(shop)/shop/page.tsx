@@ -1,6 +1,11 @@
 import { redirect } from "next/navigation";
 import { getStoresControl } from "@/lib/stores";
-import { getCachedFilterFacets, getCachedShopProducts, getCachedCategories } from "@/lib/data/cache";
+import {
+  getCachedFilterFacets,
+  getCachedShopProducts,
+  getCachedCategories,
+  getCachedJewellerySegmentCategoryIds,
+} from "@/lib/data/cache";
 import ProductCard from "@/components/products/ProductCard";
 import ShopFilters from "@/components/products/ShopFilters";
 import StoreCategoryNav from "@/components/home/StoreCategoryNav";
@@ -8,7 +13,12 @@ import JewellerySegmentBar from "@/components/jewellery/JewellerySegmentBar";
 import Link from "next/link";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import { ScrollRevealGroup } from "@/components/ui/ScrollReveal";
-import { getSegmentConfig, normalizeJewellerySegment } from "@/lib/jewellery/segments";
+import {
+  getSegmentConfig,
+  normalizeJewellerySegment,
+  scopeCategoryTreeByIds,
+  scopeFlatCategoriesByIds,
+} from "@/lib/jewellery/segments";
 import { getEffectivePublicMetalRates } from "@/lib/jewellery/metal-rates";
 
 export const revalidate = 60;
@@ -43,7 +53,9 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   const sort = sp.sort ?? "newest";
   const page = Math.max(1, Number(sp.page ?? 1));
 
-  const [catalogData, facets, storeNavCategories, metalRatesRes] = await Promise.all([
+  const isJewellery = store === "jewellery";
+
+  const [catalogData, facets, storeNavCategories, segmentCatIds, metalRatesRes] = await Promise.all([
     getCachedShopProducts({
       store,
       categorySlug,
@@ -62,12 +74,19 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
     }),
     getCachedFilterFacets(store),
     getCachedCategories(store),
-    store === "jewellery" ? getEffectivePublicMetalRates() : Promise.resolve(null),
+    isJewellery && segmentSlug ? getCachedJewellerySegmentCategoryIds(segmentSlug) : Promise.resolve(null),
+    isJewellery ? getEffectivePublicMetalRates() : Promise.resolve(null),
   ]);
 
   const { items, total } = catalogData;
 
-  const categories = facets.categories;
+  const segmentCatIdSet = segmentCatIds ? new Set(segmentCatIds) : null;
+  const categories = segmentCatIdSet
+    ? scopeFlatCategoriesByIds(facets.categories, segmentCatIdSet)
+    : facets.categories;
+  const scopedNavCategories = segmentCatIdSet
+    ? scopeCategoryTreeByIds(storeNavCategories, segmentCatIdSet)
+    : storeNavCategories;
   const allSizes = facets.sizes.map((s) => ({ size: s }));
   const allColours = facets.colours.map((c) => ({ colour: c }));
 
@@ -111,7 +130,6 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   }
 
   const totalPages = Math.ceil(total / PAGE_SIZE);
-  const isJewellery = store === "jewellery";
 
   const themeClasses = isJewellery
     ? `theme-jewellery${activeSegmentConfig ? ` ${activeSegmentConfig.themeClass}` : ""} bg-fc-bg min-h-screen`
@@ -133,7 +151,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
       {/* Signature Store Category Icon Strip & Split Tabbed Mega-Menu */}
       <StoreCategoryNav
         store={store}
-        categories={storeNavCategories}
+        categories={scopedNavCategories}
         featuredProducts={products.slice(0, 2).map((p: any) => ({
           id: p.id,
           name: p.name,

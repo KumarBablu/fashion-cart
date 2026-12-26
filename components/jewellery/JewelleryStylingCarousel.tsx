@@ -66,7 +66,7 @@ const STORY_TEMPLATES: StorySlide[] = [
     occasionLabel: "Daily Poise",
     toneGradient: "from-[#1D222B]/85 via-[#303645]/52 to-[#14171E]/92",
     coverImage: "https://images.unsplash.com/photo-1602173574767-37ac01994b2a?w=800&auto=format&fit=crop&q=85",
-    href: "/shop?store=jewellery&category=bangles-kadas",
+    href: "/shop?store=jewellery&occasion=Daily",
   },
 ];
 

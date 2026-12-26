@@ -18,9 +18,11 @@ import JewellerySegmentBar from "@/components/jewellery/JewellerySegmentBar";
 import SubcategoriesGrid from "@/components/home/SubcategoriesGrid";
 import NewArrivalsMarquee from "@/components/home/NewArrivalsMarquee";
 import {
+  collectSegmentCategoryIds,
   getSegmentConfig,
   normalizeJewellerySegment,
   resolveProductJewellerySegment,
+  scopeCategoryTreeByIds,
   segmentSlugToId,
   type JewellerySegmentSlug,
 } from "@/lib/jewellery/segments";
@@ -202,65 +204,73 @@ export default async function JewelleryHomePage({
     : allProducts;
 
   // Scope displayed categories & subcategories to those represented in the active segment (fallback to all if none yet)
-  const matchingCategoryIds = new Set<string>();
-  for (const p of segmentProducts) {
-    if (p.category?.id) matchingCategoryIds.add(p.category.id);
-    if (p.category?.parent?.id) matchingCategoryIds.add(p.category.parent.id);
-  }
+  const matchingCategoryIds = collectSegmentCategoryIds(segmentProducts);
 
   const scopedRootCategories =
     targetSegmentId && matchingCategoryIds.size > 0
-      ? displayCategories
-          .filter(
-            (cat: any) =>
-              matchingCategoryIds.has(cat.id) ||
-              (cat.children || []).some((ch: any) => matchingCategoryIds.has(ch.id))
-          )
-          .map((cat: any) => {
-            const matchingSubs = (cat.children || []).filter((ch: any) =>
-              matchingCategoryIds.has(ch.id)
-            );
-            return {
-              ...cat,
-              children: matchingSubs.length > 0 ? matchingSubs : cat.children || [],
-            };
-          })
+      ? scopeCategoryTreeByIds(displayCategories, matchingCategoryIds)
       : displayCategories;
 
+  const flatScopedCats = scopedRootCategories.flatMap((c: any) => [c, ...(c.children || [])]);
+  const findScopedCat = (needle: string) =>
+    flatScopedCats.find(
+      (c: any) => c.slug === needle || c.slug?.includes(needle) || c.name?.toLowerCase().includes(needle)
+    );
+
   const segParamAppend = normSeg ? `&segment=${normSeg}` : "";
+  const bridalCat = findScopedCat("necklaces-sets");
+  const earringsCat = findScopedCat("earring");
+  const ringsCat = findScopedCat("rings");
+  const bangleOrNathCat = findScopedCat("bangles-kadas") || findScopedCat("nath");
 
   const jewelleryOccasions = [
     {
       title: "Royal Bridal Trousseau",
-      subtitle: "Uncut Kundan, Real Pearls & Meenakari",
+      subtitle: targetSegmentId === "GOLD"
+        ? "24K & 22K Hallmarked Bridal Heirloom Sets"
+        : "Uncut Kundan, Real Pearls & Meenakari",
       tag: activeSegmentConfig ? activeSegmentConfig.badge : "24K Gold Polish",
       image: "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=800&auto=format&fit=crop&q=80",
-      buttonText: "Explore Bridal Sets",
-      href: `/shop?store=jewellery${segParamAppend}&category=necklaces-sets`,
+      buttonText: bridalCat ? "Explore Bridal Sets" : "Explore Bridal Edit",
+      href: bridalCat
+        ? `/shop?store=jewellery${segParamAppend}&category=${bridalCat.slug}`
+        : `/shop?store=jewellery${segParamAppend}&occasion=Bridal`,
     },
     {
       title: "Sangeet & Festive Glam",
-      subtitle: "Bahubali Chandbalis & Pearl Chokers",
+      subtitle: targetSegmentId === "GOLD"
+        ? "Handcrafted Mayur Jhumkas & Floral Gold Drops"
+        : "Bahubali Chandbalis & Pearl Chokers",
       tag: "Festive Sparkle",
       image: "https://images.unsplash.com/photo-1630019852942-f89202989a59?w=800&auto=format&fit=crop&q=80",
-      buttonText: "Explore Jhumkas",
-      href: `/shop?store=jewellery${segParamAppend}&category=earrings-jhumkas`,
+      buttonText: `Explore ${earringsCat?.name || "Earrings"}`,
+      href: earringsCat
+        ? `/shop?store=jewellery${segParamAppend}&category=${earringsCat.slug}`
+        : `/shop?store=jewellery${segParamAppend}&occasion=Festive`,
     },
     {
-      title: "American Diamond Minimal",
-      subtitle: "CZ Tennis Bracelets & Solitaire Rings",
-      tag: "Rhodium Polish",
+      title: targetSegmentId === "GOLD" ? "Ceremonial Radiance" : "American Diamond Minimal",
+      subtitle: targetSegmentId === "GOLD"
+        ? "Cocktail Gold Accent Silhouettes & Solitaire Finishes"
+        : "CZ Tennis Bracelets & Solitaire Rings",
+      tag: targetSegmentId === "GOLD" ? "22K Hallmark" : "Rhodium Polish",
       image: "https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=800&auto=format&fit=crop&q=80",
-      buttonText: "Explore CZ Edits",
-      href: `/shop?store=jewellery${segParamAppend}&category=rings`,
+      buttonText: ringsCat ? `Explore ${ringsCat.name}` : "Explore Cocktail Edit",
+      href: ringsCat
+        ? `/shop?store=jewellery${segParamAppend}&category=${ringsCat.slug}`
+        : `/shop?store=jewellery${segParamAppend}&occasion=Cocktail`,
     },
     {
-      title: "Heritage Temple Jewellery",
-      subtitle: "Antique Matte Gold & Lakshmi Motifs",
+      title: targetSegmentId === "GOLD" ? "Heritage Temple & Nathni" : "Heritage Temple Jewellery",
+      subtitle: targetSegmentId === "GOLD"
+        ? "Traditional Royal Gold Naths & Meenakari Lotus Craft"
+        : "Antique Matte Gold & Lakshmi Motifs",
       tag: "Handcrafted",
       image: "https://images.unsplash.com/photo-1602173574767-37ac01994b2a?w=800&auto=format&fit=crop&q=80",
-      buttonText: "Explore Temple Haar",
-      href: `/shop?store=jewellery${segParamAppend}&category=bangles-kadas`,
+      buttonText: `Explore ${bangleOrNathCat?.name || "Collection"}`,
+      href: bangleOrNathCat
+        ? `/shop?store=jewellery${segParamAppend}&category=${bangleOrNathCat.slug}`
+        : `/shop?store=jewellery${segParamAppend}`,
     },
   ];
 
@@ -349,6 +359,7 @@ export default async function JewelleryHomePage({
         products={segmentProducts}
         adminBanners={banners}
         segment={normSeg}
+        categories={scopedRootCategories}
       />
 
       <div className="space-y-12 sm:space-y-20 pt-8 sm:pt-14">
@@ -498,11 +509,15 @@ export default async function JewelleryHomePage({
 
                 <div className="pt-2 flex flex-wrap items-center gap-4">
                   <Link
-                    href={`/shop?store=jewellery${segParamAppend}&category=necklaces-sets`}
+                    href={
+                      bridalCat
+                        ? `/shop?store=jewellery${segParamAppend}&category=${bridalCat.slug}`
+                        : `/shop?store=jewellery${segParamAppend}`
+                    }
                     prefetch={true}
                     className="px-7 py-3.5 rounded-full font-bold text-xs uppercase tracking-wider text-[#171921] bg-gradient-to-r from-[#F2E3BF] via-[#D4B46A] to-[#E5E8F0] hover:brightness-105 active:scale-95 transition-all shadow-lg cursor-pointer"
                   >
-                    Explore Bridal Sets →
+                    {bridalCat ? "Explore Bridal Sets →" : `Explore ${activeSegmentConfig ? activeSegmentConfig.title : "Bridal Pavilion"} →`}
                   </Link>
                   <Link
                     href={`/shop?store=jewellery${segParamAppend}`}
