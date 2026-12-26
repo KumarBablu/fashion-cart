@@ -659,7 +659,7 @@ export async function sendAdminAccessAttemptAlertEmail({
   const configuredEmail = settings?.notifyAdminEmail || process.env.ADMIN_NOTIFY_EMAIL;
   const adminEmails = Array.from(
     new Set(
-      ["bablusoni2825@gmail.com", "Kumar.bablu9547.sv@gmail.com", configuredEmail]
+      ["bablusoni2825@gmail.com", configuredEmail]
         .filter(Boolean)
         .map((e) => (e as string).toLowerCase().trim())
     )
