@@ -585,26 +585,31 @@ export default function ProductDetailClient({
                       className="mt-2 flex flex-wrap items-center justify-end gap-1.5 text-[10px]"
                       aria-label="Hallmark Certification Symbols and Purity"
                     >
-                      {/* Symbol 1: BIS Standard Triangle Hallmark Stamp */}
+                      {/* Symbol 1: Official Blue & Red BIS Hallmark Logo */}
                       <span
-                        title="BIS Standard Hallmark"
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FAF6EA] border border-[#D9BF78]/60 text-[#5E4312] font-bold tracking-wide shadow-2xs"
+                        title="BIS Hallmarked Jewellery"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-white border border-[#1E408A]/30 text-[#1E408A] font-extrabold tracking-wide shadow-2xs"
                       >
                         <svg
-                          width="13"
-                          height="12"
-                          viewBox="0 0 24 22"
+                          width="20"
+                          height="16"
+                          viewBox="0 0 100 78"
                           fill="none"
                           aria-hidden="true"
-                          className="text-[#9E7522] shrink-0"
+                          className="shrink-0"
                         >
+                          {/* Split Navy-Blue Chevron Triangle Frame */}
                           <path
-                            d="M12 2L22 20H2L12 2Z"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinejoin="round"
+                            d="M47 7C48.7 5.2 51.3 5.2 53 7L92.5 50.5C95.3 53.6 93.1 58.5 88.9 58.5H62.5L51 46.8H71.2C73 46.8 73.9 44.6 72.6 43.3L51.8 22C50.8 21 49.2 21 48.2 22L27.4 43.3C26.1 44.6 27 46.8 28.8 46.8H49L37.5 58.5H11.1C6.9 58.5 4.7 53.6 7.5 50.5L47 7Z"
+                            fill="#1E408A"
                           />
-                          <circle cx="12" cy="14" r="2.2" fill="currentColor" />
+                          {/* Crimson Red Center Assay Dot */}
+                          <circle cx="50" cy="36.5" r="7.2" fill="#E31E24" />
+                          {/* Curved Navy-Blue Base Cradle */}
+                          <path
+                            d="M3 57.5L8.2 64.5C9.5 66.2 11.4 67.2 13.6 67.2H86.4C88.6 67.2 90.5 66.2 91.8 64.5L97 57.5L93.8 69.5C92.8 72.6 89.9 74.8 86.6 74.8H13.4C10.1 74.8 7.2 72.6 6.2 69.5L3 57.5Z"
+                            fill="#1E408A"
+                          />
                         </svg>
                         <span>BIS</span>
                       </span>
