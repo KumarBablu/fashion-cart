@@ -268,4 +268,16 @@ describe("Jewellery GST Invoice Snapshot Calculation", () => {
     expect(inv.lines[0].huid).toBeNull();
     expect(inv.lines[0].hsn).toBe("7117");
   });
+
+  it("parses All India Bullion Astro island GL999/SL999 JSON fallback cleanly when data-aib-live tags are absent", () => {
+    const html = `
+      <astro-island props="{&quot;ref&quot;:[1,[[0,{&quot;s&quot;:[0,&quot;GL999&quot;],&quot;a&quot;:[0,128842],&quot;d&quot;:[0,-199]}],[0,{&quot;s&quot;:[0,&quot;SL999&quot;],&quot;a&quot;:[0,153362],&quot;d&quot;:[0,105]}]]]}"></astro-island>
+    `;
+    const parsed = parseAllIndiaBullionHtml(html);
+    expect(parsed).not.toBeNull();
+    expect(parsed!.rates.gold24kPerGram).toBe(12897.1);
+    expect(parsed!.rates.silver999PerGram).toBe(153.36);
+    expect(parsed!.previousCloseRates?.gold24kPerGram).toBe(12917);
+    expect(parsed!.previousCloseRates?.silver999PerGram).toBe(153.26);
+  });
 });

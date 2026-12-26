@@ -1,15 +1,21 @@
 import { getDb } from "@/lib/db";
+import {
+  EMPTY_METAL_RATES,
+  deriveGoldKaratRates,
+  parseAllIndiaBullionHtml,
+  parseIbjaRatesHtml,
+  round2,
+  type MetalRatesConfig,
+  type PreviousCloseRates,
+} from "./bullion-parser";
 
-export type MetalRatesConfig = {
-  gold24kPerGram: number;
-  gold22kPerGram: number;
-  gold21kPerGram: number;
-  gold20kPerGram: number;
-  gold18kPerGram: number;
-  gold14kPerGram: number;
-  silver999PerGram: number;
-  silver925PerGram: number;
-  updatedAtIso: string | null;
+export {
+  EMPTY_METAL_RATES,
+  deriveGoldKaratRates,
+  parseAllIndiaBullionHtml,
+  parseIbjaRatesHtml,
+  type MetalRatesConfig,
+  type PreviousCloseRates,
 };
 
 const RATE_COUNTER_IDS = {
@@ -23,37 +29,6 @@ const RATE_COUNTER_IDS = {
   silver925: "metal-rate-silver-925",
   updatedMin: "metal-rate-updated-min",
 } as const;
-
-export const EMPTY_METAL_RATES: MetalRatesConfig = {
-  gold24kPerGram: 0,
-  gold22kPerGram: 0,
-  gold21kPerGram: 0,
-  gold20kPerGram: 0,
-  gold18kPerGram: 0,
-  gold14kPerGram: 0,
-  silver999PerGram: 0,
-  silver925PerGram: 0,
-  updatedAtIso: null,
-};
-
-function round2(n: number): number {
-  return Math.round((Number(n || 0) + Number.EPSILON) * 100) / 100;
-}
-
-/**
- * Derives standard Indian karatage per-gram rates from pure 24K Gold rate.
- */
-export function deriveGoldKaratRates(rate24kPerGram: number) {
-  const base = Math.max(0, Number(rate24kPerGram) || 0);
-  return {
-    gold24kPerGram: round2(base),
-    gold22kPerGram: round2((base * 22) / 24),
-    gold21kPerGram: round2((base * 21) / 24),
-    gold20kPerGram: round2((base * 20) / 24),
-    gold18kPerGram: round2((base * 18) / 24),
-    gold14kPerGram: round2((base * 14) / 24),
-  };
-}
 
 export async function getConfiguredMetalRates(): Promise<MetalRatesConfig> {
   try {
@@ -155,12 +130,11 @@ export async function saveMetalRates(
   return finalRates;
 }
 
-export type PreviousCloseRates = Omit<MetalRatesConfig, "updatedAtIso">;
-
 export type EffectiveMetalRatesResult = {
   rates: MetalRatesConfig;
   source: "store-rate" | "live-spot" | "unconfigured";
   previousCloseRates?: PreviousCloseRates | null;
+  feedLabel?: string;
 };
 
 const SPOT_CACHE_TTL_MS = 3_000;
@@ -170,213 +144,12 @@ const gSpotCache = globalThis as unknown as {
   __fcLiveBullionCache?: {
     rates: MetalRatesConfig;
     previousCloseRates?: PreviousCloseRates | null;
+    feedLabel?: string;
     expiresAt: number;
   };
   __fcUsdInrCache?: { rate: number; expiresAt: number };
   __fcPrevCloseCache?: { rates: PreviousCloseRates; expiresAt: number };
 };
-
-function parseInrNumber(raw?: string | null): number | null {
-  if (!raw) return null;
-  const cleaned = raw.replace(/[^0-9.]/g, "");
-  if (!cleaned) return null;
-  const val = Number(cleaned);
-  return Number.isFinite(val) && val > 0 ? val : null;
-}
-
-/**
- * Parses live Zaveri Bazar (Mumbai Reference Rate) Gold & Silver INR rates and
- * vs-previous-close deltas from All India Bullion public HTML (`data-aib-live` tags).
- */
-export function parseAllIndiaBullionHtml(html: string): {
-  rates: Omit<MetalRatesConfig, "updatedAtIso">;
-  previousCloseRates: PreviousCloseRates | null;
-  source: string;
-} | null {
-  if (!html) return null;
-
-  const extractFirst = (attr: string): number | null => {
-    const escaped = attr.replace(/\./g, "\\.");
-    const re = new RegExp(`data-aib-live="${escaped}"[^>]*>([^<]+)<`, "i");
-    const m = html.match(re);
-    return parseInrNumber(m?.[1]);
-  };
-
-  const g24_10g = extractFirst("gold.24k.g10");
-  const g22_10g = extractFirst("gold.22k.g10");
-  const g18_10g = extractFirst("gold.18k.g10");
-  const s999_1kg = extractFirst("silver.999.kg1");
-
-  if (!g24_10g || !s999_1kg || g24_10g < 10_000 || s999_1kg < 5_000) {
-    return null;
-  }
-
-  const gold24k = round2(g24_10g / 10);
-  const derived = deriveGoldKaratRates(gold24k);
-  const gold22k = g22_10g ? round2(g22_10g / 10) : derived.gold22kPerGram;
-  const gold18k = g18_10g ? round2(g18_10g / 10) : derived.gold18kPerGram;
-  const silver999 = round2(s999_1kg / 1000);
-  const silver925 = round2(silver999 * 0.925);
-
-  const rates: Omit<MetalRatesConfig, "updatedAtIso"> = {
-    gold24kPerGram: gold24k,
-    gold22kPerGram: gold22k,
-    gold21kPerGram: derived.gold21kPerGram,
-    gold20kPerGram: derived.gold20kPerGram,
-    gold18kPerGram: gold18k,
-    gold14kPerGram: derived.gold14kPerGram,
-    silver999PerGram: silver999,
-    silver925PerGram: silver925,
-  };
-
-  // Extract "Gold 999 ▼ ₹219/10 g ... vs previous close" & "Silver 999 ▲ ₹86/kg ... vs previous close"
-  const goldDeltaMatch = html.match(
-    /Gold 999[\s\S]{0,180}?(?:aria-hidden="true">|<span[^>]*>)?\s*(▲|▼|&#9650;|&#9660;|\\u25b2|\\u25bc)?[^₹\d<]{0,25}₹\s*([0-9,]+)\s*\/\s*10\s*g/i
-  );
-  const silverDeltaMatch = html.match(
-    /Silver 999[\s\S]{0,180}?(?:aria-hidden="true">|<span[^>]*>)?\s*(▲|▼|&#9650;|&#9660;|\\u25b2|\\u25bc)?[^₹\d<]{0,25}₹\s*([0-9,]+)\s*\/\s*kg/i
-  );
-
-  let previousCloseRates: PreviousCloseRates | null = null;
-  if (goldDeltaMatch || silverDeltaMatch) {
-    let prevG24 = gold24k;
-    if (goldDeltaMatch) {
-      const snippet = goldDeltaMatch[0];
-      const isDown = /▼|&#9660;|text-rose/i.test(snippet);
-      const delta10g = parseInrNumber(goldDeltaMatch[2]) ?? 0;
-      const signedPerGram = (isDown ? -1 : 1) * (delta10g / 10);
-      prevG24 = round2(Math.max(1, gold24k - signedPerGram));
-    }
-
-    const ratio = prevG24 / gold24k;
-    let prevS999 = silver999;
-    if (silverDeltaMatch) {
-      const snippet = silverDeltaMatch[0];
-      const isDown = /▼|&#9660;|text-rose/i.test(snippet);
-      const deltaKg = parseInrNumber(silverDeltaMatch[2]) ?? 0;
-      const signedPerGram = (isDown ? -1 : 1) * (deltaKg / 1000);
-      prevS999 = round2(Math.max(0.1, silver999 - signedPerGram));
-    }
-
-    previousCloseRates = {
-      gold24kPerGram: prevG24,
-      gold22kPerGram: round2(gold22k * ratio),
-      gold21kPerGram: round2(derived.gold21kPerGram * ratio),
-      gold20kPerGram: round2(derived.gold20kPerGram * ratio),
-      gold18kPerGram: round2(gold18k * ratio),
-      gold14kPerGram: round2(derived.gold14kPerGram * ratio),
-      silver999PerGram: prevS999,
-      silver925PerGram: round2(prevS999 * 0.925),
-    };
-  }
-
-  return {
-    rates,
-    previousCloseRates,
-    source: "Live Zaveri Bazar Reference Rate (INR)",
-  };
-}
-
-/**
- * Parses official IBJA (India Bullion & Jewellers Association, Mumbai) rates & history
- * from https://www.ibjarates.com/ HTML as an authoritative Indian fallback feed.
- */
-export function parseIbjaRatesHtml(html: string): {
-  rates: Omit<MetalRatesConfig, "updatedAtIso">;
-  previousCloseRates: PreviousCloseRates | null;
-  source: string;
-} | null {
-  if (!html) return null;
-
-  const extractById = (id: string): number | null => {
-    const re = new RegExp(`id="${id}"[^>]*>([^<]+)<`, "i");
-    const m = html.match(re);
-    return parseInrNumber(m?.[1]);
-  };
-
-  let g24 = extractById("GoldRatesCompare999");
-  let g22 = extractById("GoldRatesCompare916");
-  const g18 = extractById("GoldRatesCompare750");
-  const g14 = extractById("GoldRatesCompare585");
-
-  const decodeHiddenJson = (id: string): any | null => {
-    const re = new RegExp(`id="${id}"[^>]*value="([^"]+)"`, "i");
-    const m = html.match(re);
-    if (!m?.[1]) return null;
-    try {
-      const unescaped = m[1]
-        .replace(/&quot;/g, '"')
-        .replace(/&amp;/g, "&")
-        .replace(/&#39;/g, "'");
-      return JSON.parse(unescaped);
-    } catch {
-      return null;
-    }
-  };
-
-  const hdnGold = decodeHiddenJson("HdnGold");
-  const hdnSilver = decodeHiddenJson("HdnSilver");
-
-  const goldArr: number[] = Array.isArray(hdnGold?.purity999) ? hdnGold.purity999 : [];
-  const gold916Arr: number[] = Array.isArray(hdnGold?.purity916) ? hdnGold.purity916 : [];
-  const silverArr: number[] = Array.isArray(hdnSilver?.silverRate) ? hdnSilver.silverRate : [];
-
-  if (goldArr.length > 0 && Number(goldArr[goldArr.length - 1]) > 10_000) {
-    g24 = round2(Number(goldArr[goldArr.length - 1]) / 10);
-  }
-  if (gold916Arr.length > 0 && Number(gold916Arr[gold916Arr.length - 1]) > 10_000) {
-    g22 = round2(Number(gold916Arr[gold916Arr.length - 1]) / 10);
-  }
-
-  const s999Kg = silverArr.length > 0 ? Number(silverArr[silverArr.length - 1]) : null;
-  if (!g24 || g24 < 1000 || !s999Kg || s999Kg < 1000) {
-    return null;
-  }
-
-  const derived = deriveGoldKaratRates(g24);
-  const gold22k = g22 && g22 > 0 ? round2(g22) : derived.gold22kPerGram;
-  const gold18k = g18 && g18 > 0 ? round2(g18) : derived.gold18kPerGram;
-  const gold14k = g14 && g14 > 0 ? round2(g14) : derived.gold14kPerGram;
-  const silver999 = round2(s999Kg / 1000);
-
-  let previousCloseRates: PreviousCloseRates | null = null;
-  if (goldArr.length >= 2 && silverArr.length >= 2) {
-    const prevG24 = round2(Number(goldArr[goldArr.length - 2]) / 10);
-    const prevG22 =
-      gold916Arr.length >= 2
-        ? round2(Number(gold916Arr[gold916Arr.length - 2]) / 10)
-        : round2((prevG24 * 22) / 24);
-    const ratio = prevG24 > 0 && g24 > 0 ? prevG24 / g24 : 1;
-    const prevS999 = round2(Number(silverArr[silverArr.length - 2]) / 1000);
-    if (prevG24 > 0 && prevS999 > 0) {
-      previousCloseRates = {
-        gold24kPerGram: prevG24,
-        gold22kPerGram: prevG22,
-        gold21kPerGram: round2(derived.gold21kPerGram * ratio),
-        gold20kPerGram: round2(derived.gold20kPerGram * ratio),
-        gold18kPerGram: round2(gold18k * ratio),
-        gold14kPerGram: round2(gold14k * ratio),
-        silver999PerGram: prevS999,
-        silver925PerGram: round2(prevS999 * 0.925),
-      };
-    }
-  }
-
-  return {
-    rates: {
-      gold24kPerGram: g24,
-      gold22kPerGram: gold22k,
-      gold21kPerGram: derived.gold21kPerGram,
-      gold20kPerGram: derived.gold20kPerGram,
-      gold18kPerGram: gold18k,
-      gold14kPerGram: gold14k,
-      silver999PerGram: silver999,
-      silver925PerGram: round2(silver999 * 0.925),
-    },
-    previousCloseRates,
-    source: "Official IBJA India Bullion Benchmark (INR)",
-  };
-}
 
 function shiftIsoDate(isoDate: string, daysBack: number): string | null {
   const m = isoDate.match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -463,10 +236,15 @@ export async function getEffectivePublicMetalRates(forceFresh = false): Promise<
   if (!forceFresh && cached && cached.expiresAt > Date.now()) {
     const previousCloseRates =
       cached.previousCloseRates ?? (await getPreviousCloseBullionRates());
-    return { rates: cached.rates, source: "live-spot", previousCloseRates };
+    return {
+      rates: cached.rates,
+      source: "live-spot",
+      previousCloseRates,
+      feedLabel: cached.feedLabel,
+    };
   }
 
-  const spot = await fetchLiveBullionSpotRates(4500);
+  const spot = await fetchLiveBullionSpotRates(6000);
   if (spot && (spot.rates.gold24kPerGram > 0 || spot.rates.silver999PerGram > 0)) {
     const previousCloseRates =
       spot.previousCloseRates ?? (await getPreviousCloseBullionRates());
@@ -477,9 +255,15 @@ export async function getEffectivePublicMetalRates(forceFresh = false): Promise<
     gSpotCache.__fcLiveBullionCache = {
       rates: withTimestamp,
       previousCloseRates,
+      feedLabel: spot.source,
       expiresAt: Date.now() + SPOT_CACHE_TTL_MS,
     };
-    return { rates: withTimestamp, source: "live-spot", previousCloseRates };
+    return {
+      rates: withTimestamp,
+      source: "live-spot",
+      previousCloseRates,
+      feedLabel: spot.source,
+    };
   }
 
   return { rates: configured, source: "unconfigured", previousCloseRates: null };
@@ -526,39 +310,78 @@ async function getCachedUsdInr(signal?: AbortSignal): Promise<number | null> {
  * Best-effort live spot bullion fetch prioritizing real-time Indian Zaveri Bazar rates
  * (All India Bullion reference feed) with XAU/XAG + CDN INR fallbacks.
  */
-export async function fetchLiveBullionSpotRates(timeoutMs = 5000): Promise<{
+export async function fetchLiveBullionSpotRates(timeoutMs = 6000): Promise<{
   rates: Omit<MetalRatesConfig, "updatedAtIso">;
   previousCloseRates?: PreviousCloseRates | null;
   source: string;
   marketUpdatedAtIso?: string | null;
 } | null> {
-  const makeSignal = () =>
+  const makeSignal = (ms = timeoutMs) =>
     typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
-      ? AbortSignal.timeout(timeoutMs)
+      ? AbortSignal.timeout(ms)
       : undefined;
 
-  // 1 & 2. Fetch Indian Zaveri Bazar (All India Bullion) & Official IBJA concurrently for sub-second response
-  const [aibOutcome, ibjaOutcome] = await Promise.allSettled([
+  const browserHeaders: Record<string, string> = {
+    "User-Agent":
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    Accept:
+      "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+    "Accept-Language": "en-IN,en-GB;q=0.9,en-US;q=0.8,en;q=0.7",
+    "Cache-Control": "no-cache",
+    Pragma: "no-cache",
+    "Sec-Fetch-Dest": "document",
+    "Sec-Fetch-Mode": "navigate",
+    "Sec-Fetch-Site": "none",
+    "Sec-Fetch-User": "?1",
+    "Upgrade-Insecure-Requests": "1",
+  };
+
+  // Optional Mumbai Edge relay URL when running inside Vercel production (static allowlisted host, zero SSRF)
+  const edgeRelayUrl =
+    process.env.VERCEL === "1"
+      ? "https://jyomera.vercel.app/api/jewellery/aib-edge"
+      : null;
+
+  // 1, 2 & 3. Fetch All India Bullion (direct + gold-rate-today + bom1 Edge relay) & Official IBJA concurrently
+  const [aibHomeOutcome, aibTodayOutcome, aibEdgeOutcome, ibjaOutcome] = await Promise.allSettled([
     fetch("https://allindiabullion.com/", {
       cache: "no-store",
       signal: makeSignal(),
-      headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
-        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language": "en-IN,en;q=0.9",
-      },
+      headers: browserHeaders,
     }).then(async (res) => (res.ok ? parseAllIndiaBullionHtml(await res.text()) : null)),
+    fetch("https://allindiabullion.com/gold-rate-today", {
+      cache: "no-store",
+      signal: makeSignal(),
+      headers: browserHeaders,
+    }).then(async (res) => (res.ok ? parseAllIndiaBullionHtml(await res.text()) : null)),
+    edgeRelayUrl
+      ? fetch(edgeRelayUrl, { cache: "no-store", signal: makeSignal() }).then(async (res) => {
+          if (!res.ok) return null;
+          const json = await res.json();
+          if (json?.ok && json?.rates?.gold24kPerGram > 0) {
+            return {
+              rates: json.rates as Omit<MetalRatesConfig, "updatedAtIso">,
+              previousCloseRates: (json.previousCloseRates ?? null) as PreviousCloseRates | null,
+              source: (json.feedLabel as string) || "Live AIB Reference Rate (INR)",
+            };
+          }
+          return null;
+        })
+      : Promise.resolve(null),
     fetch("https://www.ibjarates.com/", {
       cache: "no-store",
       signal: makeSignal(),
       headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+        "User-Agent": browserHeaders["User-Agent"],
         Accept: "text/html,application/xhtml+xml",
       },
     }).then(async (res) => (res.ok ? parseIbjaRatesHtml(await res.text()) : null)),
   ]);
 
-  const aibParsed = aibOutcome.status === "fulfilled" ? aibOutcome.value : null;
+  const aibParsed =
+    (aibHomeOutcome.status === "fulfilled" ? aibHomeOutcome.value : null) ??
+    (aibTodayOutcome.status === "fulfilled" ? aibTodayOutcome.value : null) ??
+    (aibEdgeOutcome.status === "fulfilled" ? aibEdgeOutcome.value : null);
   if (aibParsed) {
     return {
       rates: aibParsed.rates,

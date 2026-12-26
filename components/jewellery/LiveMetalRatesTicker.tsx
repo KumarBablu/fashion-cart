@@ -75,21 +75,30 @@ export default function LiveMetalRatesTicker({
   const [tickDeltas, setTickDeltas] = useState<Partial<Record<RateKey, DeltaEntry>>>({});
   const [flashTickAt, setFlashTickAt] = useState<number>(0);
   const prevRatesRef = useRef<MetalRatesConfig | null>(initialRates);
+  const sourceRef = useRef<RateSource>(initialSource);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setRates(initialRates);
     setSource(initialSource);
+    sourceRef.current = initialSource;
     if (initialPrevCloseRates) setPrevClose(initialPrevCloseRates);
     if (initialRates && !prevRatesRef.current) {
       prevRatesRef.current = initialRates;
     }
   }, [initialRates, initialSource, initialPrevCloseRates]);
 
+  useEffect(() => {
+    if (!flashTickAt) return;
+    const t = setTimeout(() => setFlashTickAt(0), 1900);
+    return () => clearTimeout(t);
+  }, [flashTickAt]);
+
   const fetchLatestRates = useCallback(async () => {
     try {
+      const currentSource = sourceRef.current;
       const url =
-        source === "store-rate"
+        currentSource === "store-rate"
           ? "/api/jewellery/metal-rates"
           : "/api/jewellery/metal-rates?fresh=1";
       const res = await fetch(url, { cache: "no-store" });
@@ -131,16 +140,19 @@ export default function LiveMetalRatesTicker({
           router.refresh();
         }
       }
-      if (data?.source) setSource(data.source);
+      if (data?.source) {
+        sourceRef.current = data.source;
+        setSource(data.source);
+      }
     } catch {
       // Non-fatal silent background poll error
     }
-  }, [router, source]);
+  }, [router]);
 
-  // Silent background polling (every 5s on live-spot, 45s on fixed override)
+  // Silent background polling (every 3s on live-spot matching AIB/API freshness, 45s on fixed override)
   useEffect(() => {
     let cancelled = false;
-    const pollMs = source === "store-rate" ? 45_000 : 5_000;
+    const pollMs = source === "store-rate" ? 45_000 : 3_000;
 
     const runSync = () => {
       if (!cancelled && typeof document !== "undefined" && document.visibilityState !== "hidden") {
@@ -184,21 +196,23 @@ export default function LiveMetalRatesTicker({
   const hasSilver = Boolean(rates && (rates.silver999PerGram > 0 || rates.silver925PerGram > 0));
   if (!hasGold && !hasSilver) return null;
 
-  // Prefer live mid-session tick delta if present, otherwise real 24h change vs previous close
+  // Show vs-previous-close session movement continuously, while flashing live mid-session tick direction briefly
   const getMovement = (key: RateKey, currentVal: number): DeltaEntry | null => {
-    const liveTick = tickDeltas[key];
-    if (liveTick) return liveTick;
-    if (!prevClose || source !== "live-spot") return null;
-    const baseVal = Number(prevClose[key] || 0);
-    if (baseVal <= 0 || currentVal <= 0) return null;
-    const diff = Math.round((currentVal - baseVal) * 100) / 100;
-    if (Math.abs(diff) < 0.01) return null;
-    return {
-      diff,
-      pct: (diff / baseVal) * 100,
-      dir: diff > 0 ? "up" : "down",
-      kind: "session",
-    };
+    if (prevClose && source === "live-spot") {
+      const baseVal = Number(prevClose[key] || 0);
+      if (baseVal > 0 && currentVal > 0) {
+        const diff = Math.round((currentVal - baseVal) * 100) / 100;
+        if (Math.abs(diff) >= 0.01) {
+          return {
+            diff,
+            pct: (diff / baseVal) * 100,
+            dir: diff > 0 ? "up" : "down",
+            kind: "session",
+          };
+        }
+      }
+    }
+    return tickDeltas[key] ?? null;
   };
 
   const goldItems: { key: RateKey; label: string; purity: string; rate: number }[] = hasGold
@@ -409,6 +423,7 @@ export default function LiveMetalRatesTicker({
     : null;
 
   const headlineDelta = activeSegment === "silver" ? sDelta : g24Delta;
+  const headlineTick = tickDeltas[activeSegment === "silver" ? primarySilverKey : "gold24kPerGram"];
 
   return (
     <div ref={containerRef} className="relative">
@@ -417,8 +432,8 @@ export default function LiveMetalRatesTicker({
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         className={`inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 hover:bg-white/18 border text-[10px] sm:text-[11px] font-semibold text-white transition-all cursor-pointer max-w-full ${
-          isFreshFlash && headlineDelta?.kind === "tick"
-            ? headlineDelta.dir === "up"
+          isFreshFlash && headlineTick
+            ? headlineTick.dir === "up"
               ? "border-emerald-400/75 bg-emerald-500/20"
               : "border-rose-400/75 bg-rose-500/20"
             : "border-white/20"
