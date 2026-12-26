@@ -67,6 +67,9 @@ export default function ProductsManager({
 }) {
   const router = useRouter();
   const { success, error: toastError } = useToast();
+  const isJewellery = store === "jewellery";
+  const itemTerm = isJewellery ? "piece" : "garment";
+  const itemsTerm = isJewellery ? "pieces" : "garments";
 
   const [products, setProducts] = useState<ProductItem[]>(initialProducts);
   const [searchTerm, setSearchTerm] = useState("");
@@ -286,10 +289,6 @@ export default function ProductsManager({
     }
   }
 
-  const isJewellery = store === "jewellery";
-  const itemTerm = isJewellery ? "piece" : "garment";
-  const itemsTerm = isJewellery ? "pieces" : "garments";
-
   return (
     <div className="w-full space-y-4 pb-20">
       {/* 1. TOP HEADER & FILTER CONTROLS */}
@@ -301,7 +300,7 @@ export default function ProductsManager({
               <span>{isJewellery ? "💍" : "👗"}</span> {isJewellery ? "Jewellery Catalog & Products Manager" : "Catalog & Products Manager"}
             </h1>
             <p className="text-xs text-slate-500 mt-0.5">
-              Full management of {isJewellery ? "handcrafted artificial fine jewellery" : "luxury garments"}, stock, and bulk actions ({products.length} {itemsTerm} total)
+              Full management of {isJewellery ? "Gold, 925 Silver & fine artificial jewellery" : "luxury garments"}, stock, and bulk actions ({products.length} {itemsTerm} total)
             </p>
           </div>
 
