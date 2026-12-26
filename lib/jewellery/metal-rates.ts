@@ -171,7 +171,7 @@ export async function getEffectivePublicMetalRates(): Promise<EffectiveMetalRate
     return { rates: cached.rates, source: "live-spot" };
   }
 
-  const spot = await fetchLiveBullionSpotRates(2500);
+  const spot = await fetchLiveBullionSpotRates(4000);
   if (spot && (spot.rates.gold24kPerGram > 0 || spot.rates.silver999PerGram > 0)) {
     const withTimestamp: MetalRatesConfig = {
       ...spot.rates,
@@ -187,73 +187,119 @@ export async function getEffectivePublicMetalRates(): Promise<EffectiveMetalRate
   return { rates: configured, source: "unconfigured" };
 }
 
+const TROY_OZ_GRAMS = 31.1034768;
+
+function buildSpotResult(gold24kPerGram: number, silver999PerGram: number, source: string) {
+  const derived = deriveGoldKaratRates(round2(gold24kPerGram));
+  const silver999 = round2(silver999PerGram);
+  return {
+    rates: {
+      ...derived,
+      silver999PerGram: silver999,
+      silver925PerGram: round2(silver999 * 0.925),
+    },
+    source,
+  };
+}
+
 /**
- * Best-effort live spot bullion fetch (USD XAU/XAG converted via USD/INR)
- * so Admin can auto-populate rates with 1 click and review before saving.
+ * Best-effort live spot bullion fetch using real-time XAU/XAG USD + INR FX feeds
+ * with CDN currency-api fallback so both Admin 1-click fetch and Storefront ticker
+ * succeed reliably on serverless runtimes.
  */
 export async function fetchLiveBullionSpotRates(timeoutMs = 5000): Promise<{
   rates: Omit<MetalRatesConfig, "updatedAtIso">;
   source: string;
 } | null> {
-  try {
-    const signal = typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
+  const makeSignal = () =>
+    typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
       ? AbortSignal.timeout(timeoutMs)
       : undefined;
 
-    const [metalRes, fxRes] = await Promise.all([
-      fetch("https://data-asg.goldprice.org/dbXRates/INR", { cache: "no-store", signal }),
+  // 1. Primary: Real-time XAU + XAG USD spot × USD/INR FX
+  try {
+    const signal = makeSignal();
+    const [xauRes, xagRes, fxRes] = await Promise.all([
+      fetch("https://api.gold-api.com/price/XAU", { cache: "no-store", signal }),
+      fetch("https://api.gold-api.com/price/XAG", { cache: "no-store", signal }),
       fetch("https://open.er-api.com/v6/latest/USD", { cache: "no-store", signal }),
     ]);
 
-    if (metalRes.ok) {
-      const data = await metalRes.json();
+    if (xauRes.ok && xagRes.ok && fxRes.ok) {
+      const [xauData, xagData, fxData] = await Promise.all([
+        xauRes.json(),
+        xagRes.json(),
+        fxRes.json(),
+      ]);
+      const xauUsd = Number(xauData?.price);
+      const xagUsd = Number(xagData?.price);
+      const usdInr = Number(fxData?.rates?.INR);
+      if (xauUsd > 0 && xagUsd > 0 && usdInr > 0) {
+        return buildSpotResult(
+          (xauUsd * usdInr) / TROY_OZ_GRAMS,
+          (xagUsd * usdInr) / TROY_OZ_GRAMS,
+          "Live Spot Bullion (XAU/XAG × INR)"
+        );
+      }
+    }
+  } catch {
+    // Fall through to CDN mirror
+  }
+
+  // 2. Fallback: jsDelivr CDN currency-api (XAU/XAG direct INR troy oz rates)
+  try {
+    const signal = makeSignal();
+    const [xauCdnRes, xagCdnRes] = await Promise.all([
+      fetch("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/xau.json", {
+        cache: "no-store",
+        signal,
+      }),
+      fetch("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/xag.json", {
+        cache: "no-store",
+        signal,
+      }),
+    ]);
+
+    if (xauCdnRes.ok && xagCdnRes.ok) {
+      const [xauCdn, xagCdn] = await Promise.all([xauCdnRes.json(), xagCdnRes.json()]);
+      const xauInr = Number(xauCdn?.xau?.inr);
+      const xagInr = Number(xagCdn?.xag?.inr);
+      if (xauInr > 0 && xagInr > 0) {
+        return buildSpotResult(
+          xauInr / TROY_OZ_GRAMS,
+          xagInr / TROY_OZ_GRAMS,
+          "Global Bullion Reference (INR)"
+        );
+      }
+    }
+  } catch {
+    // Fall through to goldprice.org
+  }
+
+  // 3. Secondary Fallback: goldprice.org INR endpoint
+  try {
+    const res = await fetch("https://data-asg.goldprice.org/dbXRates/INR", {
+      cache: "no-store",
+      signal: makeSignal(),
+      headers: {
+        "User-Agent": "Mozilla/5.0 (compatible; JyomeraStore/1.0)",
+        Accept: "application/json",
+      },
+    });
+    if (res.ok) {
+      const data = await res.json();
       const item = data?.items?.[0];
       if (item && Number(item.xauPrice) > 0 && Number(item.xagPrice) > 0) {
-        // Troy ounce = 31.1034768 grams
-        const gold24k = round2(Number(item.xauPrice) / 31.1034768);
-        const silver999 = round2(Number(item.xagPrice) / 31.1034768);
-        const derived = deriveGoldKaratRates(gold24k);
-        return {
-          rates: {
-            ...derived,
-            silver999PerGram: silver999,
-            silver925PerGram: round2(silver999 * 0.925),
-          },
-          source: "Live Spot INR (XAU/XAG)",
-        };
+        return buildSpotResult(
+          Number(item.xauPrice) / TROY_OZ_GRAMS,
+          Number(item.xagPrice) / TROY_OZ_GRAMS,
+          "Live Spot INR (XAU/XAG)"
+        );
       }
     }
-
-    if (fxRes.ok) {
-      const fxData = await fxRes.json();
-      const usdInr = Number(fxData?.rates?.INR);
-      if (usdInr > 0) {
-        // Fallback secondary metal endpoint in USD if goldprice INR endpoint unavailable
-        const usdMetalRes = await fetch("https://data-asg.goldprice.org/dbXRates/USD", {
-          cache: "no-store",
-          signal,
-        });
-        if (usdMetalRes.ok) {
-          const usdData = await usdMetalRes.json();
-          const item = usdData?.items?.[0];
-          if (item && Number(item.xauPrice) > 0 && Number(item.xagPrice) > 0) {
-            const gold24k = round2((Number(item.xauPrice) * usdInr) / 31.1034768);
-            const silver999 = round2((Number(item.xagPrice) * usdInr) / 31.1034768);
-            const derived = deriveGoldKaratRates(gold24k);
-            return {
-              rates: {
-                ...derived,
-                silver999PerGram: silver999,
-                silver925PerGram: round2(silver999 * 0.925),
-              },
-              source: "Live Bullion USD × INR FX",
-            };
-          }
-        }
-      }
-    }
-    return null;
   } catch {
     return null;
   }
+
+  return null;
 }
