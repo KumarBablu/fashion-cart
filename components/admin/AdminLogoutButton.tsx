@@ -3,7 +3,13 @@
 import { useState } from "react";
 import { clearClientSessionMarkers } from "@/lib/auth/client-session";
 
-export default function AdminLogoutButton({ className }: { className?: string }) {
+export default function AdminLogoutButton({
+  className,
+  portalLoginPath,
+}: {
+  className?: string;
+  portalLoginPath?: string;
+}) {
   const [loggingOut, setLoggingOut] = useState(false);
 
   async function logout() {
@@ -15,7 +21,12 @@ export default function AdminLogoutButton({ className }: { className?: string })
     } catch {
       // ignore
     } finally {
-      window.location.href = "/atelier-studio-7k9x/login";
+      if (portalLoginPath) {
+        window.location.href = portalLoginPath;
+      } else {
+        const seg = window.location.pathname.split("/").filter(Boolean)[0];
+        window.location.href = seg && seg !== "admin" ? `/${seg}/login` : "/";
+      }
     }
   }
 

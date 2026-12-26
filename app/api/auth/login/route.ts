@@ -5,7 +5,7 @@ import { createSession, setSessionCookie, syncUserToStore } from "@/lib/auth/ses
 import { createAdminOtpChallenge, maskEmail } from "@/lib/auth/admin-otp";
 import { loginSchema } from "@/lib/validation/schemas";
 import { rateLimit, clientKeyFromRequest } from "@/lib/rate-limit";
-import { sendLoginAlertEmail, sendFailedLoginAlertEmail, sendAdminLoginOtpEmail } from "@/lib/email/service";
+import { sendLoginAlertEmail, sendFailedLoginAlertEmail, sendAdminLoginOtpEmail, sendAdminAccessAttemptAlertEmail } from "@/lib/email/service";
 import { sendMobileSms, formatLoginAlertSms } from "@/lib/notifications/sms";
 
 export async function POST(req: NextRequest) {
@@ -109,7 +109,42 @@ export async function POST(req: NextRequest) {
   }
 
   const effectiveRole = user.role;
+  const isAdminPortal = body?.portal === "admin";
   const userAgent = req.headers.get("user-agent");
+
+  // Never allow Admin OTP / sign-in from the public customer login page
+  if (effectiveRole === "ADMIN" && !isAdminPortal) {
+    after(async () => {
+      await sendAdminAccessAttemptAlertEmail({
+        attemptEmail: `${rawId} (Public /login attempt)`,
+        userAgent,
+      }).catch(() => null);
+    });
+    return NextResponse.json(
+      {
+        error: "Administrator sign-in is restricted to the private Operations Portal.",
+        code: "ADMIN_PORTAL_REQUIRED",
+      },
+      { status: 403 }
+    );
+  }
+
+  // Block non-admin customer credentials entered into the private Admin Portal
+  if (effectiveRole !== "ADMIN" && isAdminPortal) {
+    after(async () => {
+      await sendAdminAccessAttemptAlertEmail({
+        attemptEmail: rawId,
+        userAgent,
+      }).catch(() => null);
+    });
+    return NextResponse.json(
+      {
+        error: "Access Denied: Administrator privileges are required for this portal.",
+        code: "ADMIN_ONLY",
+      },
+      { status: 403 }
+    );
+  }
 
   // Enforce Two-Factor OTP authentication for ALL Administrator logins
   if (effectiveRole === "ADMIN") {
@@ -155,7 +190,7 @@ export async function POST(req: NextRequest) {
   }
 
   const { rawToken, expiresAt } = await createSession(user.id, userAgent);
-  await setSessionCookie(rawToken, expiresAt);
+  await setSessionCookie(rawToken, expiresAt, user.role);
 
   const activeStore = req.cookies.get("fc_store")?.value === "jewellery" ? "jewellery" : "garments";
 

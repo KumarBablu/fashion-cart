@@ -7,6 +7,7 @@ import type { User } from "@prisma/client";
 
 export const SESSION_COOKIE = "fc_session";
 export const SESSION_IDLE_COOKIE = "fc_idle_exp";
+export const ADMIN_SEAL_COOKIE = "fc_admin_seal";
 export const SESSION_IDLE_TTL_MS = 30 * 60 * 1000; // 30 minutes inactivity timeout
 const SESSION_RENEW_THRESHOLD_MS = 25 * 60 * 1000; // Renew DB/cookie sliding window after 5 min of activity
 
@@ -45,6 +46,39 @@ export function verifyIdleExpiry(value?: string | null): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+export function signAdminSeal(expiresAtMs: number): string {
+  const payload = String(expiresAtMs);
+  const sig = crypto
+    .createHmac("sha256", getSessionSecret())
+    .update(`ADMIN:${payload}`)
+    .digest("hex");
+  return `${payload}.${sig}`;
+}
+
+export function verifyAdminSeal(value?: string | null): number | null {
+  if (!value) return null;
+  const dotIdx = value.indexOf(".");
+  if (dotIdx <= 0) return null;
+  const payload = value.slice(0, dotIdx);
+  const sig = value.slice(dotIdx + 1);
+  if (!/^\d+$/.test(payload) || !/^[a-f0-9]{64}$/i.test(sig)) return null;
+
+  const expected = crypto
+    .createHmac("sha256", getSessionSecret())
+    .update(`ADMIN:${payload}`)
+    .digest("hex");
+  try {
+    if (!crypto.timingSafeEqual(Buffer.from(sig, "hex"), Buffer.from(expected, "hex"))) {
+      return null;
+    }
+  } catch {
+    return null;
+  }
+
+  const parsed = Number(payload);
+  return Number.isFinite(parsed) && parsed > Date.now() ? parsed : null;
+}
+
 /**
  * Creates a new session for a user and returns the raw token.
  * Only the SHA-256 hash of the token is stored in the database, so a
@@ -66,7 +100,7 @@ export async function createSession(userId: string, userAgent?: string | null) {
   return { rawToken, expiresAt };
 }
 
-export async function setSessionCookie(rawToken: string, expiresAt?: Date) {
+export async function setSessionCookie(rawToken: string, expiresAt?: Date, role?: string) {
   const cookieStore = await cookies();
   const isProd = process.env.NODE_ENV === "production";
   const idleDeadlineMs = expiresAt ? expiresAt.getTime() : Date.now() + SESSION_IDLE_TTL_MS;
@@ -84,12 +118,24 @@ export async function setSessionCookie(rawToken: string, expiresAt?: Date) {
     sameSite: "lax",
     path: "/",
   });
+
+  if (role === "ADMIN") {
+    cookieStore.set(ADMIN_SEAL_COOKIE, signAdminSeal(idleDeadlineMs), {
+      httpOnly: true,
+      secure: isProd,
+      sameSite: "lax",
+      path: "/",
+    });
+  } else if (role !== undefined) {
+    cookieStore.delete(ADMIN_SEAL_COOKIE);
+  }
 }
 
 export async function clearSessionCookie() {
   const cookieStore = await cookies();
   cookieStore.delete(SESSION_COOKIE);
   cookieStore.delete(SESSION_IDLE_COOKIE);
+  cookieStore.delete(ADMIN_SEAL_COOKIE);
 }
 
 export async function getRawSessionToken(req?: NextRequest): Promise<string | undefined> {
@@ -211,7 +257,7 @@ export async function touchCurrentSession(req?: NextRequest): Promise<{
     getDb("jewellery").session.updateMany({ where: { tokenHash: tHash }, data: { expiresAt: nextExpiry } }).catch(() => {}),
   ]);
 
-  await setSessionCookie(rawToken, nextExpiry);
+  await setSessionCookie(rawToken, nextExpiry, user.role);
   return {
     authenticated: true,
     expiresAt: nextExpiry.toISOString(),

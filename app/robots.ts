@@ -14,7 +14,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: [
           "/admin/",
           "/admin",
-          "/atelier-studio-7k9x",
           "/api/",
           "/account/",
           "/account",

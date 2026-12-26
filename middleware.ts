@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getAdminPortalPath } from "@/lib/auth/admin-portal";
 
 const SESSION_COOKIE = "fc_session";
 const SESSION_IDLE_COOKIE = "fc_idle_exp";
-
-// Secret randomized admin portal path (customizable in .env via ADMIN_SECRET_PATH)
-const ADMIN_SECRET_PATH = process.env.ADMIN_SECRET_PATH || "atelier-studio-7k9x";
+const ADMIN_SEAL_COOKIE = "fc_admin_seal";
 
 function getSessionSecret(): string {
   return process.env.SESSION_SECRET || process.env.JWT_SECRET || "fc-auth-security-salt-v1";
@@ -19,14 +18,14 @@ function constantTimeHexEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-async function isSignedIdleCookieExpired(cookieValue?: string): Promise<boolean> {
+async function verifySignedEdgeTimestamp(cookieValue: string | undefined, prefix = ""): Promise<boolean> {
   if (!cookieValue) return false;
   const dotIdx = cookieValue.indexOf(".");
-  if (dotIdx <= 0) return true;
+  if (dotIdx <= 0) return false;
 
   const payload = cookieValue.slice(0, dotIdx);
   const sig = cookieValue.slice(dotIdx + 1).toLowerCase();
-  if (!/^\d+$/.test(payload) || !/^[a-f0-9]{64}$/.test(sig)) return true;
+  if (!/^\d+$/.test(payload) || !/^[a-f0-9]{64}$/.test(sig)) return false;
 
   try {
     const encoder = new TextEncoder();
@@ -37,17 +36,24 @@ async function isSignedIdleCookieExpired(cookieValue?: string): Promise<boolean>
       false,
       ["sign"]
     );
-    const macBuf = await crypto.subtle.sign("HMAC", key, encoder.encode(payload));
+    const macBuf = await crypto.subtle.sign("HMAC", key, encoder.encode(`${prefix}${payload}`));
     const expectedHex = Array.from(new Uint8Array(macBuf))
       .map((b) => b.toString(16).padStart(2, "0"))
       .join("");
-    if (!constantTimeHexEqual(sig, expectedHex)) return true;
+    if (!constantTimeHexEqual(sig, expectedHex)) return false;
   } catch {
     return false;
   }
 
   const deadlineMs = Number(payload);
-  return !Number.isFinite(deadlineMs) || deadlineMs <= Date.now();
+  return Number.isFinite(deadlineMs) && deadlineMs > Date.now();
+}
+
+function applyAdminSecurityHeaders(res: NextResponse) {
+  res.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
+  res.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive, nosnippet");
+  res.headers.set("X-Frame-Options", "DENY");
+  return res;
 }
 
 // Known vulnerability scanners and scraping attack user agents
@@ -63,7 +69,7 @@ const BLOCKED_BOT_AGENTS = [
   "gobuster",
 ];
 
-// Reconnaissance probe targets to block instantly with 403 Forbidden
+// Reconnaissance probe targets + retired legacy admin slug to block immediately
 const PROBE_PATHS = [
   "/.env",
   "/.git",
@@ -74,18 +80,19 @@ const PROBE_PATHS = [
   "/eval-stdin.php",
   "/actuator",
   "/.aws",
+  "/atelier-studio-7k9x",
 ];
 
 export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
+  const lowerPath = pathname.toLowerCase();
   const userAgent = (req.headers.get("user-agent") || "").toLowerCase();
-  const hasSessionCookie = req.cookies.has(SESSION_COOKIE);
-  const idleCookie = req.cookies.get(SESSION_IDLE_COOKIE)?.value;
-  const idleExpired = hasSessionCookie && idleCookie ? await isSignedIdleCookieExpired(idleCookie) : false;
-  const hasActiveSession = hasSessionCookie && !idleExpired;
 
-  // 1. Anti-Reconnaissance: Block exploit probes
-  if (PROBE_PATHS.some((probe) => pathname.toLowerCase().startsWith(probe))) {
+  // 1. Anti-Reconnaissance: Block exploit probes and retired legacy admin paths
+  if (PROBE_PATHS.some((probe) => lowerPath === probe || lowerPath.startsWith(`${probe}/`) || lowerPath.startsWith(probe))) {
+    if (lowerPath.startsWith("/atelier-studio-7k9x")) {
+      return applyAdminSecurityHeaders(new NextResponse("404 Not Found", { status: 404 }));
+    }
     return new NextResponse("Access Denied", { status: 403 });
   }
 
@@ -94,37 +101,101 @@ export async function middleware(req: NextRequest) {
     return new NextResponse("Access Denied", { status: 403 });
   }
 
-  // 3. Secret Admin Login & Portal Routes: Allow immediate execution
-  if (pathname === `/${ADMIN_SECRET_PATH}` || pathname.startsWith(`/${ADMIN_SECRET_PATH}/`)) {
-    const res = NextResponse.next();
-    if (idleExpired) {
-      res.cookies.delete(SESSION_COOKIE);
-      res.cookies.delete(SESSION_IDLE_COOKIE);
+  const hasSessionCookie = req.cookies.has(SESSION_COOKIE);
+  const idleCookie = req.cookies.get(SESSION_IDLE_COOKIE)?.value;
+  const idleValid = hasSessionCookie && idleCookie ? await verifySignedEdgeTimestamp(idleCookie) : hasSessionCookie;
+  const idleExpired = hasSessionCookie && Boolean(idleCookie) && !idleValid;
+  const hasActiveSession = hasSessionCookie && !idleExpired;
+
+  const adminSealCookie = req.cookies.get(ADMIN_SEAL_COOKIE)?.value;
+  const hasActiveAdminSeal = hasActiveSession && (await verifySignedEdgeTimestamp(adminSealCookie, "ADMIN:"));
+
+  const portalSlug = getAdminPortalPath();
+  const portalPrefix = `/${portalSlug}`;
+
+  // 3. Unique Private Admin Portal Routes (/${ADMIN_SECRET_PATH} & /${ADMIN_SECRET_PATH}/*)
+  if (pathname === portalPrefix || pathname.startsWith(`${portalPrefix}/`)) {
+    const subPath = pathname.slice(portalPrefix.length); // "" | "/login" | "/dashboard" | ...
+
+    if (subPath === "" || subPath === "/") {
+      if (hasActiveAdminSeal) {
+        const dashUrl = req.nextUrl.clone();
+        dashUrl.pathname = `${portalPrefix}/dashboard`;
+        return applyAdminSecurityHeaders(NextResponse.redirect(dashUrl));
+      }
+      const loginRewriteUrl = req.nextUrl.clone();
+      loginRewriteUrl.pathname = "/admin/login";
+      const res = NextResponse.rewrite(loginRewriteUrl);
+      if (idleExpired) {
+        res.cookies.delete(SESSION_COOKIE);
+        res.cookies.delete(SESSION_IDLE_COOKIE);
+        res.cookies.delete(ADMIN_SEAL_COOKIE);
+      }
+      return applyAdminSecurityHeaders(res);
     }
-    return res;
-  }
 
-  // 4. Disguise default /admin/login from unauthenticated visitors/bots (Return 404)
-  if (pathname === "/admin/login" && !hasActiveSession) {
-    return new NextResponse("404 Not Found", { status: 404 });
-  }
-
-  // 5. Protect direct unauthenticated /admin/* access
-  const isAdminArea = pathname.startsWith("/admin") && pathname !== "/admin/login";
-  if (isAdminArea && !hasActiveSession) {
-    const url = req.nextUrl.clone();
-    url.pathname = `/${ADMIN_SECRET_PATH}/login`;
-    if (idleExpired) url.searchParams.set("reason", "timeout");
-    const res = NextResponse.redirect(url);
-    if (idleExpired) {
-      res.cookies.delete(SESSION_COOKIE);
-      res.cookies.delete(SESSION_IDLE_COOKIE);
+    if (subPath === "/login") {
+      if (hasActiveAdminSeal) {
+        const dashUrl = req.nextUrl.clone();
+        dashUrl.pathname = `${portalPrefix}/dashboard`;
+        return applyAdminSecurityHeaders(NextResponse.redirect(dashUrl));
+      }
+      const loginRewriteUrl = req.nextUrl.clone();
+      loginRewriteUrl.pathname = "/admin/login";
+      const res = NextResponse.rewrite(loginRewriteUrl);
+      if (idleExpired) {
+        res.cookies.delete(SESSION_COOKIE);
+        res.cookies.delete(SESSION_IDLE_COOKIE);
+        res.cookies.delete(ADMIN_SEAL_COOKIE);
+      }
+      return applyAdminSecurityHeaders(res);
     }
-    res.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
-    return res;
+
+    // Protected sub-routes accessed under the unique portal URL
+    if (!hasActiveAdminSeal) {
+      const loginUrl = req.nextUrl.clone();
+      loginUrl.pathname = `${portalPrefix}/login`;
+      loginUrl.searchParams.set("next", `${pathname}${search || ""}`);
+      if (idleExpired) loginUrl.searchParams.set("reason", "timeout");
+      const res = NextResponse.redirect(loginUrl);
+      if (idleExpired) {
+        res.cookies.delete(SESSION_COOKIE);
+        res.cookies.delete(SESSION_IDLE_COOKIE);
+        res.cookies.delete(ADMIN_SEAL_COOKIE);
+      }
+      return applyAdminSecurityHeaders(res);
+    }
+
+    const adminRewriteUrl = req.nextUrl.clone();
+    adminRewriteUrl.pathname = `/admin${subPath}`;
+    return applyAdminSecurityHeaders(NextResponse.rewrite(adminRewriteUrl));
   }
 
-  // 6. Fast Edge Auth Guard for protected account and checkout areas
+  // 4. Protect /api/admin/* at the Edge (allow security alert endpoint which has strict rate limiting)
+  if (pathname.startsWith("/api/admin") && pathname !== "/api/admin/security/alert") {
+    if (!hasActiveAdminSeal) {
+      return applyAdminSecurityHeaders(
+        NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+      );
+    }
+    return applyAdminSecurityHeaders(NextResponse.next());
+  }
+
+  // 5. Disguise ALL direct /admin and /admin/* paths from anyone without an authenticated Admin seal (Return 404, zero redirect leak)
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+    if (!hasActiveAdminSeal) {
+      const res = new NextResponse("404 Not Found", { status: 404 });
+      if (idleExpired) {
+        res.cookies.delete(SESSION_COOKIE);
+        res.cookies.delete(SESSION_IDLE_COOKIE);
+        res.cookies.delete(ADMIN_SEAL_COOKIE);
+      }
+      return applyAdminSecurityHeaders(res);
+    }
+    return applyAdminSecurityHeaders(NextResponse.next());
+  }
+
+  // 6. Fast Edge Auth Guard for protected customer account and checkout areas
   const isAccountArea = pathname.startsWith("/account") || pathname.startsWith("/checkout");
   if (isAccountArea && !hasActiveSession) {
     const url = req.nextUrl.clone();
@@ -135,6 +206,7 @@ export async function middleware(req: NextRequest) {
     if (idleExpired) {
       res.cookies.delete(SESSION_COOKIE);
       res.cookies.delete(SESSION_IDLE_COOKIE);
+      res.cookies.delete(ADMIN_SEAL_COOKIE);
     }
     res.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
     return res;
@@ -144,8 +216,9 @@ export async function middleware(req: NextRequest) {
   if (idleExpired) {
     response.cookies.delete(SESSION_COOKIE);
     response.cookies.delete(SESSION_IDLE_COOKIE);
+    response.cookies.delete(ADMIN_SEAL_COOKIE);
   }
-  if (isAdminArea || isAccountArea) {
+  if (isAccountArea) {
     response.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
   }
   return response;
@@ -153,13 +226,6 @@ export async function middleware(req: NextRequest) {
 
 export const config = {
   matcher: [
-    /*
-     * Match all request paths except:
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     * - public static files (svg, png, jpg, jpeg, gif, webp, avif, ico, css, js, woff, woff2, ttf)
-     */
     "/((?!_next/static|_next/image|favicon\\.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|css|js|woff|woff2|ttf)$).*)",
   ],
 };

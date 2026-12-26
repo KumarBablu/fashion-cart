@@ -3,41 +3,44 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { getCurrentAdmin } from "@/lib/auth/session";
+import { getAdminLoginUrl, getAdminPortalPath } from "@/lib/auth/admin-portal";
 import AdminLogoutButton from "@/components/admin/AdminLogoutButton";
 import AdminWindowSessionGuard from "@/components/admin/AdminWindowSessionGuard";
 import AdminStoreSwitcher from "@/components/admin/AdminStoreSwitcher";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const portalLoginUrl = getAdminLoginUrl();
+  const portalPrefix = `/${getAdminPortalPath()}`;
   const admin = await getCurrentAdmin();
-  if (!admin) redirect("/atelier-studio-7k9x/login");
+  if (!admin) redirect(portalLoginUrl);
 
   const cookieStore = await cookies();
   const activeStore = cookieStore.get("fc_admin_store")?.value === "jewellery" ? "jewellery" : "garments";
 
   const NAV = [
-    { href: "/admin/dashboard", label: "Analytics Dashboard", icon: "📊" },
+    { href: `${portalPrefix}/dashboard`, label: "Analytics Dashboard", icon: "📊" },
     {
-      href: "/admin/products",
+      href: `${portalPrefix}/products`,
       label: activeStore === "jewellery" ? "Jewellery Catalog" : "Garments Catalog",
       icon: activeStore === "jewellery" ? "💍" : "👗",
     },
-    { href: "/admin/categories", label: "Categories", icon: "🗂️" },
-    { href: "/admin/sellers", label: "Sellers & Suppliers", icon: "🏭" },
-    { href: "/admin/inventory", label: "Stock & Inventory", icon: "📦" },
-    { href: "/admin/orders", label: "Orders Fulfillment", icon: "📋" },
-    { href: "/admin/logistics", label: "Courier & Shipping Hub", icon: "🚀" },
-    { href: "/admin/payments", label: "Payment Verification", icon: "💳" },
-    { href: "/admin/coupons", label: "Coupons & Discounts", icon: "🏷️" },
-    { href: "/admin/promotions", label: "Promotions & Banners", icon: "✨" },
-    { href: "/admin/reviews", label: "Customer Reviews", icon: "⭐" },
-    { href: "/admin/emails", label: "Email Audit Logs", icon: "✉️" },
-    { href: "/admin/customers", label: "Customer CRM", icon: "👥" },
-    { href: "/admin/settings", label: "Store Settings & Export", icon: "⚙️" },
+    { href: `${portalPrefix}/categories`, label: "Categories", icon: "🗂️" },
+    { href: `${portalPrefix}/sellers`, label: "Sellers & Suppliers", icon: "🏭" },
+    { href: `${portalPrefix}/inventory`, label: "Stock & Inventory", icon: "📦" },
+    { href: `${portalPrefix}/orders`, label: "Orders Fulfillment", icon: "📋" },
+    { href: `${portalPrefix}/logistics`, label: "Courier & Shipping Hub", icon: "🚀" },
+    { href: `${portalPrefix}/payments`, label: "Payment Verification", icon: "💳" },
+    { href: `${portalPrefix}/coupons`, label: "Coupons & Discounts", icon: "🏷️" },
+    { href: `${portalPrefix}/promotions`, label: "Promotions & Banners", icon: "✨" },
+    { href: `${portalPrefix}/reviews`, label: "Customer Reviews", icon: "⭐" },
+    { href: `${portalPrefix}/emails`, label: "Email Audit Logs", icon: "✉️" },
+    { href: `${portalPrefix}/customers`, label: "Customer CRM", icon: "👥" },
+    { href: `${portalPrefix}/settings`, label: "Store Settings & Export", icon: "⚙️" },
   ];
 
   return (
-    <AdminWindowSessionGuard>
-      <div className="fixed inset-0 h-screen w-screen overflow-hidden flex bg-[#FAF8F5] text-[#0C3B2E]">
+    <AdminWindowSessionGuard portalLoginPath={portalLoginUrl}>
+      <div data-admin-workspace="1" className="fixed inset-0 h-screen w-screen overflow-hidden flex bg-[#FAF8F5] text-[#0C3B2E]">
       {/* Sidebar Desktop */}
       <aside className="hidden md:flex w-64 shrink-0 flex-col h-full border-r border-[#E8E3D8] bg-white transition-colors">
         {/* Brand Header */}
@@ -102,7 +105,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             >
               <span>🛍️ Store</span> ↗
             </Link>
-            <AdminLogoutButton />
+            <AdminLogoutButton portalLoginPath={portalLoginUrl} />
           </div>
         </div>
       </aside>
@@ -134,7 +137,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               <span>🛍️ View Storefront</span>
             </Link>
 
-            <AdminLogoutButton />
+            <AdminLogoutButton portalLoginPath={portalLoginUrl} />
           </div>
         </header>
 

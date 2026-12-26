@@ -31,7 +31,11 @@ function isLoginRoute(pathname: string): boolean {
 }
 
 function isProtectedAdminRoute(pathname: string): boolean {
-  return pathname.startsWith("/admin") && pathname !== "/admin/login";
+  if (pathname.startsWith("/admin") && pathname !== "/admin/login") return true;
+  if (typeof document !== "undefined" && document.querySelector('[data-admin-workspace="1"]')) {
+    return !pathname.endsWith("/login");
+  }
+  return false;
 }
 
 function isProtectedCustomerRoute(pathname: string): boolean {
@@ -68,7 +72,8 @@ export default function SessionSecurityGuard() {
       setUserRole(null);
 
       if (isProtectedAdminRoute(pathname)) {
-        window.location.href = `/atelier-studio-7k9x/login?reason=${reason}`;
+        const seg = window.location.pathname.split("/").filter(Boolean)[0];
+        window.location.href = seg && seg !== "admin" ? `/${seg}/login?reason=${reason}` : "/";
         return;
       }
 
@@ -114,7 +119,8 @@ export default function SessionSecurityGuard() {
           clearClientSessionMarkers();
         }
         if (isProtectedAdminRoute(pathname)) {
-          window.location.href = "/atelier-studio-7k9x/login?reason=timeout";
+          const seg = window.location.pathname.split("/").filter(Boolean)[0];
+          window.location.href = seg && seg !== "admin" ? `/${seg}/login?reason=timeout` : "/";
         } else if (isProtectedCustomerRoute(pathname)) {
           const nextUrl = `${window.location.pathname}${window.location.search || ""}`;
           window.location.href = `/login?reason=timeout&next=${encodeURIComponent(nextUrl)}`;

@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import { getDb, prisma } from "@/lib/db";
+import { getAdminPortalPath } from "@/lib/auth/admin-portal";
 import {
   welcomeEmailTemplate,
   passwordResetEmailTemplate,
@@ -301,7 +302,7 @@ export async function sendOrderPlacedEmail(order: any, store: EmailStoreKey = "g
           <p><strong>Total Value:</strong> ₹${Number(order.total).toLocaleString("en-IN")}</p>
           <p><strong>Payment Method:</strong> ${order.paymentMethod}</p>
           <p style="margin-top: 20px;">
-            <a href="${adminBaseUrl}/admin/orders/${order.id}?store=${store}" style="background-color: #0C3B2E; color: white; padding: 10px 20px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">
+            <a href="${adminBaseUrl}/${getAdminPortalPath()}/orders/${order.id}?store=${store}" style="background-color: #0C3B2E; color: white; padding: 10px 20px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">
               View Order in Admin Dashboard →
             </a>
           </p>
@@ -352,7 +353,7 @@ export async function sendPaymentProofSubmittedAdminAlert(
           <p><strong>Customer:</strong> ${order.user?.name || "Customer"}</p>
           <p><strong>UTR / Transaction ID:</strong> <span style="font-family: monospace; font-weight: bold;">${utrNumber || "N/A"}</span></p>
           <p style="margin-top: 20px;">
-            <a href="${adminBaseUrl}/admin/payments?store=${store}" style="background-color: #FFBA00; color: #0C3B2E; padding: 10px 20px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">
+            <a href="${adminBaseUrl}/${getAdminPortalPath()}/payments?store=${store}" style="background-color: #FFBA00; color: #0C3B2E; padding: 10px 20px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">
               Open Payment Verification Desk →
             </a>
           </p>

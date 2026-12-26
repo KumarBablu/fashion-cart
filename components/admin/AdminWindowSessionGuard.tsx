@@ -6,7 +6,13 @@ import {
   verifyOrInheritOpenSession,
 } from "@/lib/auth/client-session";
 
-export default function AdminWindowSessionGuard({ children }: { children?: React.ReactNode }) {
+export default function AdminWindowSessionGuard({
+  children,
+  portalLoginPath,
+}: {
+  children?: React.ReactNode;
+  portalLoginPath?: string;
+}) {
   const [verified, setVerified] = useState(false);
 
   useEffect(() => {
@@ -22,7 +28,9 @@ export default function AdminWindowSessionGuard({ children }: { children?: React
           // ignore
         }
         clearClientSessionMarkers("closed");
-        window.location.href = "/atelier-studio-7k9x/login?reason=closed";
+        const seg = window.location.pathname.split("/").filter(Boolean)[0];
+        const fallback = seg && seg !== "admin" ? `/${seg}/login?reason=closed` : "/";
+        window.location.href = portalLoginPath ? `${portalLoginPath}?reason=closed` : fallback;
         return;
       }
 

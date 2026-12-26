@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
 
   const userAgent = req.headers.get("user-agent");
   const { rawToken, expiresAt } = await createSession(user.id, userAgent);
-  await setSessionCookie(rawToken, expiresAt);
+  await setSessionCookie(rawToken, expiresAt, user.role);
 
   after(async () => {
     await sendLoginAlertEmail({

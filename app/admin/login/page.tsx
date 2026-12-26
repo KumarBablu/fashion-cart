@@ -53,6 +53,20 @@ export default function AdminLoginPage() {
     return `${m}:${s.toString().padStart(2, "0")}`;
   }
 
+  function resolveAdminPostLoginUrl() {
+    if (typeof window === "undefined") return "/admin/dashboard";
+    const sp = new URLSearchParams(window.location.search);
+    const next = sp.get("next");
+    if (next && next.startsWith("/") && !next.startsWith("//") && !next.endsWith("/login")) {
+      return next;
+    }
+    const segs = window.location.pathname.split("/").filter(Boolean);
+    if (segs.length >= 1 && segs[0] !== "admin") {
+      return `/${segs[0]}/dashboard`;
+    }
+    return "/admin/dashboard";
+  }
+
   async function onSubmitCredentials(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
@@ -63,7 +77,7 @@ export default function AdminLoginPage() {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ identifier: identifier.trim(), password }),
+        body: JSON.stringify({ identifier: identifier.trim(), password, portal: "admin" }),
       });
       const data = await res.json();
 
@@ -106,7 +120,7 @@ export default function AdminLoginPage() {
         markClientSessionActive(true);
       }
 
-      window.location.href = "/admin/dashboard";
+      window.location.href = resolveAdminPostLoginUrl();
     } catch {
       setError("Network error while trying to login to admin console.");
       setLoading(false);
@@ -138,7 +152,7 @@ export default function AdminLoginPage() {
         markClientSessionActive(true);
       }
 
-      window.location.href = "/admin/dashboard";
+      window.location.href = resolveAdminPostLoginUrl();
     } catch {
       setError("Network error while verifying OTP code.");
       setLoading(false);

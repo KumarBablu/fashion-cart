@@ -12,7 +12,10 @@ import {
   SESSION_IDLE_TTL_MS,
   signIdleExpiry,
   verifyIdleExpiry,
+  signAdminSeal,
+  verifyAdminSeal,
 } from "@/lib/auth/session";
+import { DEFAULT_ADMIN_PORTAL_SLUG, getAdminPortalPath } from "@/lib/auth/admin-portal";
 import { rateLimit } from "@/lib/rate-limit";
 
 describe("Security Regressions: Cryptography & Auth Verification", () => {
@@ -273,6 +276,37 @@ describe("Security Regressions: Admin 2FA OTP Challenge Cryptography", () => {
     expect(verifyIdleExpiry(tamperedTs)).toBeNull();
     expect(verifyIdleExpiry(`${ts}.${"0".repeat(64)}`)).toBeNull();
     expect(verifyIdleExpiry("invalid-cookie")).toBeNull();
+  });
+
+  it("signs and verifies Edge admin seals and rejects idle/customer tokens or unsafe slugs", () => {
+    const future = Date.now() + 60_000;
+    const adminSeal = signAdminSeal(future);
+    expect(verifyAdminSeal(adminSeal)).toBe(future);
+
+    // Idle cookie cannot pass as an admin role seal because signatures are domain-separated
+    const idleCookie = signIdleExpiry(future);
+    expect(verifyAdminSeal(idleCookie)).toBeNull();
+
+    // Expired or tampered admin seal fails
+    expect(verifyAdminSeal(signAdminSeal(Date.now() - 1000))).toBeNull();
+    const [ts, sig] = adminSeal.split(".");
+    expect(verifyAdminSeal(`${Number(ts) + 1000}.${sig}`)).toBeNull();
+
+    // Portal path helper resolves valid JYOMERA portal slug and rejects plain "admin"
+    const orig = process.env.ADMIN_SECRET_PATH;
+    try {
+      delete process.env.ADMIN_SECRET_PATH;
+      expect(getAdminPortalPath()).toBe(DEFAULT_ADMIN_PORTAL_SLUG);
+
+      process.env.ADMIN_SECRET_PATH = "admin";
+      expect(getAdminPortalPath()).toBe(DEFAULT_ADMIN_PORTAL_SLUG);
+
+      process.env.ADMIN_SECRET_PATH = "/jyomera-vault-99k/";
+      expect(getAdminPortalPath()).toBe("jyomera-vault-99k");
+    } finally {
+      if (orig === undefined) delete process.env.ADMIN_SECRET_PATH;
+      else process.env.ADMIN_SECRET_PATH = orig;
+    }
   });
 });
 
