@@ -33,10 +33,10 @@ export default function CookieConsentBanner() {
     >
       <div className="space-y-2.5">
         <p className="font-semibold text-fc-text">
-          Privacy &amp; Cookie Preferences
+          We Value Your Privacy
         </p>
         <p className="leading-relaxed text-fc-text-muted">
-          We use strictly necessary session cookies for sign-in, security, and your bag. With your consent, we may also load Meta Pixel analytics on browsing pages (never on login, account, or checkout pages).{" "}
+          We use required cookies to keep your shopping bag, sign-in, and site security working smoothly. With your permission, we also use optional analytics cookies to improve your browsing experience and offers.{" "}
           <Link href="/privacy-policy" className="underline text-fc-accent font-medium">
             Privacy Policy
           </Link>
@@ -45,16 +45,16 @@ export default function CookieConsentBanner() {
           <button
             type="button"
             onClick={() => choose(false)}
-            className="rounded-lg border border-fc-border bg-fc-bg px-3 py-1.5 font-medium text-fc-text hover:bg-fc-surface transition-colors"
+            className="rounded-lg border border-fc-border bg-fc-bg px-3 py-1.5 font-medium text-fc-text hover:bg-fc-surface transition-colors cursor-pointer"
           >
-            Essential Only
+            Required Only
           </button>
           <button
             type="button"
             onClick={() => choose(true)}
-            className="rounded-lg bg-fc-accent px-3 py-1.5 font-semibold text-fc-bg hover:opacity-90 transition-opacity"
+            className="rounded-lg bg-fc-accent px-3 py-1.5 font-semibold text-fc-bg hover:opacity-90 transition-opacity cursor-pointer"
           >
-            Accept Analytics
+            Accept All
           </button>
         </div>
       </div>
