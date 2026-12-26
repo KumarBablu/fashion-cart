@@ -175,12 +175,20 @@ function getSubcategoryMeta(
   idx: number,
   customUrl?: string | null,
   parentName?: string,
-  isJewellery = false
+  isJewellery = false,
+  segment?: string | null
 ) {
   const normalizedCustom = normalizeImageUrl(customUrl);
   const lower = slug.toLowerCase();
   const fallbackPool = isJewellery ? JEWELLERY_FALLBACKS : GARMENTS_FALLBACKS;
   const fallback = fallbackPool[idx % fallbackPool.length];
+
+  const segmentSubtitle =
+    segment === "gold"
+      ? "Pure Gold Fine Collection"
+      : segment === "silver"
+      ? "925 Sterling Silver Collection"
+      : "24K Plated Signature Edit";
 
   for (const [key, meta] of Object.entries(SUB_EDITORIAL_PRESETS)) {
     if (lower.includes(key) || key.includes(lower)) {
@@ -188,7 +196,7 @@ function getSubcategoryMeta(
         image: normalizedCustom || meta.image,
         fallback,
         tag: meta.tag,
-        subtitle: meta.subtitle,
+        subtitle: normalizedCustom && segment && segment !== "artificial" ? segmentSubtitle : meta.subtitle,
       };
     }
   }
@@ -196,7 +204,7 @@ function getSubcategoryMeta(
     image: normalizedCustom || fallback,
     fallback,
     tag: parentName || (isJewellery ? "Imperial Jewels" : "Haute Couture"),
-    subtitle: isJewellery ? "24K Plated Signature Edit" : "Curated Luxury Edition",
+    subtitle: isJewellery ? segmentSubtitle : "Curated Luxury Edition",
   };
 }
 
@@ -287,7 +295,11 @@ export default function SubcategoriesGrid({
             }`}
           >
             {isJewellery
-              ? "Discover handcrafted chokers, heritage temple haars, openable kadas, and heirloom bridal silhouettes."
+              ? segment === "gold"
+                ? "Discover handcrafted hallmarked gold earrings, royal nathnis, and heirloom silhouettes."
+                : segment === "silver"
+                ? "Explore crisp 925 sterling silver earrings, rings, and everyday essentials."
+                : "Discover handcrafted chokers, heritage temple haars, openable kadas, and heirloom bridal silhouettes."
               : "Browse pure Mulberry silk sarees, Zardozi kurtis, French linen shirts, and evening silhouettes."}
           </p>
         </div>
@@ -329,7 +341,8 @@ export default function SubcategoriesGrid({
               idx,
               sub.imageUrl,
               sub.parentName,
-              isJewellery
+              isJewellery,
+              segment
             );
             const subHref = isJewellery
               ? segment

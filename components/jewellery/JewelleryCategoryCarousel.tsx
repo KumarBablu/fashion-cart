@@ -16,6 +16,11 @@ export default function JewelleryCategoryCarousel({
   products?: CategoryProductPreview[];
   segment?: string | null;
 }) {
+  const catSummary = categories
+    .slice(0, 4)
+    .map((c) => c.name)
+    .join(", ");
+
   return (
     <LayeredCategoryCarousel
       store="jewellery"
@@ -23,7 +28,9 @@ export default function JewelleryCategoryCarousel({
       heading="Explore Jewellery Categories"
       subtitle={
         segment
-          ? `Curated ${segment} pieces crafted across necklaces, jhumkas, kadas & rings.`
+          ? catSummary
+            ? `Curated ${segment} pieces crafted across ${catSummary}.`
+            : `Curated ${segment} fine jewellery silhouettes crafted with artisan detail.`
           : "From statement bridal sets to lightweight everyday essentials in gold, silver & artificial finishes."
       }
       headingId="explore-jewellery-categories-heading"

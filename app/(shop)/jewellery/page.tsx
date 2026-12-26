@@ -206,16 +206,74 @@ export default async function JewelleryHomePage({
   // Scope displayed categories & subcategories to those represented in the active segment (fallback to all if none yet)
   const matchingCategoryIds = collectSegmentCategoryIds(segmentProducts);
 
-  const scopedRootCategories =
+  const pickSegmentCatImage = (catId?: string | null): string | null => {
+    if (!targetSegmentId || segmentProducts.length === 0 || !catId) return null;
+    const match = segmentProducts.find(
+      (p) =>
+        (p.category?.id === catId || p.category?.parent?.id === catId) &&
+        Boolean(p.images?.[0]?.imageUrl)
+    );
+    return match?.images?.[0]?.imageUrl ?? null;
+  };
+
+  const baseScopedCategories =
     targetSegmentId && matchingCategoryIds.size > 0
       ? scopeCategoryTreeByIds(displayCategories, matchingCategoryIds)
       : displayCategories;
+
+  // When inside a specific segment (GOLD / SILVER / ARTIFICIAL), override category & subcategory thumbnails
+  // with that segment's own product photos so shared/generic categories never display another segment's imagery.
+  const scopedRootCategories =
+    targetSegmentId && segmentProducts.length > 0
+      ? baseScopedCategories.map((cat: any) => {
+          const segRootImg = pickSegmentCatImage(cat.id);
+          const enrichedChildren = (cat.children || []).map((ch: any) => {
+            const segChildImg = pickSegmentCatImage(ch.id);
+            return {
+              ...ch,
+              imageUrl: segChildImg || segRootImg || ch.imageUrl || cat.imageUrl,
+            };
+          });
+          return {
+            ...cat,
+            imageUrl:
+              segRootImg ||
+              enrichedChildren.find((c: any) => c.imageUrl)?.imageUrl ||
+              cat.imageUrl,
+            children: enrichedChildren,
+          };
+        })
+      : baseScopedCategories;
 
   const flatScopedCats = scopedRootCategories.flatMap((c: any) => [c, ...(c.children || [])]);
   const findScopedCat = (needle: string) =>
     flatScopedCats.find(
       (c: any) => c.slug === needle || c.slug?.includes(needle) || c.name?.toLowerCase().includes(needle)
     );
+
+  // Pick segment-authentic imagery across showcase cards (cycling cleanly through available segment products)
+  const segmentProductImages = segmentProducts
+    .map((p) => ({
+      image: p.images?.[0]?.imageUrl as string | undefined,
+      catSlug: (p.category?.slug || "").toLowerCase(),
+      parentSlug: (p.category?.parent?.slug || "").toLowerCase(),
+      name: (p.name || "").toLowerCase(),
+    }))
+    .filter((entry) => Boolean(entry.image));
+
+  const pickShowcaseImage = (keywords: string[], fallbackIdx: number, defaultUnsplash: string): string => {
+    if (!targetSegmentId || segmentProductImages.length === 0) return defaultUnsplash;
+    const kwMatch = segmentProductImages.find((entry) =>
+      keywords.some(
+        (kw) =>
+          entry.catSlug.includes(kw) ||
+          entry.parentSlug.includes(kw) ||
+          entry.name.includes(kw)
+      )
+    );
+    if (kwMatch?.image) return kwMatch.image;
+    return segmentProductImages[fallbackIdx % segmentProductImages.length]?.image || defaultUnsplash;
+  };
 
   const segParamAppend = normSeg ? `&segment=${normSeg}` : "";
   const bridalCat = findScopedCat("necklaces-sets");
@@ -228,9 +286,15 @@ export default async function JewelleryHomePage({
       title: "Royal Bridal Trousseau",
       subtitle: targetSegmentId === "GOLD"
         ? "24K & 22K Hallmarked Bridal Heirloom Sets"
+        : targetSegmentId === "SILVER"
+        ? "925 Sterling Silver & Rhodium Bridal Sets"
         : "Uncut Kundan, Real Pearls & Meenakari",
       tag: activeSegmentConfig ? activeSegmentConfig.badge : "24K Gold Polish",
-      image: "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=800&auto=format&fit=crop&q=80",
+      image: pickShowcaseImage(
+        ["bridal", "necklace", "nath", "royal"],
+        0,
+        "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=800&auto=format&fit=crop&q=80"
+      ),
       buttonText: bridalCat ? "Explore Bridal Sets" : "Explore Bridal Edit",
       href: bridalCat
         ? `/shop?store=jewellery${segParamAppend}&category=${bridalCat.slug}`
@@ -240,9 +304,15 @@ export default async function JewelleryHomePage({
       title: "Sangeet & Festive Glam",
       subtitle: targetSegmentId === "GOLD"
         ? "Handcrafted Mayur Jhumkas & Floral Gold Drops"
+        : targetSegmentId === "SILVER"
+        ? "Mirror-Polished Silver Chandbalis & Drops"
         : "Bahubali Chandbalis & Pearl Chokers",
       tag: "Festive Sparkle",
-      image: "https://images.unsplash.com/photo-1630019852942-f89202989a59?w=800&auto=format&fit=crop&q=80",
+      image: pickShowcaseImage(
+        ["earring", "jhumka", "mayur", "floral"],
+        1,
+        "https://images.unsplash.com/photo-1630019852942-f89202989a59?w=800&auto=format&fit=crop&q=80"
+      ),
       buttonText: `Explore ${earringsCat?.name || "Earrings"}`,
       href: earringsCat
         ? `/shop?store=jewellery${segParamAppend}&category=${earringsCat.slug}`
@@ -251,10 +321,16 @@ export default async function JewelleryHomePage({
     {
       title: targetSegmentId === "GOLD" ? "Ceremonial Radiance" : "American Diamond Minimal",
       subtitle: targetSegmentId === "GOLD"
-        ? "Cocktail Gold Accent Silhouettes & Solitaire Finishes"
+        ? "Cocktail Gold Accent Silhouettes & Finishes"
+        : targetSegmentId === "SILVER"
+        ? "Minimal 925 Silver Rings & Studs"
         : "CZ Tennis Bracelets & Solitaire Rings",
-      tag: targetSegmentId === "GOLD" ? "22K Hallmark" : "Rhodium Polish",
-      image: "https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=800&auto=format&fit=crop&q=80",
+      tag: targetSegmentId === "GOLD" ? "Hallmark Fine" : "Rhodium Polish",
+      image: pickShowcaseImage(
+        ["ring", "heart", "butterfly", "cocktail"],
+        2,
+        "https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=800&auto=format&fit=crop&q=80"
+      ),
       buttonText: ringsCat ? `Explore ${ringsCat.name}` : "Explore Cocktail Edit",
       href: ringsCat
         ? `/shop?store=jewellery${segParamAppend}&category=${ringsCat.slug}`
@@ -264,9 +340,15 @@ export default async function JewelleryHomePage({
       title: targetSegmentId === "GOLD" ? "Heritage Temple & Nathni" : "Heritage Temple Jewellery",
       subtitle: targetSegmentId === "GOLD"
         ? "Traditional Royal Gold Naths & Meenakari Lotus Craft"
+        : targetSegmentId === "SILVER"
+        ? "Sculpted 925 Silver Bangles & Accents"
         : "Antique Matte Gold & Lakshmi Motifs",
       tag: "Handcrafted",
-      image: "https://images.unsplash.com/photo-1602173574767-37ac01994b2a?w=800&auto=format&fit=crop&q=80",
+      image: pickShowcaseImage(
+        ["nath", "meenakari", "bangle", "kada"],
+        3,
+        "https://images.unsplash.com/photo-1602173574767-37ac01994b2a?w=800&auto=format&fit=crop&q=80"
+      ),
       buttonText: `Explore ${bangleOrNathCat?.name || "Collection"}`,
       href: bangleOrNathCat
         ? `/shop?store=jewellery${segParamAppend}&category=${bangleOrNathCat.slug}`
@@ -533,7 +615,11 @@ export default async function JewelleryHomePage({
               <div className="lg:col-span-5 relative">
                 <div className="relative h-64 sm:h-80 w-full rounded-2xl overflow-hidden border border-[#D4DAE6]/35 shadow-xl group">
                   <Image
-                    src="https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=1000&auto=format&fit=crop&q=85"
+                    src={pickShowcaseImage(
+                      ["bridal", "nath", "royal", "earring"],
+                      0,
+                      "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=1000&auto=format&fit=crop&q=85"
+                    )}
                     alt="Bridal Pavilion Jewellery"
                     fill
                     sizes="(max-width: 1024px) 100vw, 40vw"
@@ -542,7 +628,11 @@ export default async function JewelleryHomePage({
                   <div className="absolute inset-0 bg-gradient-to-t from-[#14171F]/80 via-transparent to-transparent" />
                   <div className="absolute bottom-3 left-3 right-3 p-3 rounded-xl bg-[#1E232E]/88 backdrop-blur-xs border border-[#D4B46A]/35 text-white text-center">
                     <span className="text-[11px] font-bold text-[#F2E3BF] block">
-                      Gold &amp; Silver Artisan Craftsmanship
+                      {normSeg === "gold"
+                        ? "Hallmark Gold Artisan Craftsmanship"
+                        : normSeg === "silver"
+                        ? "925 Sterling Silver Craftsmanship"
+                        : "Gold & Silver Artisan Craftsmanship"}
                     </span>
                   </div>
                 </div>
@@ -602,9 +692,19 @@ export default async function JewelleryHomePage({
               <div className="w-12 h-12 rounded-2xl bg-white/8 border border-[#D4B46A]/40 flex items-center justify-center text-xl text-[#F2E3BF] mx-auto md:mx-0 shadow-inner">
                 ✨
               </div>
-              <h4 className="font-display text-lg font-bold text-[#F2E3BF]">Gold &amp; Rhodium Plating</h4>
+              <h4 className="font-display text-lg font-bold text-[#F2E3BF]">
+                {normSeg === "gold"
+                  ? "Certified Gold Purity"
+                  : normSeg === "silver"
+                  ? "925 Sterling Silver"
+                  : "Gold & Rhodium Plating"}
+              </h4>
               <p className="text-xs text-[#E4E7EF]/80 leading-relaxed">
-                Multi-layer protective finish delivers lasting gold warmth and cool silver brilliance resistant to dullness.
+                {normSeg === "gold"
+                  ? "Assayed fine gold pieces priced transparently with live bullion weight, purity, and crafting charges."
+                  : normSeg === "silver"
+                  ? "Genuine 925 sterling silver finished with protective rhodium polish for lasting brilliance."
+                  : "Multi-layer protective finish delivers lasting gold warmth and cool silver brilliance resistant to dullness."}
               </p>
             </div>
 
@@ -612,9 +712,15 @@ export default async function JewelleryHomePage({
               <div className="w-12 h-12 rounded-2xl bg-white/8 border border-[#D4DAE6]/35 flex items-center justify-center text-xl text-[#E5E8F0] mx-auto md:mx-0 shadow-inner">
                 🛡️
               </div>
-              <h4 className="font-display text-lg font-bold text-[#E5E8F0]">Skin-Safe Alloy</h4>
+              <h4 className="font-display text-lg font-bold text-[#E5E8F0]">
+                {normSeg === "gold" || normSeg === "silver"
+                  ? "Artisan Handcrafted Detail"
+                  : "Skin-Safe Alloy"}
+              </h4>
               <p className="text-xs text-[#E4E7EF]/80 leading-relaxed">
-                Nickel-free and lead-free crafted metal base engineered for comfortable, irritation-free all-day wear.
+                {normSeg === "gold" || normSeg === "silver"
+                  ? "Finished by heritage karigars with secure closures, filigree detailing, and quality inspection."
+                  : "Nickel-free and lead-free crafted metal base engineered for comfortable, irritation-free all-day wear."}
               </p>
             </div>
 
