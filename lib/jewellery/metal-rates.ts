@@ -145,18 +145,64 @@ export async function saveMetalRates(
   return finalRates;
 }
 
+export type EffectiveMetalRatesResult = {
+  rates: MetalRatesConfig;
+  source: "store-rate" | "live-spot" | "unconfigured";
+};
+
+const SPOT_CACHE_TTL_MS = 15 * 60_000;
+const gSpotCache = globalThis as unknown as {
+  __fcLiveBullionCache?: { rates: MetalRatesConfig; expiresAt: number };
+};
+
+/**
+ * Returns admin-configured store bullion rates if any are saved (> 0),
+ * otherwise falls back to a 15-minute cached live spot market feed so the
+ * customer storefront always displays real-time Gold & Silver rates cleanly.
+ */
+export async function getEffectivePublicMetalRates(): Promise<EffectiveMetalRatesResult> {
+  const configured = await getMetalRates();
+  if (configured.gold24kPerGram > 0 || configured.silver999PerGram > 0) {
+    return { rates: configured, source: "store-rate" };
+  }
+
+  const cached = gSpotCache.__fcLiveBullionCache;
+  if (cached && cached.expiresAt > Date.now()) {
+    return { rates: cached.rates, source: "live-spot" };
+  }
+
+  const spot = await fetchLiveBullionSpotRates(2500);
+  if (spot && (spot.rates.gold24kPerGram > 0 || spot.rates.silver999PerGram > 0)) {
+    const withTimestamp: MetalRatesConfig = {
+      ...spot.rates,
+      updatedAtIso: new Date().toISOString(),
+    };
+    gSpotCache.__fcLiveBullionCache = {
+      rates: withTimestamp,
+      expiresAt: Date.now() + SPOT_CACHE_TTL_MS,
+    };
+    return { rates: withTimestamp, source: "live-spot" };
+  }
+
+  return { rates: configured, source: "unconfigured" };
+}
+
 /**
  * Best-effort live spot bullion fetch (USD XAU/XAG converted via USD/INR)
  * so Admin can auto-populate rates with 1 click and review before saving.
  */
-export async function fetchLiveBullionSpotRates(): Promise<{
+export async function fetchLiveBullionSpotRates(timeoutMs = 5000): Promise<{
   rates: Omit<MetalRatesConfig, "updatedAtIso">;
   source: string;
 } | null> {
   try {
+    const signal = typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
+      ? AbortSignal.timeout(timeoutMs)
+      : undefined;
+
     const [metalRes, fxRes] = await Promise.all([
-      fetch("https://data-asg.goldprice.org/dbXRates/INR", { cache: "no-store" }),
-      fetch("https://open.er-api.com/v6/latest/USD", { cache: "no-store" }),
+      fetch("https://data-asg.goldprice.org/dbXRates/INR", { cache: "no-store", signal }),
+      fetch("https://open.er-api.com/v6/latest/USD", { cache: "no-store", signal }),
     ]);
 
     if (metalRes.ok) {
@@ -183,7 +229,10 @@ export async function fetchLiveBullionSpotRates(): Promise<{
       const usdInr = Number(fxData?.rates?.INR);
       if (usdInr > 0) {
         // Fallback secondary metal endpoint in USD if goldprice INR endpoint unavailable
-        const usdMetalRes = await fetch("https://data-asg.goldprice.org/dbXRates/USD", { cache: "no-store" });
+        const usdMetalRes = await fetch("https://data-asg.goldprice.org/dbXRates/USD", {
+          cache: "no-store",
+          signal,
+        });
         if (usdMetalRes.ok) {
           const usdData = await usdMetalRes.json();
           const item = usdData?.items?.[0];

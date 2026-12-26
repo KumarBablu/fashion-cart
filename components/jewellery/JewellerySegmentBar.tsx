@@ -1,14 +1,20 @@
 import Link from "next/link";
 import { JEWELLERY_SEGMENTS, type JewellerySegmentSlug } from "@/lib/jewellery/segments";
+import type { MetalRatesConfig } from "@/lib/jewellery/metal-rates";
+import LiveMetalRatesTicker from "./LiveMetalRatesTicker";
 
 export default function JewellerySegmentBar({
   activeSegment,
   mode = "jewellery",
   currentCategorySlug,
+  initialMetalRates = null,
+  metalRatesSource = "unconfigured",
 }: {
   activeSegment?: JewellerySegmentSlug | null;
   mode?: "jewellery" | "shop";
   currentCategorySlug?: string | null;
+  initialMetalRates?: MetalRatesConfig | null;
+  metalRatesSource?: "store-rate" | "live-spot" | "unconfigured";
 }) {
   const buildHref = (segSlug: JewellerySegmentSlug | "all") => {
     if (mode === "shop") {
@@ -76,11 +82,19 @@ export default function JewellerySegmentBar({
           })}
         </div>
 
-        <span className="hidden md:inline-block text-[10px] font-semibold uppercase tracking-[0.18em] text-[#D4DAE6]/80">
-          {activeSegment
-            ? `${activeSegment} Jewellery Collection`
-            : "Gold, Silver & Artificial Collections"}
-        </span>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <LiveMetalRatesTicker
+            initialRates={initialMetalRates}
+            initialSource={metalRatesSource}
+            variant="bar"
+            activeSegment={activeSegment}
+          />
+          <span className="hidden lg:inline-block text-[10px] font-semibold uppercase tracking-[0.18em] text-[#D4DAE6]/80">
+            {activeSegment
+              ? `${activeSegment} Jewellery`
+              : "Gold, Silver & Artificial"}
+          </span>
+        </div>
       </div>
     </div>
   );

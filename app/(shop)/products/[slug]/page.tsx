@@ -12,8 +12,11 @@ import {
 import ProductCard from "@/components/products/ProductCard";
 import ProductDetailClient from "@/components/products/ProductDetailClient";
 import StoreCategoryNav from "@/components/home/StoreCategoryNav";
+import JewellerySegmentBar from "@/components/jewellery/JewellerySegmentBar";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import ScrollReveal from "@/components/ui/ScrollReveal";
+import { getEffectivePublicMetalRates } from "@/lib/jewellery/metal-rates";
+import { resolveProductJewellerySegment, type JewellerySegmentSlug } from "@/lib/jewellery/segments";
 
 export const revalidate = 300;
 
@@ -85,9 +88,10 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
     notFound();
   }
 
-  const [related, storeNavCategories] = await Promise.all([
+  const [related, storeNavCategories, metalRatesRes] = await Promise.all([
     getCachedRelatedProducts(product.categoryId, product.id, activeStore),
     getCachedCategories(activeStore),
+    activeStore === "jewellery" ? getEffectivePublicMetalRates() : Promise.resolve(null),
   ]);
 
   const serialized = {
@@ -134,9 +138,22 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
   const isJewellery = activeStore === "jewellery";
   const parentCategory = product.category?.parent;
   const directCategory = product.category;
+  const productSegmentSlug: JewellerySegmentSlug | null = isJewellery
+    ? (resolveProductJewellerySegment(product).toLowerCase() as JewellerySegmentSlug)
+    : null;
 
   return (
     <div className={isJewellery ? "theme-jewellery bg-[#F9F9FB] min-h-screen" : "theme-garments"}>
+      {isJewellery && (
+        <JewellerySegmentBar
+          activeSegment={productSegmentSlug}
+          mode="shop"
+          currentCategorySlug={directCategory?.slug}
+          initialMetalRates={metalRatesRes?.rates ?? null}
+          metalRatesSource={metalRatesRes?.source ?? "unconfigured"}
+        />
+      )}
+
       {/* Signature Store Category Icon Strip & Split Tabbed Mega-Menu */}
       <StoreCategoryNav
         store={activeStore}

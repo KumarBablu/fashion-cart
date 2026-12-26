@@ -4,7 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { JEWELLERY_SEGMENTS, type JewellerySegmentSlug } from "@/lib/jewellery/segments";
+import type { MetalRatesConfig } from "@/lib/jewellery/metal-rates";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
+import LiveMetalRatesTicker from "./LiveMetalRatesTicker";
 
 export type SegmentGatewaySummary = {
   counts: Record<JewellerySegmentSlug, number>;
@@ -215,8 +217,12 @@ function VaultCard3D({
 
 export default function JewellerySegmentGateway({
   summary,
+  initialMetalRates = null,
+  metalRatesSource = "unconfigured",
 }: {
   summary: SegmentGatewaySummary;
+  initialMetalRates?: MetalRatesConfig | null;
+  metalRatesSource?: "store-rate" | "live-spot" | "unconfigured";
 }) {
   return (
     <div className="theme-jewellery relative min-h-[calc(100vh-4.5rem)] overflow-hidden bg-gradient-to-b from-[#0E1118] via-[#151A25] to-[#0B0D12] text-white pb-16 pt-6 sm:pt-10">
@@ -274,6 +280,13 @@ export default function JewellerySegmentGateway({
             <strong className="text-[#F6C8BA]">Artificial</strong> below to explore handcrafted necklaces, earrings, bangles &amp; rings in your preferred finish.
           </p>
         </div>
+
+        {/* Live Today's Gold & Silver Bullion Rates Board */}
+        <LiveMetalRatesTicker
+          initialRates={initialMetalRates}
+          initialSource={metalRatesSource}
+          variant="gateway"
+        />
 
         {/* Three 3D Perspective Segment Cards */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">

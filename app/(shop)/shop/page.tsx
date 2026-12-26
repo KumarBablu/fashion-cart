@@ -9,6 +9,7 @@ import Link from "next/link";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import { ScrollRevealGroup } from "@/components/ui/ScrollReveal";
 import { getSegmentConfig, normalizeJewellerySegment } from "@/lib/jewellery/segments";
+import { getEffectivePublicMetalRates } from "@/lib/jewellery/metal-rates";
 
 export const revalidate = 60;
 
@@ -42,7 +43,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   const sort = sp.sort ?? "newest";
   const page = Math.max(1, Number(sp.page ?? 1));
 
-  const [catalogData, facets, storeNavCategories] = await Promise.all([
+  const [catalogData, facets, storeNavCategories, metalRatesRes] = await Promise.all([
     getCachedShopProducts({
       store,
       categorySlug,
@@ -61,6 +62,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
     }),
     getCachedFilterFacets(store),
     getCachedCategories(store),
+    store === "jewellery" ? getEffectivePublicMetalRates() : Promise.resolve(null),
   ]);
 
   const { items, total } = catalogData;
@@ -122,6 +124,8 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
           activeSegment={segmentSlug}
           mode="shop"
           currentCategorySlug={categorySlug}
+          initialMetalRates={metalRatesRes?.rates ?? null}
+          metalRatesSource={metalRatesRes?.source ?? "unconfigured"}
         />
       )}
 

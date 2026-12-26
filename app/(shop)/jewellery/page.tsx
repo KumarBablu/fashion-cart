@@ -24,6 +24,7 @@ import {
   segmentSlugToId,
   type JewellerySegmentSlug,
 } from "@/lib/jewellery/segments";
+import { getEffectivePublicMetalRates, type EffectiveMetalRatesResult } from "@/lib/jewellery/metal-rates";
 
 export const revalidate = 120;
 
@@ -50,17 +51,33 @@ export default async function JewelleryHomePage({
   let allProducts: any[] = [];
   let rootCategories: any[] = [];
   let banners: any[] = [];
+  let metalRatesRes: EffectiveMetalRatesResult = {
+    rates: {
+      gold24kPerGram: 0,
+      gold22kPerGram: 0,
+      gold21kPerGram: 0,
+      gold20kPerGram: 0,
+      gold18kPerGram: 0,
+      gold14kPerGram: 0,
+      silver999PerGram: 0,
+      silver925PerGram: 0,
+      updatedAtIso: null,
+    },
+    source: "unconfigured",
+  };
 
   try {
-    const [dbProducts, dbCategories, dbBanners] = await Promise.all([
+    const [dbProducts, dbCategories, dbBanners, ratesResult] = await Promise.all([
       getCachedHomeProducts("jewellery"),
       getCachedCategories("jewellery"),
       getCachedBanners("jewellery"),
+      getEffectivePublicMetalRates(),
     ]);
 
     allProducts = dbProducts;
     rootCategories = dbCategories;
     banners = dbBanners;
+    metalRatesRes = ratesResult;
   } catch (err) {
     console.warn("[JewelleryHomePage] Database query fallback:", err);
   }
@@ -168,7 +185,13 @@ export default async function JewelleryHomePage({
       },
     };
 
-    return <JewellerySegmentGateway summary={summary} />;
+    return (
+      <JewellerySegmentGateway
+        summary={summary}
+        initialMetalRates={metalRatesRes.rates}
+        metalRatesSource={metalRatesRes.source}
+      />
+    );
   }
 
   const activeSegmentConfig = getSegmentConfig(normSeg);
@@ -256,7 +279,12 @@ export default async function JewelleryHomePage({
   if (targetSegmentId && segmentProducts.length === 0 && activeSegmentConfig) {
     return (
       <div className={`${themeClass} min-h-screen bg-fc-bg text-fc-text pb-24`}>
-        <JewellerySegmentBar activeSegment={normSeg} mode="jewellery" />
+        <JewellerySegmentBar
+          activeSegment={normSeg}
+          mode="jewellery"
+          initialMetalRates={metalRatesRes.rates}
+          metalRatesSource={metalRatesRes.source}
+        />
 
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 pt-12 sm:pt-20">
           <div className={`rounded-[32px] border-2 bg-gradient-to-br ${activeSegmentConfig.surfaceBg} ${activeSegmentConfig.cardBorder} text-white p-8 sm:p-14 text-center space-y-6 shadow-2xl`}>
@@ -299,7 +327,12 @@ export default async function JewelleryHomePage({
   return (
     <div className={`${themeClass} min-h-screen bg-fc-bg text-fc-text pb-24`}>
       {/* Segment Switcher Ribbon (Gold / Silver / Artificial / All / Collections) */}
-      <JewellerySegmentBar activeSegment={normSeg} mode="jewellery" />
+      <JewellerySegmentBar
+        activeSegment={normSeg}
+        mode="jewellery"
+        initialMetalRates={metalRatesRes.rates}
+        metalRatesSource={metalRatesRes.source}
+      />
 
       {/* 0. Signature Jewellery Category Icon Strip & Split Tabbed Mega-Menu */}
       <JewelleryCategoryNav
