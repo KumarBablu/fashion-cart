@@ -48,7 +48,7 @@ function layout(title: string, content: string, store?: StoreKey) {
 <body>
   <div class="container">
     <div class="header" style="background-color: ${headerBg};">
-      <img src="${BASE_URL}/jyomera-logo-dark.svg" alt="JYOMERA" width="144" height="42" style="margin: 0 auto 6px auto; display: block;" />
+      <div style="font-family: Georgia, 'Times New Roman', serif; font-size: 26px; font-weight: 800; color: #FFFFFF; letter-spacing: 6px; margin-bottom: 4px;">JYOMERA</div>
       <div style="font-size: 10px; color: ${subColor}; margin-top: 4px; text-transform: uppercase; letter-spacing: 2px; font-weight: 700;">${storeSubtitle(store)}</div>
     </div>
     <div class="body">
@@ -67,12 +67,12 @@ function layout(title: string, content: string, store?: StoreKey) {
 export function welcomeEmailTemplate(name: string, store?: StoreKey) {
   const qs = storeQs(store);
   const content = `
-    <h2 style="color: #0F172A; margin-top: 0;">Welcome to JYOMERA, ${name}! 👋</h2>
-    <p>We are thrilled to welcome you to our community across both our <strong>Garments Boutique</strong> and <strong>Imperial Jewellery Maison</strong>.</p>
+    <h2 style="color: #0F172A; margin-top: 0;">Welcome to JYOMERA, ${name}</h2>
+    <p>Thank you for creating your account with our <strong>Garments Boutique</strong> and <strong>Imperial Jewellery Maison</strong>.</p>
     
     <div class="card">
-      <h3 style="color: #0F172A; margin-top: 0; font-size: 14px;">🎁 Exclusive Welcome Offer</h3>
-      <p style="margin: 4px 0 12px 0;">Use coupon code <strong style="color: #0F172A; font-family: monospace; background: #E2E8F0; padding: 2px 6px; border-radius: 4px;">FIRST10</strong> at checkout to get an instant <strong>10% OFF</strong> + Free Express Delivery.</p>
+      <h3 style="color: #0F172A; margin-top: 0; font-size: 14px;">First-Order Courtesy Code</h3>
+      <p style="margin: 4px 0 12px 0;">You can apply code <strong style="color: #0F172A; font-family: monospace; background: #E2E8F0; padding: 2px 6px; border-radius: 4px;">FIRST10</strong> on your first order at checkout for 10% savings.</p>
     </div>
 
     <div style="text-align: center;">

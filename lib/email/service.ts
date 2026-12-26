@@ -47,6 +47,32 @@ function getAppBaseUrl(): string {
   ).replace(/\/+$/, "");
 }
 
+function htmlToPlainText(html: string): string {
+  return html
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<a\s+[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, (_, href: string, label: string) => {
+      const cleanLabel = label.replace(/<[^>]+>/g, "").trim();
+      return cleanLabel && cleanLabel !== href ? `${cleanLabel} (${href})` : href;
+    })
+    .replace(/<\/(p|div|h1|h2|h3|h4|li|tr)>/gi, "\n")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(td|th)>/gi, " | ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&copy;/gi, "©")
+    .split("\n")
+    .map((line) => line.replace(/[ \t]{2,}/g, " ").trim())
+    .filter((line, i, arr) => !(line === "" && arr[i - 1] === ""))
+    .join("\n")
+    .trim();
+}
+
 /**
  * Gets or creates the nodemailer transport based on store database settings or environment variables.
  */
@@ -63,7 +89,10 @@ async function getEmailTransport(store: EmailStoreKey = "garments") {
   const rawPass = settings?.smtpPassword || process.env.SMTP_PASS;
   const pass = rawPass ? rawPass.replace(/\s+/g, "") : undefined;
   const secure = settings?.smtpSecure ?? port === 465;
-  const fromEmail = settings?.fromEmail || user || "jyomera.support@gmail.com";
+  const configuredFromEmail = settings?.fromEmail || user || "jyomera.support@gmail.com";
+  // Keep From/Envelope aligned with SMTP auth user on Gmail so SPF/DKIM alignment always passes
+  const isGmailHost = host.toLowerCase().includes("gmail.com");
+  const fromEmail = isGmailHost ? user : configuredFromEmail;
   const fromName = settings?.fromName || process.env.FROM_NAME || "JYOMERA";
 
   const isConfigured = !!(host && user && pass);
@@ -78,12 +107,20 @@ async function getEmailTransport(store: EmailStoreKey = "garments") {
       greetingTimeout: 5000,
       socketTimeout: 7000,
     });
-    return { transporter, from: `"${fromName}" <${fromEmail}>`, isConfigured: true };
+    return {
+      transporter,
+      from: `"${fromName}" <${fromEmail}>`,
+      replyTo: configuredFromEmail,
+      envelopeFrom: user,
+      isConfigured: true,
+    };
   }
 
   return {
     transporter: null,
     from: `"${fromName}" <${fromEmail}>`,
+    replyTo: configuredFromEmail,
+    envelopeFrom: user,
     isConfigured: false,
   };
 }
@@ -99,17 +136,27 @@ export async function sendEmail(
   const logMetadata = opts.metadata
     ? JSON.parse(JSON.stringify({ store: targetStore, ...opts.metadata }))
     : { store: targetStore };
+  const plainText = opts.text || htmlToPlainText(opts.html);
 
   try {
-    const { transporter, from, isConfigured } = await getEmailTransport(targetStore);
+    const { transporter, from, replyTo, envelopeFrom, isConfigured } = await getEmailTransport(targetStore);
 
     if (isConfigured && transporter) {
       const sendPromise = transporter.sendMail({
         from,
+        replyTo,
         to: opts.to,
         subject: opts.subject,
         html: opts.html,
-        text: opts.text,
+        text: plainText,
+        envelope: {
+          from: envelopeFrom,
+          to: opts.to,
+        },
+        headers: {
+          "Auto-Submitted": "auto-generated",
+          "X-Entity-Ref-ID": `jyomera-${targetStore}-${opts.templateName}-${Date.now()}`,
+        },
         attachments: opts.attachments,
       });
 
@@ -190,7 +237,7 @@ export async function sendWelcomeEmail(
   const html = welcomeEmailTemplate(user.name, store);
   return sendEmail({
     to: user.email,
-    subject: "Welcome to JYOMERA! 🎉 Your 10% Welcome Gift Inside",
+    subject: "Welcome to JYOMERA — Your Account Is Ready",
     html,
     templateName: "WELCOME",
     store,
@@ -244,7 +291,7 @@ export async function sendOrderPlacedEmail(order: any, store: EmailStoreKey = "g
   if (adminEmail && adminEmail !== order.user.email) {
     await sendEmail({
       to: adminEmail,
-      subject: `🚨 [${store.toUpperCase()} Order Placed] #${order.orderNumber} - ₹${Number(order.total).toLocaleString("en-IN")}`,
+      subject: `[JYOMERA ${store === "jewellery" ? "Jewellery" : "Garments"}] New Order #${order.orderNumber} (₹${Number(order.total).toLocaleString("en-IN")})`,
       html: `
         <div style="font-family: sans-serif; padding: 20px; color: #1e293b;">
           <h2 style="color: #0C3B2E;">🛍️ New ${store === "jewellery" ? "Jewellery" : "Garments"} Order Received!</h2>
@@ -295,7 +342,7 @@ export async function sendPaymentProofSubmittedAdminAlert(
   if (adminEmail) {
     await sendEmail({
       to: adminEmail,
-      subject: `💳 [${store.toUpperCase()} Payment Proof] Order #${order.orderNumber} (UTR: ${utrNumber || "N/A"})`,
+      subject: `[JYOMERA ${store === "jewellery" ? "Jewellery" : "Garments"}] Payment Proof: #${order.orderNumber} (${utrNumber || "Proof"})`,
       html: `
         <div style="font-family: sans-serif; padding: 20px; color: #1e293b;">
           <h2 style="color: #0C3B2E;">💳 Payment Proof Uploaded (${store === "jewellery" ? "Jewellery" : "Garments"})</h2>
@@ -406,7 +453,7 @@ export async function sendOrderShippedEmail(order: any, store: EmailStoreKey = "
   const html = orderShippedEmailTemplate(order, order.carrierName, order.trackingNumber, store);
   return sendEmail({
     to: order.user.email,
-    subject: `Shipped! Order #${order.orderNumber} is on the way 🚚`,
+    subject: `Order #${order.orderNumber} Dispatched (JYOMERA)`,
     html,
     templateName: "ORDER_SHIPPED",
     store,
@@ -423,7 +470,7 @@ export async function sendOrderDeliveredEmail(order: any, store: EmailStoreKey =
   const html = orderDeliveredEmailTemplate(order, store);
   return sendEmail({
     to: order.user.email,
-    subject: `Delivered: Order #${order.orderNumber} 🎁`,
+    subject: `Delivered: Order #${order.orderNumber} (JYOMERA)`,
     html,
     templateName: "ORDER_DELIVERED",
     store,
@@ -515,7 +562,7 @@ export async function sendLoginAlertEmail({
   const html = loginAlertEmailTemplate(name, identifier, timestamp, userAgent);
   return sendEmail({
     to: email,
-    subject: "🔐 Security Notice: Successful Login (JYOMERA)",
+    subject: "Security Notice: New Sign-In to Your JYOMERA Account",
     html,
     templateName: "LOGIN_ALERT",
     store,
@@ -538,7 +585,7 @@ export async function sendFailedLoginAlertEmail({
   const html = failedLoginAlertEmailTemplate(name, identifier, timestamp, userAgent);
   return sendEmail({
     to: email,
-    subject: "⚠️ Security Warning: Unsuccessful Login Attempt (JYOMERA)",
+    subject: "Security Notice: Unsuccessful Login Attempt (JYOMERA)",
     html,
     templateName: "FAILED_LOGIN_ALERT",
     metadata: { identifier, timestamp, userAgent },
@@ -557,7 +604,7 @@ export async function sendProfileUpdatedEmail({
   const html = profileUpdatedEmailTemplate(name, email, changesSummary);
   return sendEmail({
     to: email,
-    subject: "👤 Notice: Your JYOMERA Profile Was Updated",
+    subject: "Notice: Your JYOMERA Profile Was Updated",
     html,
     templateName: "PROFILE_UPDATED",
     metadata: { changesSummary },
@@ -587,7 +634,7 @@ export async function sendAdminAccessAttemptAlertEmail({
   for (const recipient of adminEmails) {
     await sendEmail({
       to: recipient,
-      subject: `🚨 [Security Alert] Unauthorized Admin Console Access Attempt (${attemptEmail})`,
+      subject: `[JYOMERA Security] Admin Console Access Attempt (${attemptEmail})`,
       html,
       templateName: "ADMIN_ACCESS_ATTEMPT_ALERT",
       metadata: { attemptEmail, timestamp, userAgent },
@@ -670,7 +717,7 @@ export async function sendAdminLoginOtpEmail({
 
   const result = await sendEmail({
     to: targetEmail,
-    subject: "🔐 JYOMERA Admin Login OTP Verification Code",
+    subject: "JYOMERA Admin Login Verification Code",
     html,
     templateName: "ADMIN_LOGIN_OTP",
     metadata: { adminEmail: email, deliveredTo: targetEmail, expiryMinutes, timestamp },

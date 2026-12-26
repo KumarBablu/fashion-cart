@@ -16,6 +16,7 @@ describe("Email Templates", () => {
     expect(html).toContain("Asha Verma");
     expect(html).toContain("FIRST10");
     expect(html).toContain("JYOMERA");
+    expect(html).not.toContain(".svg");
   });
 
   it("renders password reset template with recovery link and 6-digit code", () => {
