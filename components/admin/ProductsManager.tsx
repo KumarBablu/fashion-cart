@@ -9,6 +9,11 @@ import { useToast } from "@/components/providers/ToastProvider";
 import DownloadCsvButton from "./DownloadCsvButton";
 import BulkProductUploadModal from "./BulkProductUploadModal";
 import { normalizeImageUrl } from "@/lib/utils/imageUrl";
+import {
+  JEWELLERY_SEGMENTS,
+  JewellerySegment,
+  resolveProductJewellerySegment,
+} from "@/lib/jewellery/segments";
 
 type ProductItem = {
   id: string;
@@ -18,6 +23,9 @@ type ProductItem = {
   slug: string;
   brand: string | null;
   fabric: string | null;
+  department?: string | null;
+  material?: string | null;
+  specifications?: unknown;
   status: string;
   category: {
     id: string;
@@ -62,6 +70,7 @@ export default function ProductsManager({
 
   const [products, setProducts] = useState<ProductItem[]>(initialProducts);
   const [searchTerm, setSearchTerm] = useState("");
+  const [selectedSegment, setSelectedSegment] = useState<"ALL" | JewellerySegment>("ALL");
   const [selectedDepartment, setSelectedDepartment] = useState("ALL");
   const [selectedSubcategory, setSelectedSubcategory] = useState("ALL");
   const [selectedStatus, setSelectedStatus] = useState<"ALL" | "ACTIVE" | "DRAFT" | "ARCHIVED">("ALL");
@@ -97,6 +106,11 @@ export default function ProductsManager({
       const matchFabric = p.fabric?.toLowerCase().includes(q) || false;
       const matchSku = p.variants.some((v) => v.sku.toLowerCase().includes(q));
       if (!matchName && !matchSlug && !matchListing && !matchFabric && !matchSku) return false;
+    }
+
+    // Segment match (Jewellery only: GOLD / SILVER / ARTIFICIAL)
+    if (isJewellery && selectedSegment !== "ALL") {
+      if (resolveProductJewellerySegment(p) !== selectedSegment) return false;
     }
 
     // Department match
@@ -329,7 +343,7 @@ export default function ProductsManager({
         <div className="p-3 rounded-2xl border border-slate-200 bg-white shadow-2xs space-y-2">
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
             {/* Search Input */}
-            <div className="sm:col-span-4 relative">
+            <div className={`${isJewellery ? "sm:col-span-3" : "sm:col-span-4"} relative`}>
               <input
                 type="text"
                 value={searchTerm}
@@ -342,6 +356,27 @@ export default function ProductsManager({
               />
               <span className="absolute left-3 top-2 text-slate-400 text-xs">🔍</span>
             </div>
+
+            {/* Jewellery Segment Filter */}
+            {isJewellery && (
+              <div className="sm:col-span-2">
+                <select
+                  value={selectedSegment}
+                  onChange={(e) => {
+                    setSelectedSegment(e.target.value as "ALL" | JewellerySegment);
+                    setCurrentPage(1);
+                  }}
+                  className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs bg-slate-50 focus:bg-white focus:outline-hidden focus:border-[#141416] transition-all font-semibold"
+                >
+                  <option value="ALL">✦ All Segments</option>
+                  {JEWELLERY_SEGMENTS.map((seg) => (
+                    <option key={seg.id} value={seg.id}>
+                      {seg.shortLabel} ({seg.id})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             {/* Department Filter */}
             <div className="sm:col-span-3">
@@ -364,7 +399,7 @@ export default function ProductsManager({
             </div>
 
             {/* Subcategory Filter */}
-            <div className="sm:col-span-3">
+            <div className={isJewellery ? "sm:col-span-2" : "sm:col-span-3"}>
               <select
                 value={selectedSubcategory}
                 onChange={(e) => {
@@ -630,6 +665,24 @@ export default function ProductsManager({
                         />
                       </div>
 
+                      {/* Segment Pill for Jewellery */}
+                      {isJewellery && (() => {
+                        const segId = resolveProductJewellerySegment(product);
+                        const segStyle =
+                          segId === "GOLD"
+                            ? "bg-amber-950/90 text-[#F4D989] border-[#D4AF37]/60"
+                            : segId === "SILVER"
+                            ? "bg-slate-900/90 text-slate-100 border-slate-300/60"
+                            : "bg-rose-950/90 text-rose-100 border-rose-300/50";
+                        return (
+                          <span
+                            className={`absolute bottom-2 left-2 z-10 px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-[0.16em] border backdrop-blur-xs shadow-sm ${segStyle}`}
+                          >
+                            {segId}
+                          </span>
+                        );
+                      })()}
+
                       {/* Top Status Interactive Dropdown */}
                       <div className="absolute top-2 right-2 z-10">
                         <select
@@ -837,6 +890,11 @@ export default function ProductsManager({
                       </td>
 
                       <td className="px-3 py-3 text-slate-600 font-medium">
+                        {isJewellery && (
+                          <span className="inline-block mr-1.5 px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-200">
+                            {resolveProductJewellerySegment(product)}
+                          </span>
+                        )}
                         {product.category?.parent?.name ? (
                           <span>
                             {product.category.parent.name} → <strong className="text-slate-800">{product.category.name}</strong>

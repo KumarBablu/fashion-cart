@@ -65,6 +65,9 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
     slug: p.slug,
     brand: p.brand,
     fabric: p.fabric,
+    department: p.department,
+    material: p.material,
+    specifications: p.specifications,
     status: p.status,
     category: p.category,
     variants: p.variants.map((v) => ({

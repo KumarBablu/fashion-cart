@@ -2,6 +2,11 @@ import { cache } from "react";
 import { unstable_cache, revalidatePath, revalidateTag } from "next/cache";
 import { getDb, prisma } from "@/lib/db";
 import { Prisma } from "@prisma/client";
+import {
+  normalizeJewellerySegment,
+  resolveProductJewellerySegment,
+  segmentSlugToId,
+} from "@/lib/jewellery/segments";
 
 export type StoreControl = {
   id: "garments" | "jewellery";
@@ -365,6 +370,9 @@ const productCardSelect = {
   slug: true,
   brand: true,
   fabric: true,
+  department: true,
+  material: true,
+  specifications: true,
   status: true,
   createdAt: true,
   averageRating: true,
@@ -387,7 +395,12 @@ const productCardSelect = {
     },
   },
   category: {
-    select: { id: true, name: true, slug: true },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      parent: { select: { id: true, name: true, slug: true } },
+    },
   },
 };
 
@@ -421,7 +434,7 @@ const fetchHomeProductsJewellery = unstable_cache(
         },
       },
       orderBy: { createdAt: "desc" },
-      take: 48,
+      take: 200,
       select: productCardSelect,
     });
   },
@@ -450,6 +463,7 @@ export async function getCachedHomeProducts(store: string = "garments"): Promise
 export type ShopQueryOptions = {
   store: "garments" | "jewellery";
   categorySlug?: string;
+  segment?: string;
   q?: string;
   minPrice?: number;
   maxPrice?: number;
@@ -467,6 +481,7 @@ export async function getCachedShopProducts(options: ShopQueryOptions): Promise<
   const {
     store,
     categorySlug,
+    segment,
     q,
     minPrice,
     maxPrice,
@@ -480,7 +495,8 @@ export async function getCachedShopProducts(options: ShopQueryOptions): Promise<
     pageSize = 24,
   } = options;
 
-  const memKey = `shop_cat_${store}_${categorySlug || "all"}_${q || ""}_${minPrice || ""}_${maxPrice || ""}_${size || ""}_${colour || ""}_${occasion || ""}_${inStock ? "1" : "0"}_${onSale ? "1" : "0"}_${sort}_${page}`;
+  const targetSegmentSlug = store === "jewellery" ? normalizeJewellerySegment(segment) : null;
+  const memKey = `shop_cat_${store}_${targetSegmentSlug || "all"}_${categorySlug || "all"}_${q || ""}_${minPrice || ""}_${maxPrice || ""}_${size || ""}_${colour || ""}_${occasion || ""}_${inStock ? "1" : "0"}_${onSale ? "1" : "0"}_${sort}_${page}`;
   const cached = getFromMemory<{ items: any[]; total: number }>(memKey);
   if (cached) return cached;
 
@@ -541,43 +557,76 @@ export async function getCachedShopProducts(options: ShopQueryOptions): Promise<
       ? { averageRating: "desc" as const }
       : { createdAt: "desc" as const };
 
-  const [items, total] = await Promise.all([
-    db.product.findMany({
-      where,
-      orderBy,
-      skip: (page - 1) * pageSize,
-      take: pageSize,
+  const selectFields = {
+    id: true,
+    slug: true,
+    name: true,
+    brand: true,
+    fabric: true,
+    department: true,
+    material: true,
+    specifications: true,
+    status: true,
+    createdAt: true,
+    averageRating: true,
+    totalReviews: true,
+    category: {
       select: {
         id: true,
-        slug: true,
         name: true,
-        brand: true,
-        fabric: true,
-        status: true,
-        createdAt: true,
-        averageRating: true,
-        totalReviews: true,
-        images: {
-          take: 2,
-          orderBy: { sortOrder: "asc" },
-          select: { imageUrl: true, altText: true },
-        },
-        variants: {
-          where: { isActive: true },
-          select: {
-            id: true,
-            colour: true,
-            size: true,
-            price: true,
-            compareAtPrice: true,
-            discountPercent: true,
-            stockQuantity: true,
-          },
-        },
+        slug: true,
+        parent: { select: { id: true, name: true, slug: true } },
       },
-    }),
-    db.product.count({ where }),
-  ]);
+    },
+    images: {
+      take: 2,
+      orderBy: { sortOrder: "asc" as const },
+      select: { imageUrl: true, altText: true },
+    },
+    variants: {
+      where: { isActive: true },
+      select: {
+        id: true,
+        colour: true,
+        size: true,
+        price: true,
+        compareAtPrice: true,
+        discountPercent: true,
+        stockQuantity: true,
+      },
+    },
+  };
+
+  let items: any[] = [];
+  let total = 0;
+
+  if (targetSegmentSlug) {
+    const targetSegmentId = segmentSlugToId(targetSegmentSlug);
+    const candidates = await db.product.findMany({
+      where,
+      orderBy,
+      take: 1000,
+      select: selectFields,
+    });
+    const matched = candidates.filter(
+      (prod) => resolveProductJewellerySegment(prod) === targetSegmentId
+    );
+    total = matched.length;
+    items = matched.slice((page - 1) * pageSize, page * pageSize);
+  } else {
+    const [dbItems, dbTotal] = await Promise.all([
+      db.product.findMany({
+        where,
+        orderBy,
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        select: selectFields,
+      }),
+      db.product.count({ where }),
+    ]);
+    items = dbItems;
+    total = dbTotal;
+  }
 
   const result = { items, total };
   return setToMemory(memKey, result, 90_000); // 90s fast cache

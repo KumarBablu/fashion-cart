@@ -5,6 +5,11 @@ import { getCurrentAdmin } from "@/lib/auth/session";
 import { productSchema } from "@/lib/validation/schemas";
 import { invalidateStoreCatalogCache } from "@/lib/data/cache";
 import { generateCategoryListingIdentifiers } from "@/lib/products/listing-code";
+import {
+  normalizeJewellerySegment,
+  resolveProductJewellerySegment,
+  segmentSlugToId,
+} from "@/lib/jewellery/segments";
 
 const PAGE_SIZE = 20;
 
@@ -16,6 +21,7 @@ export async function GET(req: NextRequest) {
   const q = sp.get("q")?.trim();
   const category = sp.get("category");
   const subcategory = sp.get("subcategory");
+  const segmentParam = store === "jewellery" ? normalizeJewellerySegment(sp.get("segment")) : null;
   const minPrice = sp.get("minPrice") ? Number(sp.get("minPrice")) : undefined;
   const maxPrice = sp.get("maxPrice") ? Number(sp.get("maxPrice")) : undefined;
   const size = sp.get("size");
@@ -83,30 +89,45 @@ export async function GET(req: NextRequest) {
       ? { averageRating: "desc" }
       : { createdAt: "desc" };
 
-  const [items, total] = await Promise.all([
-    db.product.findMany({
-      where,
-      orderBy,
-      skip: isAll ? 0 : (page - 1) * limit,
-      take: limit,
-      include: {
-        images: { take: 2, orderBy: { sortOrder: "asc" } },
-        variants: { where: { isActive: true } },
-        category: { select: { id: true, name: true, slug: true } },
+  const items = await db.product.findMany({
+    where,
+    orderBy,
+    skip: segmentParam || isAll ? 0 : (page - 1) * limit,
+    take: segmentParam ? 1000 : limit,
+    include: {
+      images: { take: 2, orderBy: { sortOrder: "asc" } },
+      variants: { where: { isActive: true } },
+      category: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          parent: { select: { id: true, name: true, slug: true } },
+        },
       },
-    }),
-    db.product.count({ where }),
-  ]);
+    },
+  });
 
-  let sorted = items;
+  const targetSegId = segmentParam ? segmentSlugToId(segmentParam) : null;
+  const filteredBySegment = targetSegId
+    ? items.filter((p) => resolveProductJewellerySegment(p) === targetSegId)
+    : items;
+  const total = targetSegId
+    ? filteredBySegment.length
+    : await db.product.count({ where });
+  const pagedItems = targetSegId && !isAll
+    ? filteredBySegment.slice((page - 1) * limit, page * limit)
+    : filteredBySegment;
+
+  let sorted = pagedItems;
   if (sort === "price_asc" || sort === "price_desc") {
-    sorted = [...items].sort((a, b) => {
+    sorted = [...pagedItems].sort((a, b) => {
       const pa = Math.min(...a.variants.map((v) => v.price.toNumber()));
       const pb = Math.min(...b.variants.map((v) => v.price.toNumber()));
       return sort === "price_asc" ? pa - pb : pb - pa;
     });
   } else if (sort === "discount") {
-    sorted = [...items].sort((a, b) => {
+    sorted = [...pagedItems].sort((a, b) => {
       const discA = Math.max(
         0,
         ...a.variants.map((v) =>

@@ -2,7 +2,9 @@
 
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { useToast } from "@/components/providers/ToastProvider";
+import { JEWELLERY_SEGMENTS } from "@/lib/jewellery/segments";
 
 type SubCategory = {
   id: string;
@@ -338,10 +340,58 @@ function AdminCategoriesContent() {
             onClick={openNewParentModal}
             className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider bg-[#141416] text-white hover:bg-[#25262B] shadow-md transition-all cursor-pointer"
           >
-            <span>+</span> Add {store === "jewellery" ? "Jewellery Department" : "Department Category"}
+            <span>+</span> Add {store === "jewellery" ? "Jewellery Category" : "Department Category"}
           </button>
         </div>
       </div>
+
+      {/* Jewellery Official 3D Entry Segments Showcase (GOLD / SILVER / ARTIFICIAL) */}
+      {store === "jewellery" && (
+        <div className="p-4 sm:p-5 rounded-2xl border border-amber-200 bg-gradient-to-r from-[#171A23] via-[#212533] to-[#171A23] text-white shadow-sm space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-300">
+                Jewellery Store Entry Segments
+              </p>
+              <h2 className="font-display text-base sm:text-lg font-bold text-white">
+                GOLD · SILVER · ARTIFICIAL
+              </h2>
+              <p className="text-[11px] text-slate-300">
+                Customers select one of these 3 segments on the 3D Gateway before entering categories. Assign each product&apos;s segment inside the Product Listing form.
+              </p>
+            </div>
+            <Link
+              href="/admin/products?store=jewellery"
+              className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-[11px] font-bold text-amber-200 transition-colors"
+            >
+              Manage Segment Listings →
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {JEWELLERY_SEGMENTS.map((seg) => (
+              <div
+                key={seg.id}
+                className="p-3 rounded-xl bg-white/8 border border-white/15 flex items-center justify-between gap-3"
+              >
+                <div>
+                  <span className={`inline-block px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider ${seg.badgeBg} ${seg.badgeText}`}>
+                    {seg.id}
+                  </span>
+                  <p className="text-xs font-bold text-white mt-1">{seg.title}</p>
+                  <p className="text-[10px] text-slate-300">{seg.badge}</p>
+                </div>
+                <Link
+                  href={`/shop?store=jewellery&segment=${seg.slug}`}
+                  target="_blank"
+                  className="text-[10px] font-bold text-amber-200 hover:underline shrink-0"
+                >
+                  Preview →
+                </Link>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Filter Tabs & KPI Stats & Search Bar */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

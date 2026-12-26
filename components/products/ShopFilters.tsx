@@ -236,6 +236,8 @@ export default function ShopFilters({
     setOpenDropdown(null);
     const params = new URLSearchParams();
     if (isJewellery) params.set("store", "jewellery");
+    const seg = searchParams.get("segment");
+    if (isJewellery && seg) params.set("segment", seg);
     const q = searchParams.get("q");
     if (q) params.set("q", q);
     const qs = params.toString();

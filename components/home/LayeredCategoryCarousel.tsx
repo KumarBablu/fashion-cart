@@ -113,6 +113,7 @@ export default function LayeredCategoryCarousel({
   subtitle,
   headingId,
   categories = [],
+  segment = null,
 }: {
   store?: "garments" | "jewellery";
   badgeLabel: string;
@@ -121,6 +122,7 @@ export default function LayeredCategoryCarousel({
   headingId: string;
   categories: CategorySlideItem[];
   products?: CategoryProductPreview[];
+  segment?: string | null;
 }) {
   const theme = VARIANT_THEMES[store];
   const count = categories.length;
@@ -223,7 +225,11 @@ export default function LayeredCategoryCarousel({
   }
 
   const categoryQueryPrefix =
-    store === "jewellery" ? "/shop?store=jewellery&category=" : "/shop?category=";
+    store === "jewellery"
+      ? segment
+        ? `/shop?store=jewellery&segment=${encodeURIComponent(segment)}&category=`
+        : "/shop?store=jewellery&category="
+      : "/shop?category=";
 
   return (
     <section

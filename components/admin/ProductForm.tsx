@@ -4,6 +4,11 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useToast } from "@/components/providers/ToastProvider";
+import {
+  JEWELLERY_SEGMENTS,
+  resolveProductJewellerySegment,
+  type JewellerySegment,
+} from "@/lib/jewellery/segments";
 
 type Category = {
   id: string;
@@ -100,8 +105,25 @@ export default function ProductForm({
   const [selectedSubId, setSelectedSubId] = useState(initialIsSub ? initialCategoryNode!.id : "");
 
   // Taxonomy Specs synced dynamically from DB categories & subcategories
+  const [jewellerySegment, setJewellerySegment] = useState<JewellerySegment>(() =>
+    isJewellery
+      ? resolveProductJewellerySegment({
+          department: existing?.department,
+          material: existing?.material,
+          name: existing?.name,
+          specifications: existing?.specifications,
+        })
+      : "GOLD"
+  );
   const [department, setDepartment] = useState(
-    initialRoot?.name ?? existing?.department ?? (isJewellery ? "Jewellery" : "Women")
+    isJewellery
+      ? resolveProductJewellerySegment({
+          department: existing?.department,
+          material: existing?.material,
+          name: existing?.name,
+          specifications: existing?.specifications,
+        })
+      : initialRoot?.name ?? existing?.department ?? "Women"
   );
   const [subcategory, setSubcategory] = useState(
     (initialIsSub ? initialCategoryNode?.name : initialRoot?.name) ??
@@ -248,7 +270,13 @@ export default function ProductForm({
     setError(null);
 
     const cleanSlug = slug.trim() || slugify(name);
-    const categoryPath = `${department} > ${subcategory}`;
+    const activeRootName =
+      categories.find((c) => c.id === selectedDeptId)?.name ||
+      resolveRootCategory(categories.find((c) => c.id === categoryId))?.name ||
+      department;
+    const categoryPath = isJewellery
+      ? `${jewellerySegment} > ${activeRootName}${subcategory && subcategory !== activeRootName ? ` > ${subcategory}` : ""}`
+      : `${department} > ${subcategory}`;
 
     const specifications: Record<string, string> = {
       ...existingSpecs,
@@ -262,6 +290,7 @@ export default function ProductForm({
     };
 
     if (isJewellery) {
+      specifications.jewellery_segment = jewellerySegment;
       if (gemType.trim()) specifications.gem_type = gemType.trim();
       if (plating.trim()) specifications.plating = plating.trim();
       if (metalType.trim()) specifications.metal_type = metalType.trim();
@@ -282,7 +311,7 @@ export default function ProductForm({
       slug: cleanSlug,
       description: description.trim(),
       categoryId,
-      department: department.trim(),
+      department: isJewellery ? jewellerySegment : department.trim(),
       subcategory: subcategory.trim(),
       categoryPath,
       productType: productType.trim() || subcategory.trim(),
@@ -508,10 +537,34 @@ export default function ProductForm({
           </div>
 
           {/* Category & Taxonomy Hierarchy — Live Synced from Store Categories */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className={`grid grid-cols-1 gap-4 ${isJewellery ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
+            {isJewellery && (
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300 mb-1.5">
+                  Jewellery Segment * (Gold / Silver / Artificial)
+                </label>
+                <select
+                  required
+                  value={jewellerySegment}
+                  onChange={(e) => {
+                    const seg = e.target.value as JewellerySegment;
+                    setJewellerySegment(seg);
+                    setDepartment(seg);
+                  }}
+                  className="w-full text-xs font-bold px-4 py-3 rounded-xl border-2 border-amber-300 dark:border-amber-700 bg-amber-50/40 dark:bg-neutral-900 focus:outline-none focus:border-[#C59B27]"
+                >
+                  {JEWELLERY_SEGMENTS.map((seg) => (
+                    <option key={seg.id} value={seg.id}>
+                      {seg.id} — {seg.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-neutral-300 mb-1.5">
-                Department / Category *
+                {isJewellery ? "Category *" : "Department / Category *"}
               </label>
               <select
                 required

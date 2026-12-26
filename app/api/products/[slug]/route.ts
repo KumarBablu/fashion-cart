@@ -90,7 +90,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ slug
     codeUpdates = {
       listingId: generated.listingId,
       productId: generated.productId,
-      department: generated.department,
+      department: parsed.data.department?.trim() || generated.department,
       subcategory: generated.subcategory,
       categoryPath: generated.categoryPath,
     };

@@ -107,11 +107,18 @@ const AUTO_CHANGE_INTERVAL_MS = 6500;
 export default function JewelleryHeroBanner({
   products = [],
   adminBanners = [],
+  segment,
 }: {
   products?: any[];
   adminBanners?: any[];
+  segment?: string | null;
 }) {
   const [currentSlide, setCurrentSlide] = useState(0);
+  const withSeg = (href: string) => {
+    if (!segment || !href.startsWith("/shop")) return href;
+    if (href.includes("segment=")) return href;
+    return href.includes("?") ? `${href}&segment=${encodeURIComponent(segment)}` : `${href}?segment=${encodeURIComponent(segment)}`;
+  };
 
   // 👑 Multi-Store Slide Engine (Dynamic Count matching Admin Banners / Catalog):
   const activeHeroBanners = (adminBanners || []).filter((b) => b.position === "HERO" && b.isActive);
@@ -125,9 +132,12 @@ export default function JewelleryHeroBanner({
       title: b.title || "Imperial Heritage in",
       titleHighlight: "Fine Handcrafted Jewels.",
       description: b.subtitle || "Discover masterfully crafted fine jewellery designed for royal celebrations.",
-      pills: DEFAULT_JEWELLERY_SLIDES[idx % DEFAULT_JEWELLERY_SLIDES.length].pills,
+      pills: DEFAULT_JEWELLERY_SLIDES[idx % DEFAULT_JEWELLERY_SLIDES.length].pills.map((p) => ({
+        ...p,
+        href: withSeg(p.href),
+      })),
       primaryBtnText: b.buttonText || "Shop Collection →",
-      primaryBtnHref: b.linkUrl || "/shop?store=jewellery",
+      primaryBtnHref: withSeg(b.linkUrl || "/shop?store=jewellery"),
       conciergeMsg: "Hi Imperial Jewels Stylist, I would like personal jewellery recommendations!",
       bgImageUrl: b.imageUrl || DEFAULT_JEWELLERY_SLIDES[idx % DEFAULT_JEWELLERY_SLIDES.length].bgImageUrl,
       lookbookBadge: b.badge || "👑 Masterpiece",
@@ -158,7 +168,7 @@ export default function JewelleryHeroBanner({
         title: titlePrefix,
         titleHighlight: titleSuffix,
         description: prod.description ? prod.description.slice(0, 160) : defaultTemplate.description,
-        pills: defaultTemplate.pills,
+        pills: defaultTemplate.pills.map((p) => ({ ...p, href: withSeg(p.href) })),
         primaryBtnText: "View Featured Jewellery →",
         primaryBtnHref: prodUrl,
         conciergeMsg: `Hi Imperial Jewels Stylist, I would like to inquire about ${prod.name}!`,
@@ -174,8 +184,13 @@ export default function JewelleryHeroBanner({
   }
 
   // Ensure rotating slides exist (respecting exact admin count if configured)
-  const slides: JewelleryBannerSlide[] =
-    dynamicSlides.length > 0 ? dynamicSlides : DEFAULT_JEWELLERY_SLIDES;
+  const slides: JewelleryBannerSlide[] = (
+    dynamicSlides.length > 0 ? dynamicSlides : DEFAULT_JEWELLERY_SLIDES
+  ).map((slide) => ({
+    ...slide,
+    primaryBtnHref: withSeg(slide.primaryBtnHref),
+    pills: slide.pills.map((p) => ({ ...p, href: withSeg(p.href) })),
+  }));
 
   // Unconditional continuous auto-rotation every 6.5s
   useEffect(() => {

@@ -13,21 +13,39 @@ import JewelleryHeroBanner from "@/components/jewellery/JewelleryHeroBanner";
 import JewelleryCategoryNav from "@/components/jewellery/JewelleryCategoryNav";
 import JewelleryCategoryCarousel from "@/components/jewellery/JewelleryCategoryCarousel";
 import JewelleryStylingCarousel from "@/components/jewellery/JewelleryStylingCarousel";
+import JewellerySegmentGateway, { type SegmentGatewaySummary } from "@/components/jewellery/JewellerySegmentGateway";
+import JewellerySegmentBar from "@/components/jewellery/JewellerySegmentBar";
 import SubcategoriesGrid from "@/components/home/SubcategoriesGrid";
 import NewArrivalsMarquee from "@/components/home/NewArrivalsMarquee";
+import {
+  getSegmentConfig,
+  normalizeJewellerySegment,
+  resolveProductJewellerySegment,
+  segmentSlugToId,
+  type JewellerySegmentSlug,
+} from "@/lib/jewellery/segments";
 
 export const revalidate = 120;
 
 export const metadata = {
   title: "Imperial Fine & Artificial Jewellery | JYOMERA",
-  description: "Explore 24K micro-plated Kundan, Polki bridal sets, antique temple jhumkas, openable kadas, and CZ rings.",
+  description: "Choose Gold, Silver, or Artificial jewellery collections crafted for royal celebrations and timeless poise.",
 };
 
-export default async function JewelleryHomePage() {
+export default async function JewelleryHomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ segment?: string }>;
+}) {
   const storesControl = await getStoresControl();
   if (!storesControl.jewellery.isActive) {
     redirect("/garments");
   }
+
+  const sp = await searchParams;
+  const rawSeg = sp?.segment?.trim().toLowerCase();
+  const normSeg = normalizeJewellerySegment(rawSeg);
+  const showAllCombined = rawSeg === "all";
 
   let allProducts: any[] = [];
   let rootCategories: any[] = [];
@@ -108,14 +126,93 @@ export default async function JewelleryHomePage() {
           },
         ];
 
+  // Pre-Entry 3D Segment Gateway (/jewellery with no ?segment chosen)
+  if (!normSeg && !showAllCombined) {
+    const counts: Record<JewellerySegmentSlug, number> = {
+      gold: 0,
+      silver: 0,
+      artificial: 0,
+    };
+    const catMaps: Record<
+      JewellerySegmentSlug,
+      Map<string, { name: string; slug: string; count: number }>
+    > = {
+      gold: new Map(),
+      silver: new Map(),
+      artificial: new Map(),
+    };
+
+    for (const p of allProducts) {
+      const segId = resolveProductJewellerySegment(p);
+      const segSlug = segId.toLowerCase() as JewellerySegmentSlug;
+      counts[segSlug] = (counts[segSlug] || 0) + 1;
+
+      const rootCat = p.category?.parent || p.category;
+      if (rootCat?.slug && rootCat?.name) {
+        const prev = catMaps[segSlug].get(rootCat.slug);
+        catMaps[segSlug].set(rootCat.slug, {
+          name: rootCat.name,
+          slug: rootCat.slug,
+          count: (prev?.count || 0) + 1,
+        });
+      }
+    }
+
+    const summary: SegmentGatewaySummary = {
+      counts,
+      totalProducts: allProducts.length,
+      categoriesBySegment: {
+        gold: Array.from(catMaps.gold.values()).sort((a, b) => b.count - a.count),
+        silver: Array.from(catMaps.silver.values()).sort((a, b) => b.count - a.count),
+        artificial: Array.from(catMaps.artificial.values()).sort((a, b) => b.count - a.count),
+      },
+    };
+
+    return <JewellerySegmentGateway summary={summary} />;
+  }
+
+  const activeSegmentConfig = getSegmentConfig(normSeg);
+  const targetSegmentId = normSeg ? segmentSlugToId(normSeg) : null;
+  const segmentProducts = targetSegmentId
+    ? allProducts.filter((p) => resolveProductJewellerySegment(p) === targetSegmentId)
+    : allProducts;
+
+  // Scope displayed categories & subcategories to those represented in the active segment (fallback to all if none yet)
+  const matchingCategoryIds = new Set<string>();
+  for (const p of segmentProducts) {
+    if (p.category?.id) matchingCategoryIds.add(p.category.id);
+    if (p.category?.parent?.id) matchingCategoryIds.add(p.category.parent.id);
+  }
+
+  const scopedRootCategories =
+    targetSegmentId && matchingCategoryIds.size > 0
+      ? displayCategories
+          .filter(
+            (cat: any) =>
+              matchingCategoryIds.has(cat.id) ||
+              (cat.children || []).some((ch: any) => matchingCategoryIds.has(ch.id))
+          )
+          .map((cat: any) => {
+            const matchingSubs = (cat.children || []).filter((ch: any) =>
+              matchingCategoryIds.has(ch.id)
+            );
+            return {
+              ...cat,
+              children: matchingSubs.length > 0 ? matchingSubs : cat.children || [],
+            };
+          })
+      : displayCategories;
+
+  const segParamAppend = normSeg ? `&segment=${normSeg}` : "";
+
   const jewelleryOccasions = [
     {
       title: "Royal Bridal Trousseau",
       subtitle: "Uncut Kundan, Real Pearls & Meenakari",
-      tag: "24K Gold Polish",
+      tag: activeSegmentConfig ? activeSegmentConfig.badge : "24K Gold Polish",
       image: "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=800&auto=format&fit=crop&q=80",
       buttonText: "Explore Bridal Sets",
-      href: "/shop?store=jewellery&category=necklaces-sets",
+      href: `/shop?store=jewellery${segParamAppend}&category=necklaces-sets`,
     },
     {
       title: "Sangeet & Festive Glam",
@@ -123,7 +220,7 @@ export default async function JewelleryHomePage() {
       tag: "Festive Sparkle",
       image: "https://images.unsplash.com/photo-1630019852942-f89202989a59?w=800&auto=format&fit=crop&q=80",
       buttonText: "Explore Jhumkas",
-      href: "/shop?store=jewellery&category=earrings-jhumkas",
+      href: `/shop?store=jewellery${segParamAppend}&category=earrings-jhumkas`,
     },
     {
       title: "American Diamond Minimal",
@@ -131,7 +228,7 @@ export default async function JewelleryHomePage() {
       tag: "Rhodium Polish",
       image: "https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=800&auto=format&fit=crop&q=80",
       buttonText: "Explore CZ Edits",
-      href: "/shop?store=jewellery&category=rings",
+      href: `/shop?store=jewellery${segParamAppend}&category=rings`,
     },
     {
       title: "Heritage Temple Jewellery",
@@ -139,11 +236,11 @@ export default async function JewelleryHomePage() {
       tag: "Handcrafted",
       image: "https://images.unsplash.com/photo-1602173574767-37ac01994b2a?w=800&auto=format&fit=crop&q=80",
       buttonText: "Explore Temple Haar",
-      href: "/shop?store=jewellery&category=bangles-kadas",
+      href: `/shop?store=jewellery${segParamAppend}&category=bangles-kadas`,
     },
   ];
 
-  const jewellerySubcategories = displayCategories.flatMap((cat: any) =>
+  const jewellerySubcategories = scopedRootCategories.flatMap((cat: any) =>
     (cat.children || []).map((child: any) => ({
       id: child.id,
       name: child.name,
@@ -156,27 +253,39 @@ export default async function JewelleryHomePage() {
 
   return (
     <div className="theme-jewellery min-h-screen bg-[#F9F9FB] text-[#1B1E26] pb-24">
-      
+      {/* Segment Switcher Ribbon (Gold / Silver / Artificial / All / 3D Vaults) */}
+      <JewellerySegmentBar activeSegment={normSeg} mode="jewellery" />
+
       {/* 0. Signature Jewellery Category Icon Strip & Split Tabbed Mega-Menu */}
       <JewelleryCategoryNav
-        categories={displayCategories}
-        featuredProducts={allProducts.slice(0, 2)}
+        categories={scopedRootCategories}
+        featuredProducts={segmentProducts.slice(0, 2)}
+        segment={normSeg}
       />
 
       {/* 1. Grand Jewellery Interactive Hero Showcase Banner Suite */}
-      <JewelleryHeroBanner products={allProducts} adminBanners={banners} />
+      <JewelleryHeroBanner
+        products={segmentProducts}
+        adminBanners={banners}
+        segment={normSeg}
+      />
 
       <div className="space-y-12 sm:space-y-20 pt-8 sm:pt-14">
       {/* 2. Top Jewellery Categories — Layered Portrait Carousel */}
-      <JewelleryCategoryCarousel categories={displayCategories} products={allProducts} />
+      <JewelleryCategoryCarousel
+        categories={scopedRootCategories}
+        products={segmentProducts}
+        segment={normSeg}
+      />
 
       {/* 2B. Compact 3D Jewellery Subcategories Strip */}
       {jewellerySubcategories.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <SubcategoriesGrid
             store="jewellery"
+            segment={normSeg}
             subcategories={jewellerySubcategories}
-            departments={displayCategories.map((c: any) => ({
+            departments={scopedRootCategories.map((c: any) => ({
               id: c.id,
               name: c.name,
               slug: c.slug,
@@ -187,7 +296,7 @@ export default async function JewelleryHomePage() {
       )}
 
       {/* 3. Layered Portrait "The Styling Edit" Carousel */}
-      <JewelleryStylingCarousel products={allProducts} />
+      <JewelleryStylingCarousel products={segmentProducts} segment={normSeg} />
 
       {/* 4. Occasion & Style Showcases */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
@@ -276,18 +385,18 @@ export default async function JewelleryHomePage() {
 
                 <div className="pt-2 flex flex-wrap items-center gap-4">
                   <Link
-                    href="/shop?store=jewellery&category=necklaces-sets"
+                    href={`/shop?store=jewellery${segParamAppend}&category=necklaces-sets`}
                     prefetch={true}
                     className="px-7 py-3.5 rounded-full font-bold text-xs uppercase tracking-wider text-[#171921] bg-gradient-to-r from-[#F2E3BF] via-[#D4B46A] to-[#E5E8F0] hover:brightness-105 active:scale-95 transition-all shadow-lg cursor-pointer"
                   >
                     Explore Bridal Sets →
                   </Link>
                   <Link
-                    href="/shop?store=jewellery"
+                    href={`/shop?store=jewellery${segParamAppend}`}
                     prefetch={true}
                     className="px-6 py-3.5 rounded-full font-bold text-xs uppercase tracking-wider text-[#E5E8F0] border border-[#D4DAE6]/45 hover:bg-white/10 active:scale-95 transition-all cursor-pointer"
                   >
-                    View All Jewellery
+                    View All {activeSegmentConfig ? activeSegmentConfig.shortLabel : "Jewellery"}
                   </Link>
                 </div>
               </div>
@@ -316,15 +425,19 @@ export default async function JewelleryHomePage() {
       </ScrollReveal>
 
       {/* 6. Latest Jewellery Arrivals Showcase — Continuous Single-Row Marquee */}
-      {allProducts.length > 0 && (
+      {segmentProducts.length > 0 && (
         <NewArrivalsMarquee
           store="jewellery"
           badgeLabel="✦ New Season Edit"
-          heading="New Jewellery Arrivals"
+          heading={
+            activeSegmentConfig
+              ? `New ${activeSegmentConfig.title} Arrivals`
+              : "New Jewellery Arrivals"
+          }
           subtitle="Freshly handcrafted chokers, kundan earrings, and dual-tone pieces arriving weekly."
-          viewAllHref="/shop?store=jewellery&sort=newest"
+          viewAllHref={`/shop?store=jewellery${segParamAppend}&sort=newest`}
           viewAllLabel="Explore Complete Collection"
-          items={allProducts.slice(0, 14).map((prod) => {
+          items={segmentProducts.slice(0, 14).map((prod) => {
             const cheapest = prod.variants?.[0];
             return {
               id: prod.id,

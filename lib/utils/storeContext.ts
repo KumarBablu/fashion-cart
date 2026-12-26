@@ -81,11 +81,20 @@ export function getStoreSwitchDestination(
   pathname: string,
   searchParams?: URLSearchParams | { get(key: string): string | null; toString(): string } | null
 ): { href: string; replace?: boolean } | null {
+  // Entering Jewellery from Garments routes through the 3D Segment Selection Gateway (/jewellery)
+  if (
+    target === "jewellery" &&
+    (pathname === "/shop" || pathname === "/categories" || pathname === "/garments" || pathname === "/")
+  ) {
+    return { href: "/jewellery" };
+  }
+
   if (pathname === "/shop") {
     const params = new URLSearchParams(searchParams ? searchParams.toString() : "");
     params.set("store", target);
     params.delete("category");
     params.delete("subcategory");
+    params.delete("segment");
     params.delete("colour");
     params.delete("size");
     params.delete("page");
@@ -93,7 +102,7 @@ export function getStoreSwitchDestination(
   }
 
   if (pathname === "/categories") {
-    return { href: target === "jewellery" ? "/categories?store=jewellery" : "/categories" };
+    return { href: target === "jewellery" ? "/jewellery" : "/categories" };
   }
 
   if (pathname === "/cart") {

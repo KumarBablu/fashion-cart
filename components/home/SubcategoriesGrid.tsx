@@ -203,10 +203,12 @@ function getSubcategoryMeta(
 export default function SubcategoriesGrid({
   subcategories,
   store = "garments",
+  segment,
 }: {
   subcategories: SubcategoryCardItem[];
   departments?: { id: string; name: string; slug: string; icon: string }[];
   store?: "garments" | "jewellery";
+  segment?: string | null;
 }) {
   const headingId = useId();
   const trackId = useId();
@@ -330,7 +332,9 @@ export default function SubcategoriesGrid({
               isJewellery
             );
             const subHref = isJewellery
-              ? `/shop?store=jewellery&category=${sub.slug}`
+              ? segment
+                ? `/shop?store=jewellery&segment=${encodeURIComponent(segment)}&category=${sub.slug}`
+                : `/shop?store=jewellery&category=${sub.slug}`
               : `/shop?category=${sub.slug}`;
             const imgSrc = failedImages[sub.id] ? meta.fallback : meta.image;
 

@@ -72,11 +72,19 @@ const STORY_TEMPLATES: StorySlide[] = [
 
 export default function JewelleryStylingCarousel({
   products: _products = [],
+  segment,
 }: {
   products?: StoryProduct[];
+  segment?: string | null;
 }) {
   const [activeIndex, setActiveIndex] = useState(2);
   const [isPaused, setIsPaused] = useState(false);
+
+  function withSegment(baseHref: string) {
+    if (!segment) return baseHref;
+    const sep = baseHref.includes("?") ? "&" : "?";
+    return `${baseHref}${sep}segment=${encodeURIComponent(segment)}`;
+  }
 
   const count = STORY_TEMPLATES.length;
 
@@ -223,7 +231,7 @@ export default function JewelleryStylingCarousel({
                       </h3>
 
                       <Link
-                        href={story.href}
+                        href={withSegment(story.href)}
                         onClick={(e) => {
                           if (!isActive) e.preventDefault();
                         }}
@@ -248,7 +256,7 @@ export default function JewelleryStylingCarousel({
                     {/* Bottom Explore Story CTA + Story Progress Segments */}
                     <div className="space-y-2.5">
                       <Link
-                        href={story.href}
+                        href={withSegment(story.href)}
                         onClick={(e) => {
                           if (!isActive) e.preventDefault();
                         }}

@@ -181,13 +181,20 @@ export default function StoreCategoryNav({
   categories = [],
   featuredProducts = [],
   activeCategorySlug,
+  segment,
 }: {
   store?: "garments" | "jewellery";
   categories?: NavCategory[];
   featuredProducts?: NavProduct[];
   activeCategorySlug?: string | null;
+  segment?: string | null;
 }) {
   const isJewellery = store === "jewellery";
+  const withJewellerySegment = (href: string) => {
+    if (!isJewellery || !segment || !href.startsWith("/shop")) return href;
+    if (href.includes("segment=")) return href;
+    return href.includes("?") ? `${href}&segment=${encodeURIComponent(segment)}` : `${href}?segment=${encodeURIComponent(segment)}`;
+  };
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<MegaTabId>("category");
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -200,9 +207,16 @@ export default function StoreCategoryNav({
     (c) => !c.parentId && c.slug !== "jewellery" && c.slug !== "garments"
   );
 
-  // Build top horizontal strip items: Jewellery uses flagship categories; Garments combines All + DB Departments + Editorial Filters
+  // Build top horizontal strip items: Jewellery preserves active segment across category links
   const topNavItems: TopNavItem[] = isJewellery
-    ? JEWELLERY_NAV_ITEMS
+    ? JEWELLERY_NAV_ITEMS.filter((item) => {
+        if (!segment) return true;
+        // When already inside a specific metal house, focus the bar on item categories instead of redundant tone shortcuts
+        return item.id !== "gold" && item.id !== "silver";
+      }).map((item) => ({
+        ...item,
+        href: withJewellerySegment(item.href),
+      }))
     : [
         {
           id: "all",
@@ -344,8 +358,15 @@ export default function StoreCategoryNav({
 
   const activeItem = openMenuId ? topNavItems.find((i) => i.id === openMenuId) : null;
   const spotlightProduct = featuredProducts[0];
-  const fallbackTileSet = isJewellery ? CURATED_JEWELLERY_TILES : CURATED_GARMENT_TILES;
-  const storeQueryPrefix = isJewellery ? "/shop?store=jewellery" : "/shop";
+  const fallbackTileSet = (isJewellery ? CURATED_JEWELLERY_TILES : CURATED_GARMENT_TILES).map((t) => ({
+    ...t,
+    href: withJewellerySegment(t.href),
+  }));
+  const storeQueryPrefix = isJewellery
+    ? segment
+      ? `/shop?store=jewellery&segment=${encodeURIComponent(segment)}`
+      : "/shop?store=jewellery"
+    : "/shop";
   const productQuerySuffix = isJewellery ? "?store=jewellery" : "";
 
   // Scoped categories & tiles for the currently hovered top nav item
@@ -366,9 +387,7 @@ export default function StoreCategoryNav({
     scopedCategoryPool.length >= 2
       ? scopedCategoryPool.slice(0, 6).map((cat, idx) => ({
           label: cat.name,
-          href: isJewellery
-            ? `/shop?store=jewellery&category=${cat.slug}`
-            : `/shop?category=${cat.slug}`,
+          href: `${storeQueryPrefix}${isJewellery ? "&" : "?"}category=${cat.slug}`,
           img:
             normalizeImageUrl(cat.imageUrl) ||
             fallbackTileSet[idx % fallbackTileSet.length].img,
@@ -381,7 +400,10 @@ export default function StoreCategoryNav({
     return item.href.includes(`category=${activeCategorySlug}`);
   };
 
-  const priceLinks = isJewellery ? JEWELLERY_PRICE_LINKS : GARMENTS_PRICE_LINKS;
+  const priceLinks = (isJewellery ? JEWELLERY_PRICE_LINKS : GARMENTS_PRICE_LINKS).map((p) => ({
+    ...p,
+    href: withJewellerySegment(p.href),
+  }));
   const materialLinks = isJewellery ? JEWELLERY_FINISH_LINKS : GARMENTS_FABRIC_LINKS;
   const occasionLinks = isJewellery ? JEWELLERY_OCCASION_LINKS : GARMENTS_OCCASION_LINKS;
 

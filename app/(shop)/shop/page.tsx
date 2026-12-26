@@ -4,9 +4,11 @@ import { getCachedFilterFacets, getCachedShopProducts, getCachedCategories } fro
 import ProductCard from "@/components/products/ProductCard";
 import ShopFilters from "@/components/products/ShopFilters";
 import StoreCategoryNav from "@/components/home/StoreCategoryNav";
+import JewellerySegmentBar from "@/components/jewellery/JewellerySegmentBar";
 import Link from "next/link";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import { ScrollRevealGroup } from "@/components/ui/ScrollReveal";
+import { getSegmentConfig, normalizeJewellerySegment } from "@/lib/jewellery/segments";
 
 export const revalidate = 60;
 
@@ -27,6 +29,8 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   }
 
   const q = sp.q?.trim();
+  const segmentSlug = store === "jewellery" ? normalizeJewellerySegment(sp.segment) : null;
+  const activeSegmentConfig = getSegmentConfig(segmentSlug);
   const categorySlug = sp.subcategory ?? sp.category;
   const minPrice = sp.minPrice ? Number(sp.minPrice) : undefined;
   const maxPrice = sp.maxPrice ? Number(sp.maxPrice) : undefined;
@@ -42,6 +46,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
     getCachedShopProducts({
       store,
       categorySlug,
+      segment: segmentSlug ?? undefined,
       q,
       minPrice,
       maxPrice,
@@ -108,6 +113,14 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
 
   return (
     <div className={isJewellery ? "theme-jewellery bg-[#F9F9FB] min-h-screen" : "theme-garments"}>
+      {isJewellery && (
+        <JewellerySegmentBar
+          activeSegment={segmentSlug}
+          mode="shop"
+          currentCategorySlug={categorySlug}
+        />
+      )}
+
       {/* Signature Store Category Icon Strip & Split Tabbed Mega-Menu */}
       <StoreCategoryNav
         store={store}
@@ -120,6 +133,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
           category: p.category,
         }))}
         activeCategorySlug={categorySlug}
+        segment={segmentSlug}
       />
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8">
@@ -127,8 +141,25 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
       <Breadcrumbs
         items={[
           { label: "Home", href: "/" },
-          { label: isJewellery ? "Jewellery" : "Garments", href: isJewellery ? "/jewellery" : "/garments" },
-          { label: "Shop", href: isJewellery ? "/shop?store=jewellery" : "/shop" },
+          {
+            label: isJewellery ? "Jewellery" : "Garments",
+            href: isJewellery
+              ? segmentSlug
+                ? `/jewellery?segment=${segmentSlug}`
+                : "/jewellery"
+              : "/garments",
+          },
+          ...(activeSegmentConfig
+            ? [{ label: activeSegmentConfig.title, href: `/jewellery?segment=${activeSegmentConfig.slug}` }]
+            : []),
+          {
+            label: "Shop",
+            href: isJewellery
+              ? segmentSlug
+                ? `/shop?store=jewellery&segment=${segmentSlug}`
+                : "/shop?store=jewellery"
+              : "/shop",
+          },
           ...(categorySlug
             ? [{ label: categories.find((c) => c.slug === categorySlug)?.name ?? "Category" }]
             : occasion
@@ -137,7 +168,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
             ? [{ label: `Search: "${q}"` }]
             : onSale
             ? [{ label: "Special Offers" }]
-            : [{ label: isJewellery ? "Jewellery Collection" : "All Collections" }]),
+            : [{ label: activeSegmentConfig ? `${activeSegmentConfig.title} Collection` : isJewellery ? "Jewellery Collection" : "All Collections" }]),
         ]}
       />
 
@@ -147,16 +178,18 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
           {isJewellery && (
             <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-gradient-to-r from-[#F6EFE0] to-[#ECEEF4] border border-[#DDD5C1] text-[#7D5E20] text-[10px] font-bold uppercase tracking-[0.2em] mb-2">
               <span className="w-1.5 h-1.5 rounded-full bg-[#B89348]" />
-              Gold &amp; Silver Atelier
+              {activeSegmentConfig ? `${activeSegmentConfig.id} Segment · ${activeSegmentConfig.badge}` : "Gold, Silver & Artificial Atelier"}
             </span>
           )}
           <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-fc-text">
             {categorySlug
-              ? categories.find((c) => c.slug === categorySlug)?.name ?? "Catalog"
+              ? `${activeSegmentConfig ? `${activeSegmentConfig.shortLabel} ` : ""}${categories.find((c) => c.slug === categorySlug)?.name ?? "Catalog"}`
               : occasion
               ? `${occasion} Jewellery Edit`
               : q
               ? `Results for "${q}"`
+              : activeSegmentConfig
+              ? activeSegmentConfig.title
               : isJewellery
               ? "All Fine & Fashion Jewellery"
               : "All Apparel & Fashion"}
@@ -193,7 +226,11 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
               We couldn&apos;t find any items matching your selected criteria. Try clearing some filters.
             </p>
             <Link
-              href={isJewellery ? "/shop?store=jewellery" : "/shop"}
+              href={
+                isJewellery
+                  ? `/shop?store=jewellery${segmentSlug ? `&segment=${segmentSlug}` : ""}`
+                  : "/shop"
+              }
               className="inline-block px-5 py-2.5 rounded-full text-xs font-bold text-white transition-opacity hover:opacity-90 mt-2"
               style={{ backgroundColor: "var(--fc-primary)" }}
             >

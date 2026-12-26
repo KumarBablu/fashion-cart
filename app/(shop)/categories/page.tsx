@@ -3,6 +3,7 @@ import Image from "next/image";
 import { getCachedDetailedCategories } from "@/lib/data/cache";
 import { formatINR } from "@/lib/format";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
+import { JEWELLERY_SEGMENTS } from "@/lib/jewellery/segments";
 
 export const revalidate = 60;
 
@@ -106,6 +107,48 @@ export default async function CategoriesPage({
           </div>
         </div>
       </section>
+
+      {/* Jewellery 3 Segments Hub (GOLD / SILVER / ARTIFICIAL) */}
+      {isJewellery && (
+        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-fc-text">
+                Choose by Metal Segment
+              </h2>
+              <p className="text-xs text-fc-text-dim">
+                Explore curated Gold, Silver, or Artificial collections tailored to your finish
+              </p>
+            </div>
+            <Link
+              href="/jewellery"
+              className="px-4 py-2 rounded-full bg-fc-primary text-white text-xs font-bold hover:opacity-90 transition-opacity"
+            >
+              Open 3D Segment Selector →
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {JEWELLERY_SEGMENTS.map((seg) => (
+              <Link
+                key={seg.id}
+                href={`/jewellery?segment=${seg.slug}`}
+                className={`group rounded-2xl border-2 p-5 bg-gradient-to-br ${seg.surfaceBg} ${seg.cardBorder} text-white flex flex-col justify-between gap-3 shadow-md hover:shadow-xl transition-all`}
+              >
+                <div className="space-y-2">
+                  <span className={`inline-block px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${seg.badgeBg} ${seg.badgeText}`}>
+                    {seg.id}
+                  </span>
+                  <h3 className="font-display text-xl font-bold text-white">{seg.title}</h3>
+                  <p className="text-xs text-white/75 leading-relaxed">{seg.tagline}</p>
+                </div>
+                <span className="text-xs font-bold text-[#F3DF9E] group-hover:translate-x-1 transition-transform inline-flex items-center gap-1">
+                  Enter {seg.shortLabel} House →
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* 👑 Detailed Department Showcase Sections */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-14">
