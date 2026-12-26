@@ -537,61 +537,45 @@ export async function fetchLiveBullionSpotRates(timeoutMs = 5000): Promise<{
       ? AbortSignal.timeout(timeoutMs)
       : undefined;
 
-  // 1. Primary: Live Indian Zaveri Bazar Reference Rate (All India Bullion)
-  try {
-    const aibSignal =
-      typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
-        ? AbortSignal.timeout(Math.max(timeoutMs, 6500))
-        : undefined;
-    const aibRes = await fetch("https://allindiabullion.com/", {
+  // 1 & 2. Fetch Indian Zaveri Bazar (All India Bullion) & Official IBJA concurrently for sub-second response
+  const [aibOutcome, ibjaOutcome] = await Promise.allSettled([
+    fetch("https://allindiabullion.com/", {
       cache: "no-store",
-      signal: aibSignal,
+      signal: makeSignal(),
       headers: {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
         Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         "Accept-Language": "en-IN,en;q=0.9",
       },
-    });
-    if (aibRes.ok) {
-      const html = await aibRes.text();
-      const parsed = parseAllIndiaBullionHtml(html);
-      if (parsed) {
-        return {
-          rates: parsed.rates,
-          previousCloseRates: parsed.previousCloseRates,
-          source: parsed.source,
-          marketUpdatedAtIso: new Date().toISOString(),
-        };
-      }
-    }
-  } catch {
-    // Fall through to official IBJA India benchmark
-  }
-
-  // 2. Fallback: Official IBJA India Bullion Benchmark (https://www.ibjarates.com/)
-  try {
-    const ibjaRes = await fetch("https://www.ibjarates.com/", {
+    }).then(async (res) => (res.ok ? parseAllIndiaBullionHtml(await res.text()) : null)),
+    fetch("https://www.ibjarates.com/", {
       cache: "no-store",
       signal: makeSignal(),
       headers: {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
         Accept: "text/html,application/xhtml+xml",
       },
-    });
-    if (ibjaRes.ok) {
-      const html = await ibjaRes.text();
-      const parsed = parseIbjaRatesHtml(html);
-      if (parsed) {
-        return {
-          rates: parsed.rates,
-          previousCloseRates: parsed.previousCloseRates,
-          source: parsed.source,
-          marketUpdatedAtIso: new Date().toISOString(),
-        };
-      }
-    }
-  } catch {
-    // Fall through to international XAU/XAG feeds
+    }).then(async (res) => (res.ok ? parseIbjaRatesHtml(await res.text()) : null)),
+  ]);
+
+  const aibParsed = aibOutcome.status === "fulfilled" ? aibOutcome.value : null;
+  if (aibParsed) {
+    return {
+      rates: aibParsed.rates,
+      previousCloseRates: aibParsed.previousCloseRates,
+      source: aibParsed.source,
+      marketUpdatedAtIso: new Date().toISOString(),
+    };
+  }
+
+  const ibjaParsed = ibjaOutcome.status === "fulfilled" ? ibjaOutcome.value : null;
+  if (ibjaParsed) {
+    return {
+      rates: ibjaParsed.rates,
+      previousCloseRates: ibjaParsed.previousCloseRates,
+      source: ibjaParsed.source,
+      marketUpdatedAtIso: new Date().toISOString(),
+    };
   }
 
   // 3. Fallback: Real-time XAU + XAG USD spot × cached USD/INR FX
