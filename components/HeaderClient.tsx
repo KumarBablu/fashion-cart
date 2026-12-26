@@ -179,15 +179,17 @@ export default function HeaderClient({
             />
           </div>
           <span className="hidden lg:inline-flex items-center rounded-full border border-fc-border bg-fc-badge-bg px-2 py-0.5 text-[9px] uppercase tracking-[0.18em] font-bold text-fc-accent">
-            {isJewellery ? "Imperial Jewels" : "Fine Apparel"}
+            {pathname === "/" ? "Couture & Jewels" : isJewellery ? "Imperial Jewels" : "Fine Apparel"}
           </span>
         </Link>
       </div>
 
-      {/* Center Group: Store Switcher Pill (Garments vs Jewellery) */}
-      <div className="hidden sm:flex items-center justify-center">
-        <StoreSwitcherPill />
-      </div>
+      {/* Center Group: Store Switcher Pill — only shown once entered into a shop */}
+      {pathname !== "/" && (
+        <div className="hidden sm:flex items-center justify-center">
+          <StoreSwitcherPill />
+        </div>
+      )}
 
       {/* 2. Right Group: Search, Wishlist, and Shopping Bag */}
       <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">

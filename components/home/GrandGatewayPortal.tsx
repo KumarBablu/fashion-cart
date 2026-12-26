@@ -17,7 +17,7 @@ export default function GrandGatewayPortal() {
             Choose Your Luxury House
           </h2>
           <p className="text-xs sm:text-sm text-[#6E778A] mt-2">
-            Explore curated haute couture garments or royal handcrafted artificial jewellery.
+            Explore heirloom couture garments or luminous Gold, 925 Silver &amp; fine artificial jewellery.
           </p>
         </div>
 
@@ -85,10 +85,10 @@ export default function GrandGatewayPortal() {
               </div>
               <div className="absolute bottom-4 left-4 right-4">
                 <h3 className="font-display text-2xl sm:text-3xl font-bold text-[#F3E5AB] tracking-tight">
-                  Artificial Fine Jewellery
+                  Fine &amp; Atelier Jewellery
                 </h3>
                 <p className="text-xs text-[#FAF8F5]/80 mt-1 line-clamp-2">
-                  24K Micro-Plated Kundan Chokers, Polki Jhumkas, Antique Kadas, CZ Solitaires & Bridal Sets.
+                  24K Gold Kundan Chokers, 925 Sterling Silver Solitaires &amp; Handcrafted Statement Sets.
                 </p>
               </div>
             </div>

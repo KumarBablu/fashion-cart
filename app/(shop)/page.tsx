@@ -7,8 +7,9 @@ import ScrollReveal from "@/components/ui/ScrollReveal";
 export const revalidate = 60;
 
 export const metadata = {
-  title: "JYOMERA — The Private Luxury Portals | Fine Apparel & Imperial Jewels",
-  description: "Curators of Indian Luxury & Modern Style. Step into our dedicated maisons of artisanal garments or handcrafted 24K micro-plated artificial fine jewellery.",
+  title: "JYOMERA — Woven in Heritage. Adorned in Radiance.",
+  description:
+    "The House of JYOMERA. Enter our Garments Atelier for artisanal silk couture or explore Gold, 925 Silver, and Fine Artificial Jewellery in our three-vault boutique.",
 };
 
 export default async function StoreGatewayLandingPage() {
@@ -28,50 +29,81 @@ export default async function StoreGatewayLandingPage() {
     <div className="relative min-h-[92vh] flex flex-col justify-between bg-[#FCFBF8] overflow-hidden selection:bg-[#A45D3D] selection:text-white">
       
       {/* ====================================================================
-          👑 FULL CINEMATIC LUXURY HERO BANNER BEHIND HEADLINE
+          ✦ EDITORIAL LUXURY BRAND HERO WITH ANIMATED CREST & WORDMARK
           ==================================================================== */}
-      <section className="relative w-full overflow-hidden bg-[#0D1626] text-white pt-12 pb-24 sm:pt-16 sm:pb-32 lg:pt-20 lg:pb-36 border-b border-[#E6C4AD]/25">
-        
-        {/* Cinematic Background Atmosphere Image */}
+      <section className="relative w-full overflow-hidden bg-[#0A101C] text-white pt-10 pb-24 sm:pt-14 sm:pb-32 lg:pt-16 lg:pb-36 border-b border-[#D9BE80]/20">
+        {/* Subtle Architectural Background Atmosphere */}
         <div className="absolute inset-0 z-0">
           <Image
             src="https://images.unsplash.com/photo-1512436991641-6745cdb1723f?w=1920&auto=format&fit=crop&q=90"
-            alt="Luxury Atelier Background"
+            alt="JYOMERA Luxury Atelier"
             fill
             priority
             sizes="100vw"
-            className="object-cover object-center opacity-30 scale-105"
+            className="object-cover object-center opacity-20 scale-105"
           />
-          {/* Multi-layered Vignette & Midnight Navy Gradient */}
-          <div className="absolute inset-0 bg-gradient-to-b from-[#0D1626]/85 via-[#111D32]/65 to-[#0D1626] opacity-95" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(164,93,61,0.22),transparent_70%)]" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#0A101C]/90 via-[#0E1626]/75 to-[#0A101C]" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(197,160,89,0.16),transparent_68%)]" />
         </div>
 
-        {/* Content Over Banner */}
-        <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4 sm:space-y-6">
-          
-          {/* Luxury Monogram Badge */}
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#111D32]/85 backdrop-blur-md text-[#F5E4D8] text-[11px] font-extrabold uppercase tracking-[0.28em] border border-[#E6C4AD]/45 shadow-[0_4px_20px_rgba(17,29,50,0.55)]">
-            <span className="text-[#E6C4AD] text-xs">✦</span>
-            <span>Private Luxury Portals • Est. 2026</span>
-            <span className="text-[#E6C4AD] text-xs">✦</span>
+        {/* Hairline Corner Flourishes */}
+        <div className="pointer-events-none absolute inset-x-6 top-5 bottom-8 sm:inset-x-10 border border-[#E6D4A7]/10 rounded-3xl" />
+
+        {/* Centered Editorial Lockup */}
+        <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-5 sm:space-y-6">
+          {/* Animated Monogram Crest with Orbital Gold Ring */}
+          <div className="jyomera-hero-crest flex flex-col items-center gap-3.5">
+            <div className="relative flex items-center justify-center">
+              <div className="jyomera-hero-orbit absolute -inset-2.5 rounded-full border border-dashed border-[#D9BE80]/45" />
+              <div className="absolute -inset-4 rounded-full bg-[#C5A059]/15 blur-xl" />
+              <div className="relative h-16 w-16 sm:h-20 sm:w-20 rounded-2xl bg-[#0F3D3E] p-3 border border-[#D9BE80]/55 shadow-[0_12px_34px_rgba(0,0,0,0.5)]">
+                <Image
+                  src="/jyomera-monogram.svg"
+                  alt="JYOMERA Crest"
+                  fill
+                  priority
+                  sizes="80px"
+                  className="object-contain p-2.5"
+                />
+              </div>
+            </div>
+
+            {/* Animated Brand Name Wordmark */}
+            <div className="space-y-2">
+              <p
+                className="jyomera-wordmark-shimmer text-2xl sm:text-4xl lg:text-[2.75rem] font-semibold uppercase tracking-[0.42em] pl-[0.42em] leading-none"
+                style={{ fontFamily: "var(--font-cormorant), var(--font-fraunces), Georgia, serif" }}
+              >
+                JYOMERA
+              </p>
+              <div className="flex items-center justify-center gap-3 text-[10px] sm:text-[11px] uppercase tracking-[0.32em] text-[#E6D2A2]/85 font-semibold">
+                <span className="h-px w-8 sm:w-14 bg-gradient-to-r from-transparent to-[#D9BE80]/60" />
+                <span>Fine Apparel &amp; Imperial Jewels</span>
+                <span className="h-px w-8 sm:w-14 bg-gradient-to-l from-transparent to-[#D9BE80]/60" />
+              </div>
+            </div>
           </div>
 
-          {/* Majestic Main Headline */}
-          <div className="space-y-1 sm:space-y-2">
-            <h1 className="font-display text-3xl sm:text-5xl lg:text-[4rem] font-bold text-white tracking-tight leading-[1.08] drop-shadow-md">
-              Two Iconic Maisons.
+          {/* Clean Luxury Shop Slogan */}
+          <div className="jyomera-hero-fade space-y-1 sm:space-y-1.5" style={{ animationDelay: "120ms" }}>
+            <h1 className="font-display text-3xl sm:text-5xl lg:text-[3.75rem] font-semibold text-white tracking-tight leading-[1.08] drop-shadow-sm">
+              Woven in Heritage.
             </h1>
-            <p className="font-display italic font-serif text-3xl sm:text-5xl lg:text-[4rem] font-normal gold-text-shimmer leading-[1.08] drop-shadow-md">
-              One Singular Destination.
+            <p
+              className="italic text-3xl sm:text-5xl lg:text-[3.75rem] font-normal gold-text-shimmer leading-[1.1]"
+              style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}
+            >
+              Adorned in Radiance.
             </p>
           </div>
 
-          {/* Subtitle */}
-          <p className="text-xs sm:text-sm lg:text-base text-[#FAF8F5]/85 max-w-2xl mx-auto leading-relaxed pt-1 drop-shadow-sm font-normal">
-            An invitation to bespoke craftsmanship. Select an exclusive maison below to immerse yourself in artisanal haute couture or handcrafted 24K micro-plated fine artificial jewellery.
+          {/* Clean Editorial Invitation */}
+          <p
+            className="jyomera-hero-fade text-xs sm:text-sm lg:text-base text-[#EAECEF]/80 max-w-xl mx-auto leading-relaxed font-normal"
+            style={{ animationDelay: "220ms" }}
+          >
+            Enter our bespoke world of artisan Indian couture or explore the three signature vaults of Gold, 925 Silver, and Fine Artificial Jewellery.
           </p>
-
         </div>
       </section>
 
@@ -107,22 +139,21 @@ export default async function StoreGatewayLandingPage() {
               
               {/* Floating Top Badge */}
               <div className="absolute top-5 left-5 flex items-center gap-2">
-                <span className="px-4 py-1.5 rounded-full bg-white/95 backdrop-blur-md text-[#111D32] text-[10px] font-black uppercase tracking-[0.2em] border border-[#E5DFD5] shadow-md flex items-center gap-2">
-                  <span className="text-xs">👗</span>
-                  <span>Maison I • Haute Couture</span>
+                <span className="px-4 py-1.5 rounded-full bg-white/95 backdrop-blur-md text-[#111D32] text-[10px] font-bold uppercase tracking-[0.22em] border border-[#E5DFD5] shadow-md">
+                  ✦ House I · Apparel Atelier
                 </span>
               </div>
 
               {/* Bottom Intro Text */}
               <div className="absolute bottom-5 left-6 right-6 space-y-1.5">
                 <span className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-[#E6C4AD]">
-                  Apparel &amp; Sartorial Tailoring
+                  Handloom Couture &amp; Sartorial Wear
                 </span>
                 <h2 className="font-display text-2xl sm:text-4xl font-bold text-white tracking-tight leading-tight">
-                  The Garments Collection
+                  The Garments House
                 </h2>
                 <p className="text-xs text-[#FCFBF8]/85 leading-relaxed line-clamp-2">
-                  Pure Varanasi Mulberry Silks, Handcrafted Zardozi Velvet Anarkalis, Structured French Linen &amp; Sartorial Menswear.
+                  Pure Varanasi Mulberry Silks, Zardozi Velvet Anarkalis, French Linen &amp; Tailored Menswear.
                 </p>
               </div>
             </div>
@@ -133,20 +164,20 @@ export default async function StoreGatewayLandingPage() {
               {/* Curated Highlights */}
               <div className="space-y-3">
                 <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#6E778A]">
-                  Curated In This Maison:
+                  Signature Collections
                 </p>
                 <div className="flex flex-wrap gap-2 text-xs font-semibold text-[#161B26]">
                   <span className="bg-[#FCFBF8] px-3.5 py-1.5 rounded-xl border border-[#E5DFD5] group-hover:border-[#A45D3D]/40 transition-colors">
-                    🥻 Pure Silk Sarees
+                    Silk Sarees
                   </span>
                   <span className="bg-[#FCFBF8] px-3.5 py-1.5 rounded-xl border border-[#E5DFD5] group-hover:border-[#A45D3D]/40 transition-colors">
-                    👗 Velvet Anarkalis
+                    Velvet Anarkalis
                   </span>
                   <span className="bg-[#FCFBF8] px-3.5 py-1.5 rounded-xl border border-[#E5DFD5] group-hover:border-[#A45D3D]/40 transition-colors">
-                    👔 French Linen Shirts
+                    Linen Shirts
                   </span>
                   <span className="bg-[#FCFBF8] px-3.5 py-1.5 rounded-xl border border-[#E5DFD5] group-hover:border-[#A45D3D]/40 transition-colors">
-                    ✨ Gala Silk Gowns
+                    Evening Gowns
                   </span>
                 </div>
               </div>
@@ -155,15 +186,15 @@ export default async function StoreGatewayLandingPage() {
               <div className="pt-4 border-t border-[#E5DFD5] flex items-center justify-between gap-4">
                 <div className="flex flex-col">
                   <span className="text-xs font-extrabold text-[#161B26]">
-                    Over 120+ Curated Outfits
+                    Bespoke Handcrafted Tailoring
                   </span>
                   <span className="text-[10px] text-[#6E778A]">
-                    Hand-finished artisan tailoring
+                    Silks, embroidered kurtis &amp; menswear
                   </span>
                 </div>
 
                 <div className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-[#111D32] group-hover:bg-gradient-to-r group-hover:from-[#B36A48] group-hover:to-[#8E4B2E] text-white text-xs font-extrabold uppercase tracking-wider transition-all duration-300 shadow-md group-hover:shadow-xl shrink-0">
-                  <span>Enter Garments Atelier</span>
+                  <span>Enter Garments</span>
                   <span className="transform group-hover:translate-x-1.5 transition-transform duration-300 text-sm">
                     →
                   </span>
@@ -181,13 +212,13 @@ export default async function StoreGatewayLandingPage() {
             prefetch={true}
             className="luxury-3d-card luxury-card-hover group relative rounded-3xl overflow-hidden border-2 border-[#D4AF37]/50 hover:border-[#D4AF37] bg-[#FCFAF6] shadow-xl flex flex-col justify-between cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#D4AF37] animate-luxury-up"
             style={{ animationDelay: "100ms" }}
-            aria-label="Enter Imperial Fine Jewellery Atelier"
+            aria-label="Enter Imperial Fine Jewellery Vaults"
           >
             {/* Visual Header with Micro-Zoom */}
             <div className="relative h-56 sm:h-[26rem] w-full overflow-hidden bg-[#061A14]">
               <Image
                 src="https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=1200&auto=format&fit=crop&q=85"
-                alt="Imperial Handcrafted 24K Fine Artificial Jewellery"
+                alt="JYOMERA Gold, 925 Silver and Fine Artificial Jewellery"
                 fill
                 priority
                 sizes="(max-width: 1024px) 100vw, 50vw"
@@ -199,22 +230,21 @@ export default async function StoreGatewayLandingPage() {
               
               {/* Floating Top Badge */}
               <div className="absolute top-5 left-5 flex items-center gap-2">
-                <span className="px-4 py-1.5 rounded-full bg-gradient-to-r from-[#D4AF37] to-[#B8860B] text-[#061A14] text-[10px] font-black uppercase tracking-[0.2em] border border-[#F3E5AB]/50 shadow-md flex items-center gap-2">
-                  <span className="text-xs">💍</span>
-                  <span>Maison II • Imperial Jewels</span>
+                <span className="px-4 py-1.5 rounded-full bg-gradient-to-r from-[#D4AF37] to-[#B8860B] text-[#061A14] text-[10px] font-black uppercase tracking-[0.22em] border border-[#F3E5AB]/50 shadow-md">
+                  ✦ House II · Jewellery Vaults
                 </span>
               </div>
 
               {/* Bottom Intro Text */}
               <div className="absolute bottom-5 left-6 right-6 space-y-1.5">
                 <span className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-[#D4AF37]">
-                  24K Micro-Plated Splendour
+                  Gold · 925 Silver · Fine Artificial
                 </span>
                 <h2 className="font-display text-2xl sm:text-4xl font-bold text-[#F3E5AB] tracking-tight leading-tight">
-                  The Jewellery Atelier
+                  The Jewellery House
                 </h2>
                 <p className="text-xs text-[#FAF8F5]/85 leading-relaxed line-clamp-2">
-                  Uncut Kundan Chokers, Polki Bridal Sets, Antique Temple Haar, Bahubali Jhumkas &amp; Brilliant CZ Solitaires.
+                  Choose your precious segment — 24K Gold Temple Sets, 925 Sterling Silver Solitaires, or Fine Artificial Craft.
                 </p>
               </div>
             </div>
@@ -225,20 +255,17 @@ export default async function StoreGatewayLandingPage() {
               {/* Curated Highlights */}
               <div className="space-y-3">
                 <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#8C6B08]">
-                  Curated In This Maison:
+                  Three Dedicated Vaults
                 </p>
                 <div className="flex flex-wrap gap-2 text-xs font-semibold text-[#061A14]">
-                  <span className="bg-[#FDF4D8] px-3.5 py-1.5 rounded-xl border border-[#D4AF37]/35 group-hover:border-[#D4AF37] transition-colors">
-                    👑 Bridal Kundan Sets
+                  <span className="bg-[#FDF4D8] px-3.5 py-1.5 rounded-xl border border-[#D4AF37]/45 group-hover:border-[#D4AF37] transition-colors">
+                    Gold Segment
                   </span>
-                  <span className="bg-[#FDF4D8] px-3.5 py-1.5 rounded-xl border border-[#D4AF37]/35 group-hover:border-[#D4AF37] transition-colors">
-                    ✨ Royal Jhumkas
+                  <span className="bg-[#F4F6FA] text-slate-800 px-3.5 py-1.5 rounded-xl border border-slate-300/80 group-hover:border-slate-400 transition-colors">
+                    Silver Segment
                   </span>
-                  <span className="bg-[#FDF4D8] px-3.5 py-1.5 rounded-xl border border-[#D4AF37]/35 group-hover:border-[#D4AF37] transition-colors">
-                    💍 Openable Kadas
-                  </span>
-                  <span className="bg-[#FDF4D8] px-3.5 py-1.5 rounded-xl border border-[#D4AF37]/35 group-hover:border-[#D4AF37] transition-colors">
-                    💎 CZ Solitaire Rings
+                  <span className="bg-[#FDF1EE] text-[#7A3528] px-3.5 py-1.5 rounded-xl border border-[#E6A897]/55 group-hover:border-[#C87D6B] transition-colors">
+                    Artificial Segment
                   </span>
                 </div>
               </div>
@@ -247,15 +274,15 @@ export default async function StoreGatewayLandingPage() {
               <div className="pt-4 border-t border-[#E8DECE] flex items-center justify-between gap-4">
                 <div className="flex flex-col">
                   <span className="text-xs font-extrabold text-[#061A14]">
-                    24K Gold Micron Plating
+                    3D Vault Segment Selector
                   </span>
                   <span className="text-[10px] text-[#8C6B08]">
-                    Anti-tarnish &amp; skin-friendly alloy
+                    Select Gold, Silver, or Artificial inside
                   </span>
                 </div>
 
                 <div className="gold-jewellery-btn inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full text-xs font-black uppercase tracking-wider transition-all duration-300 shadow-md group-hover:shadow-xl shrink-0">
-                  <span>Enter Jewels Atelier</span>
+                  <span>Enter Jewellery</span>
                   <span className="transform group-hover:translate-x-1.5 transition-transform duration-300 text-sm">
                     →
                   </span>

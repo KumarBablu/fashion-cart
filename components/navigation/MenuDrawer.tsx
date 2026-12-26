@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import WhatsAppConciergeButton from "@/components/ui/WhatsAppConciergeButton";
 import StoreSwitcherPill from "@/components/navigation/StoreSwitcherPill";
 
@@ -35,6 +36,8 @@ export default function MenuDrawer({
   categories?: HeaderCategory[];
   activeStore?: "garments" | "jewellery";
 }) {
+  const pathname = usePathname() || "/";
+  const isHomePortal = pathname === "/";
   const isJewellery = activeStore === "jewellery";
   const storeParam = isJewellery ? "?store=jewellery" : "";
   const storeAppend = isJewellery ? "&store=jewellery" : "";
@@ -146,13 +149,15 @@ export default function MenuDrawer({
             </button>
           </div>
 
-          {/* Store Switcher Tab inside Mobile Menu */}
-          <div className="px-4 py-2.5 bg-fc-bg border-b border-fc-border flex items-center justify-between shrink-0">
-            <span className="text-[10px] uppercase tracking-wider font-extrabold text-fc-text-dim">
-              Current House
-            </span>
-            <StoreSwitcherPill onSwitch={() => onClose()} showSingleBadge />
-          </div>
+          {/* Store Switcher Tab inside Mobile Menu — hidden on Home Gateway */}
+          {!isHomePortal && (
+            <div className="px-4 py-2.5 bg-fc-bg border-b border-fc-border flex items-center justify-between shrink-0">
+              <span className="text-[10px] uppercase tracking-wider font-extrabold text-fc-text-dim">
+                Switch House
+              </span>
+              <StoreSwitcherPill onSwitch={() => onClose()} showSingleBadge />
+            </div>
+          )}
 
           {/* 2. User Account Card / Sign In Section */}
           <div className="p-3.5 sm:p-4 bg-white border-b border-fc-border shrink-0">
