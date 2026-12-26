@@ -21,7 +21,8 @@ export type SearchSuggestSource = {
   }[];
 };
 
-const STOP_WORDS = new Set(["and", "with", "the", "for", "set", "style", "women", "men", "one", "size", "os"]);
+const STOP_WORDS = new Set(["and", "with", "the", "for", "set", "style", "women", "men", "one", "size", "os", "of", "in", "on", "at", "by", "to", "a", "an"]);
+const TRAILING_CONNECTORS = new Set(["of", "and", "with", "for", "the", "in", "on", "at", "by", "to", "a", "an"]);
 
 /**
  * Generates contextual word-based search suggestions dynamically from the
@@ -88,19 +89,23 @@ export function buildWordSuggestions(
           const twoWord = words.slice(i, i + 2).join(" ");
           const threeWord = words.slice(i, i + 3).join(" ");
           if (words[i + 1] && !STOP_WORDS.has(words[i + 1].toLowerCase())) {
-            addCandidate(86, {
-              text: tokens.length > 1 ? `${tokens.slice(0, -1).join(" ")} ${twoWord}` : twoWord,
-              kind: "query",
-              subtitle: prod.category?.name || "Popular Match",
-            });
+            const cleanedTwo = twoWord.trim();
+            const lastTwoWord = words[i + 1].toLowerCase();
+            if (!TRAILING_CONNECTORS.has(lastTwoWord)) {
+              addCandidate(86, {
+                text: tokens.length > 1 ? `${tokens.slice(0, -1).join(" ")} ${cleanedTwo}` : cleanedTwo,
+                kind: "query",
+                subtitle: prod.category?.name || "Popular Match",
+              });
+            }
           }
-          addCandidate(80, {
+          addCandidate(82, {
             text: tokens.length > 1 ? `${tokens.slice(0, -1).join(" ")} ${cleanWord}` : cleanWord,
             kind: "query",
             subtitle: "Keyword",
           });
-          if (words[i + 2] && threeWord.length <= 36) {
-            addCandidate(74, {
+          if (words[i + 2] && threeWord.length <= 36 && !TRAILING_CONNECTORS.has(words[i + 2].toLowerCase())) {
+            addCandidate(78, {
               text: threeWord,
               kind: "query",
               subtitle: prod.category?.name || "Style Match",

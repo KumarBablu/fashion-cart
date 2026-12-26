@@ -31,7 +31,7 @@ const JEWELLERY_SOURCE = {
   ],
   products: [
     {
-      name: "Estailo Pearl Drop Minimal Earrings",
+      name: "Estailo Pearl Of Wisdom Minimal Earrings",
       brand: "Estailo",
       material: "Freshwater Pearl & Brass",
       occasion: "Evening Gala",
@@ -47,10 +47,11 @@ describe("Word-Based Global Search Suggestions", () => {
     expect(res.some((s) => s.text.toLowerCase().includes("kurti"))).toBe(true);
   });
 
-  it("suggests Jewellery categories and product word completions accurately", () => {
+  it("suggests Jewellery categories and product word completions accurately without dangling connectors", () => {
     const res = buildWordSuggestions("pea", JEWELLERY_SOURCE);
     expect(res.length).toBeGreaterThan(0);
     expect(res.some((s) => s.text.toLowerCase().includes("pearl"))).toBe(true);
+    expect(res.some((s) => /\b(of|and|with|for|the)$/i.test(s.text))).toBe(false);
   });
 
   it("handles multi-word partial prefix completions cleanly", () => {
