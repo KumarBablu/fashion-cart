@@ -49,17 +49,15 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
     if (sigToken) {
       const crypto = await import("crypto");
-      const secrets = process.env.SESSION_SECRET
-        ? [process.env.SESSION_SECRET]
-        : ["jyomera-invoice-auth-secret", "fashion-cart-invoice-auth-secret"];
+      const { getAuthSecret } = await import("@/lib/auth/edge-secrets");
       const sigBuf = Buffer.from(sigToken, "utf-8");
-      for (const secret of secrets) {
-        const expectedSig = crypto.createHmac("sha256", secret).update(`${order.id}:${order.orderNumber}`).digest("hex");
-        const expBuf = Buffer.from(expectedSig, "utf-8");
-        if (sigBuf.length === expBuf.length && crypto.timingSafeEqual(sigBuf, expBuf)) {
-          isSignatureValid = true;
-          break;
-        }
+      const expectedSig = crypto
+        .createHmac("sha256", getAuthSecret())
+        .update(`${order.id}:${order.orderNumber}`)
+        .digest("hex");
+      const expBuf = Buffer.from(expectedSig, "utf-8");
+      if (sigBuf.length === expBuf.length && crypto.timingSafeEqual(sigBuf, expBuf)) {
+        isSignatureValid = true;
       }
     }
 

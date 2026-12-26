@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import { prisma } from "@/lib/db";
+import { getAuthSecret } from "@/lib/auth/edge-secrets";
 
 export const ADMIN_OTP_TTL_MINUTES = 10;
 export const ADMIN_OTP_TTL_MS = ADMIN_OTP_TTL_MINUTES * 60 * 1000;
@@ -7,7 +8,7 @@ export const ADMIN_OTP_MAX_ATTEMPTS = 5;
 const RESEND_GRACE_MS = 30 * 60 * 1000;
 
 function getOtpSecret(): string {
-  return process.env.SESSION_SECRET || process.env.JWT_SECRET || "fc-auth-security-salt-v1";
+  return getAuthSecret();
 }
 
 /** Generates a cryptographically secure 6-digit numeric OTP. */

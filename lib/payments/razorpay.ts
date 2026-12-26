@@ -32,6 +32,7 @@ export interface RazorpayPaymentDetails {
   contact?: string;
   error_code?: string;
   error_description?: string;
+  notes?: Record<string, string>;
   created_at: number;
 }
 

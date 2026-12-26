@@ -1,16 +1,15 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { sendContactInquiryEmail, sendEmail } from "@/lib/email/service";
 import { z } from "zod";
+import { rateLimit, clientKeyFromRequest } from "@/lib/rate-limit";
 
 const contactSchema = z.object({
-  name: z.string().trim().min(2, "Please provide your name"),
-  email: z.string().trim().email("Please provide a valid email address"),
-  subject: z.string().trim().min(3, "Please provide a subject"),
-  orderNumber: z.string().trim().optional(),
-  message: z.string().trim().min(10, "Please enter your message (at least 10 characters)"),
+  name: z.string().trim().min(2, "Please provide your name").max(120),
+  email: z.string().trim().email("Please provide a valid email address").max(180),
+  subject: z.string().trim().min(3, "Please provide a subject").max(160),
+  orderNumber: z.string().trim().max(64).optional(),
+  message: z.string().trim().min(10, "Please enter your message (at least 10 characters)").max(3000),
 });
-
-import { rateLimit, clientKeyFromRequest } from "@/lib/rate-limit";
 
 function escapeHtml(str: string): string {
   return str
@@ -19,6 +18,10 @@ function escapeHtml(str: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#039;");
+}
+
+function stripCrlf(str: string): string {
+  return str.replace(/[\r\n]+/g, " ").trim();
 }
 
 export async function POST(req: NextRequest) {
@@ -33,36 +36,38 @@ export async function POST(req: NextRequest) {
   }
 
   const { name, email, subject, orderNumber, message } = parsed.data;
-  const fullSubject = orderNumber ? `[Order #${orderNumber}] ${subject}` : subject;
+  const cleanSubject = stripCrlf(subject);
+  const cleanOrderNumber = orderNumber ? stripCrlf(orderNumber) : undefined;
+  const fullSubject = cleanOrderNumber ? `[Order #${cleanOrderNumber}] ${cleanSubject}` : cleanSubject;
 
-  const safeName = escapeHtml(name);
+  const safeName = escapeHtml(stripCrlf(name));
   const safeSubject = escapeHtml(fullSubject);
-  const safeMessage = escapeHtml(message);
+  const safeMessage = escapeHtml(message).replace(/\r?\n/g, "<br />");
 
-  // 1. Notify Admin/Store Owner asynchronously
-  sendContactInquiryEmail(safeName, email, fullSubject, message).catch((err) => {
-    console.error("Admin contact inquiry email failed:", err);
-  });
+  after(async () => {
+    // 1. Notify Admin/Store Owner with sanitized HTML
+    await sendContactInquiryEmail(safeName, email, fullSubject, safeMessage).catch((err) => {
+      console.error("Admin contact inquiry email failed:", err);
+    });
 
-  // 2. Send Auto-Acknowledgement Email to Customer
-  const ackHtml = `
-    <div style="font-family: sans-serif; color: #f3f4f6; background-color: #14171d; padding: 24px; border-radius: 12px;">
-      <h2 style="color: #fbbf24; margin-top: 0;">We have received your message! ✉️</h2>
-      <p>Hello ${safeName},</p>
-      <p>Thank you for reaching out to JYOMERA. Our customer care team has received your inquiry regarding <strong>"${safeSubject}"</strong> and will get back to you within 24 hours.</p>
-      <div style="background-color: #1b2029; padding: 16px; border-radius: 8px; border: 1px solid #282f3d; margin: 16px 0;">
-        <p style="margin: 0; font-size: 13px; color: #d1d5db;"><strong>Your Message:</strong><br />${safeMessage}</p>
+    // 2. Send safe Auto-Acknowledgement Email without reflecting arbitrary untrusted message bodies
+    const ackHtml = `
+      <div style="font-family: sans-serif; color: #f3f4f6; background-color: #14171d; padding: 24px; border-radius: 12px;">
+        <h2 style="color: #fbbf24; margin-top: 0;">We have received your message!</h2>
+        <p>Hello ${safeName},</p>
+        <p>Thank you for reaching out to JYOMERA. Our customer care team has received your inquiry regarding <strong>&quot;${safeSubject}&quot;</strong> and will respond within 24 hours.</p>
+        <p style="font-size: 12px; color: #9ca3af;">If you did not submit this inquiry, please ignore this automated confirmation.</p>
+        <p style="font-size: 12px; color: #9ca3af;">Warm regards,<br />JYOMERA Support Team</p>
       </div>
-      <p style="font-size: 12px; color: #9ca3af;">Warm regards,<br />JYOMERA Support Team</p>
-    </div>
-  `;
+    `;
 
-  sendEmail({
-    to: email,
-    subject: `Message Received: ${fullSubject} (JYOMERA)`,
-    html: ackHtml,
-    templateName: "CONTACT_ACK",
-  }).catch(() => null);
+    await sendEmail({
+      to: email,
+      subject: "We received your inquiry — JYOMERA Concierge",
+      html: ackHtml,
+      templateName: "CONTACT_ACK",
+    }).catch(() => null);
+  });
 
   return NextResponse.json({
     success: true,

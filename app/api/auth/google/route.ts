@@ -33,9 +33,15 @@ export async function POST(req: NextRequest) {
     const name = payload.name?.trim() || email.split("@")[0] || "Customer";
     const emailVerified = payload.email_verified === "true" || payload.email_verified === true;
 
-    // Validate token audience against configured Google Client ID if present
+    // Enforce Google Client ID audience verification
     const expectedAudience = process.env.GOOGLE_CLIENT_ID || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
-    if (expectedAudience && payload.aud && payload.aud !== expectedAudience) {
+    if (!expectedAudience) {
+      return NextResponse.json(
+        { error: "Google Sign-In is not configured on the server." },
+        { status: 503 }
+      );
+    }
+    if (payload.aud !== expectedAudience) {
       return NextResponse.json({ error: "Google authorization token audience mismatch." }, { status: 401 });
     }
 

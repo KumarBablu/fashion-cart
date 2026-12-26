@@ -1,8 +1,10 @@
-import { NextRequest, NextResponse } from "next/server";
+import crypto from "crypto";
+import { NextRequest, NextResponse, after } from "next/server";
 import { prisma } from "@/lib/db";
 import { generatePasswordResetToken } from "@/lib/auth/password-reset";
 import { sendPasswordResetEmail } from "@/lib/email/service";
 import { rateLimit, clientKeyFromRequest } from "@/lib/rate-limit";
+import { logSecurityEvent, getRequestIp } from "@/lib/security/audit";
 import { z } from "zod";
 
 const forgotSchema = z.object({
@@ -46,18 +48,38 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // If active user exists, dispatch password reset email
+  // If active user exists, persist single-use token hash and dispatch password reset email
   if (user && user.isActive) {
     const origin = req.nextUrl.origin || process.env.NEXT_PUBLIC_APP_URL || "https://jyomera.vercel.app";
-    const { token, code: recoveryCode } = generatePasswordResetToken(user);
+    const { token, code: recoveryCode, expiresAt } = generatePasswordResetToken(user);
+    const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
     const resetUrl = `${origin}/reset-password?token=${token}`;
 
-    sendPasswordResetEmail(
-      { name: user.name, email: user.email },
-      resetUrl,
-      recoveryCode
-    ).catch((err) => {
-      console.error("Password reset email dispatch failed:", err);
+    await prisma.passwordResetToken.deleteMany({ where: { email: user.email } }).catch(() => null);
+    await prisma.passwordResetToken.create({
+      data: {
+        email: user.email,
+        token: tokenHash,
+        expiresAt,
+      },
+    }).catch(() => null);
+
+    logSecurityEvent({
+      event: "AUTH_PASSWORD_RESET_REQUESTED",
+      severity: "INFO",
+      actorId: user.id,
+      ip: getRequestIp(req.headers),
+    });
+
+    const targetUser = user;
+    after(async () => {
+      await sendPasswordResetEmail(
+        { name: targetUser.name, email: targetUser.email },
+        resetUrl,
+        recoveryCode
+      ).catch((err) => {
+        console.error("Password reset email dispatch failed:", err);
+      });
     });
   }
 

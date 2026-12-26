@@ -1,15 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth/session";
+import { rateLimit, clientKeyFromRequest } from "@/lib/rate-limit";
 import { z } from "zod";
 
 const schema = z.object({
-  code: z.string().min(1),
+  code: z.string().trim().min(1).max(64),
   subtotal: z.number().positive(),
+  store: z.enum(["garments", "jewellery"]).optional(),
 });
 
 export async function POST(req: NextRequest) {
   try {
+    if (!rateLimit(clientKeyFromRequest(req, "coupon-validate"), 20, 15 * 60 * 1000)) {
+      return NextResponse.json(
+        { error: "Too many coupon checks. Please wait a few minutes before trying again." },
+        { status: 429 }
+      );
+    }
+
     const user = await getCurrentUser();
     if (!user) {
       return NextResponse.json({ error: "Please log in to apply promo coupons." }, { status: 401 });
@@ -22,8 +31,12 @@ export async function POST(req: NextRequest) {
     }
 
     const { code, subtotal } = parsed.data;
+    const requestedStore =
+      parsed.data.store ||
+      (req.cookies.get("fc_store")?.value === "jewellery" ? "jewellery" : "garments");
+    const db = getDb(requestedStore);
 
-    const coupon = await prisma.coupon.findUnique({
+    const coupon = await db.coupon.findUnique({
       where: { code: code.toUpperCase().trim() },
     });
 
@@ -31,7 +44,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid or expired coupon code." }, { status: 404 });
     }
 
-    if (coupon.endDate && new Date(coupon.endDate) < new Date()) {
+    const now = new Date();
+    if (coupon.startDate && new Date(coupon.startDate) > now) {
+      return NextResponse.json({ error: "This coupon code is not active yet." }, { status: 400 });
+    }
+
+    if (coupon.endDate && new Date(coupon.endDate) < now) {
       return NextResponse.json({ error: "This coupon code has expired." }, { status: 400 });
     }
 

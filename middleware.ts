@@ -1,12 +1,46 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminPortalPath } from "@/lib/auth/admin-portal";
+import { getAuthSecret } from "@/lib/auth/edge-secrets";
 
 const SESSION_COOKIE = "fc_session";
 const SESSION_IDLE_COOKIE = "fc_idle_exp";
 const ADMIN_SEAL_COOKIE = "fc_admin_seal";
 
 function getSessionSecret(): string {
-  return process.env.SESSION_SECRET || process.env.JWT_SECRET || "fc-auth-security-salt-v1";
+  return getAuthSecret();
+}
+
+const CSRF_EXEMPT_WEBHOOKS = [
+  "/api/payments/razorpay/webhook",
+  "/api/webhooks/logistics/tracking",
+  "/api/webhooks/logistics/shiprocket",
+];
+
+function isCrossSiteStateChange(req: NextRequest, pathname: string): boolean {
+  if (!pathname.startsWith("/api/")) return false;
+  const method = req.method.toUpperCase();
+  if (method === "GET" || method === "HEAD" || method === "OPTIONS") return false;
+  if (CSRF_EXEMPT_WEBHOOKS.some((p) => pathname.startsWith(p))) return false;
+
+  const secFetchSite = req.headers.get("sec-fetch-site")?.toLowerCase();
+  if (secFetchSite === "cross-site") {
+    return true;
+  }
+
+  const origin = req.headers.get("origin");
+  if (origin) {
+    const reqHost = (req.headers.get("x-forwarded-host") || req.headers.get("host") || "").toLowerCase();
+    try {
+      const originHost = new URL(origin).host.toLowerCase();
+      if (reqHost && originHost !== reqHost) {
+        return true;
+      }
+    } catch {
+      return true;
+    }
+  }
+
+  return false;
 }
 
 function constantTimeHexEqual(a: string, b: string): boolean {
@@ -99,6 +133,11 @@ export async function middleware(req: NextRequest) {
   // 2. Anti-Scraping / Scanner: Block known attack bots
   if (BLOCKED_BOT_AGENTS.some((bot) => userAgent.includes(bot))) {
     return new NextResponse("Access Denied", { status: 403 });
+  }
+
+  // 2b. Edge CSRF Origin / Fetch-Metadata guard for state-changing API routes
+  if (isCrossSiteStateChange(req, pathname)) {
+    return NextResponse.json({ error: "Forbidden cross-origin request" }, { status: 403 });
   }
 
   const hasSessionCookie = req.cookies.has(SESSION_COOKIE);

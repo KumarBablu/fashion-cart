@@ -7,6 +7,7 @@ import ScrollToTopOnNavigation from "@/components/navigation/ScrollToTopOnNaviga
 import BackToTopButton from "@/components/navigation/BackToTopButton";
 import ShopThemeWrapper from "@/components/providers/ShopThemeWrapper";
 import MetaPixel from "@/components/analytics/MetaPixel";
+import CookieConsentBanner from "@/components/analytics/CookieConsentBanner";
 import { Suspense } from "react";
 
 export default function ShopLayout({ children }: { children: React.ReactNode }) {
@@ -26,6 +27,7 @@ export default function ShopLayout({ children }: { children: React.ReactNode }) 
         <BackToTopButton />
         <PromotionModal />
         <FloatingOfferBadge />
+        <CookieConsentBanner />
       </ShopThemeWrapper>
     </Suspense>
   );

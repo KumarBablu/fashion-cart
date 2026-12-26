@@ -116,7 +116,8 @@ export async function generateInvoiceBufferForOrder(orderId: string): Promise<{
 
   // Generate and embed high-resolution QR code with cryptographic signature token
   const crypto = await import("crypto");
-  const secret = process.env.SESSION_SECRET || "jyomera-invoice-auth-secret";
+  const { getAuthSecret } = await import("@/lib/auth/edge-secrets");
+  const secret = getAuthSecret();
   const sigToken = crypto.createHmac("sha256", secret).update(`${order.id}:${order.orderNumber}`).digest("hex");
   const appBase = process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || "https://jyomera.vercel.app";
   const verificationUrl = `${appBase}/invoices/${order.id}?sig=${sigToken}`;

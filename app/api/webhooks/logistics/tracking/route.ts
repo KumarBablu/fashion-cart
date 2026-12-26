@@ -1,33 +1,35 @@
 import { NextRequest, NextResponse } from "next/server";
 import { processLogisticsWebhook } from "@/lib/logistics/service";
+import { verifyLogisticsWebhookRequest } from "@/lib/logistics/webhook-auth";
+import { logSecurityEvent, getRequestIp } from "@/lib/security/audit";
 
 export async function GET() {
   return NextResponse.json(
     { status: "ok", message: "JYOMERA Logistics Webhook Receiver Active" },
-    {
-      status: 200,
-      headers: {
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
-      },
-    }
+    { status: 200 }
   );
-}
-
-export async function OPTIONS() {
-  return new NextResponse(null, {
-    status: 200,
-    headers: {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, Authorization, x-api-key",
-    },
-  });
 }
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json().catch(() => ({}));
+    const rawBody = await req.text();
+    const auth = await verifyLogisticsWebhookRequest(req, rawBody);
+    if (!auth.authorized) {
+      logSecurityEvent({
+        event: "WEBHOOK_AUTH_FAILED",
+        severity: "WARN",
+        ip: getRequestIp(req.headers),
+        details: { endpoint: "logistics/tracking", reason: auth.reason },
+      });
+      return NextResponse.json({ error: auth.reason || "Unauthorized" }, { status: 401 });
+    }
+
+    let body: Record<string, any> = {};
+    try {
+      body = rawBody ? JSON.parse(rawBody) : {};
+    } catch {
+      return NextResponse.json({ error: "Malformed JSON payload" }, { status: 400 });
+    }
 
     // Shiprocket Test Ping handler
     if (!body || Object.keys(body).length === 0 || body.test || body.ping) {

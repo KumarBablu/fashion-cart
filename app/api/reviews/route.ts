@@ -137,6 +137,11 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const { rateLimit, clientKeyFromRequest } = await import("@/lib/rate-limit");
+    if (!rateLimit(clientKeyFromRequest(req, "reviews-post"), 10, 60 * 60 * 1000)) {
+      return NextResponse.json({ error: "Too many review submissions. Please try again later." }, { status: 429 });
+    }
+
     const user = await getCurrentUser();
     if (!user) {
       return NextResponse.json({ error: "Please log in to submit a verified product review." }, { status: 401 });
@@ -148,11 +153,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid review data" }, { status: 400 });
     }
 
+    const sanitizeText = (v?: string | null) =>
+      typeof v === "string" ? v.replace(/[<>]/g, "").trim() : v;
+
     const {
       productId,
       rating,
-      title,
-      comment,
       fitRating,
       qualityRating,
       colorAccuracy,
@@ -162,6 +168,8 @@ export async function POST(req: NextRequest) {
       occasionWorn,
       recommend,
     } = parsed.data;
+    const title = sanitizeText(parsed.data.title) || "Customer Review";
+    const comment = sanitizeText(parsed.data.comment) || "";
 
     // Check if user is a verified buyer
     const verifiedOrder = await prisma.orderItem.findFirst({

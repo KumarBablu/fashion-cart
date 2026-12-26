@@ -6,6 +6,7 @@ import { generateInvoiceBufferForOrder } from "@/lib/invoice/generate";
 import { sendOrderPlacedEmail, sendPaymentVerifiedEmail } from "@/lib/email/service";
 import { sendMobileSms, formatOrderPlacedSms, formatPaymentVerifiedSms } from "@/lib/notifications/sms";
 import { recomputeOrderFinanceLedger } from "@/lib/finance/ledger";
+import { logSecurityEvent, getRequestIp } from "@/lib/security/audit";
 
 export async function POST(req: NextRequest) {
   try {
@@ -84,7 +85,52 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // 3. Synchronously verify payment directly against Razorpay API
+    // 3. Enforce recorded Razorpay Order binding when present & block payment ID reuse across both stores
+    const storedMeta = order.payment?.paymentMetadata as Record<string, unknown> | null | undefined;
+    if (typeof storedMeta?.razorpayOrderId === "string" && storedMeta.razorpayOrderId !== razorpayOrderId) {
+      logSecurityEvent({
+        event: "PAYMENT_TAMPER_OR_REUSE_BLOCKED",
+        severity: "CRITICAL",
+        actorId: user.id,
+        store,
+        targetId: order.id,
+        ip: getRequestIp(req.headers),
+        details: { reason: "razorpayOrderId_metadata_mismatch" },
+      });
+      return NextResponse.json(
+        { error: "Payment verification could not be matched to this order." },
+        { status: 400 }
+      );
+    }
+
+    const [dupGarments, dupJewellery] = await Promise.all([
+      getDb("garments").payment.findFirst({
+        where: { utrNumber: razorpayPaymentId, orderId: { not: order.id } },
+        select: { id: true, orderId: true },
+      }),
+      getDb("jewellery").payment.findFirst({
+        where: { utrNumber: razorpayPaymentId, orderId: { not: order.id } },
+        select: { id: true, orderId: true },
+      }),
+    ]);
+
+    if (dupGarments || dupJewellery) {
+      logSecurityEvent({
+        event: "PAYMENT_TAMPER_OR_REUSE_BLOCKED",
+        severity: "CRITICAL",
+        actorId: user.id,
+        store,
+        targetId: order.id,
+        ip: getRequestIp(req.headers),
+        details: { reason: "duplicate_razorpay_payment_id" },
+      });
+      return NextResponse.json(
+        { error: "This payment reference is already linked to another order." },
+        { status: 409 }
+      );
+    }
+
+    // 4. Synchronously verify payment directly against Razorpay API (fail-closed)
     let rzpPaymentObj = null;
     let parsedInstrument = {
       gatewayName: "Razorpay",
@@ -98,11 +144,15 @@ export async function POST(req: NextRequest) {
       parsedInstrument = parseRazorpayPaymentInstrument(rzpPaymentObj);
 
       // Validate payment belongs to this payment session
-      if (rzpPaymentObj.order_id && rzpPaymentObj.order_id !== razorpayOrderId) {
-        console.error("Payment order reference mismatch:", {
-          expected: razorpayOrderId,
-          received: rzpPaymentObj.order_id,
-          orderId,
+      if (!rzpPaymentObj.order_id || rzpPaymentObj.order_id !== razorpayOrderId) {
+        logSecurityEvent({
+          event: "PAYMENT_TAMPER_OR_REUSE_BLOCKED",
+          severity: "CRITICAL",
+          actorId: user.id,
+          store,
+          targetId: order.id,
+          ip: getRequestIp(req.headers),
+          details: { reason: "gateway_order_id_mismatch" },
         });
         return NextResponse.json(
           { error: "Payment verification could not be matched to this order." },
@@ -110,10 +160,50 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      if (rzpPaymentObj.notes?.orderId && rzpPaymentObj.notes.orderId !== order.id) {
+        logSecurityEvent({
+          event: "PAYMENT_TAMPER_OR_REUSE_BLOCKED",
+          severity: "CRITICAL",
+          actorId: user.id,
+          store,
+          targetId: order.id,
+          ip: getRequestIp(req.headers),
+          details: { reason: "gateway_notes_order_id_mismatch" },
+        });
+        return NextResponse.json(
+          { error: "Payment verification could not be matched to this order." },
+          { status: 400 }
+        );
+      }
+
+      if (String(rzpPaymentObj.currency || "").toUpperCase() !== "INR") {
+        logSecurityEvent({
+          event: "PAYMENT_TAMPER_OR_REUSE_BLOCKED",
+          severity: "CRITICAL",
+          actorId: user.id,
+          store,
+          targetId: order.id,
+          ip: getRequestIp(req.headers),
+          details: { reason: "currency_mismatch", currency: String(rzpPaymentObj.currency || "") },
+        });
+        return NextResponse.json(
+          { error: "Payment currency must be INR." },
+          { status: 400 }
+        );
+      }
+
       // Validate payment amount in paise matches order total
       const expectedPaise = Math.round(Number(order.total) * 100);
       if (rzpPaymentObj.amount !== expectedPaise) {
-        console.error("Payment amount mismatch:", { paidPaise: rzpPaymentObj.amount, expectedPaise, orderId });
+        logSecurityEvent({
+          event: "PAYMENT_TAMPER_OR_REUSE_BLOCKED",
+          severity: "CRITICAL",
+          actorId: user.id,
+          store,
+          targetId: order.id,
+          ip: getRequestIp(req.headers),
+          details: { reason: "amount_mismatch", paidPaise: rzpPaymentObj.amount, expectedPaise },
+        });
         return NextResponse.json(
           { error: "Payment amount does not match order payable total." },
           { status: 400 }
@@ -128,11 +218,24 @@ export async function POST(req: NextRequest) {
         );
       }
     } catch (fetchErr: any) {
-      console.warn("Direct Razorpay payment check warning:", fetchErr?.message);
-      // If network check to Razorpay fails, signature was already cryptographically verified above
+      console.error("Direct Razorpay payment verification failed:", fetchErr?.message);
+      return NextResponse.json(
+        { error: "Unable to confirm payment status with payment gateway right now. Please wait for webhook confirmation." },
+        { status: 502 }
+      );
     }
 
-    // 4. Mark payment as VERIFIED and order as CONFIRMED atomically
+    logSecurityEvent({
+      event: "PAYMENT_VERIFIED",
+      severity: "INFO",
+      actorId: user.id,
+      store,
+      targetId: order.id,
+      ip: getRequestIp(req.headers),
+      details: { amount: Number(order.total), channel: parsedInstrument.paymentChannel },
+    });
+
+    // 5. Mark payment as VERIFIED and order as CONFIRMED atomically
     await db.$transaction(async (tx) => {
       if (order.payment) {
         await tx.payment.update({

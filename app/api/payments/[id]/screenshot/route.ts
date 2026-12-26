@@ -50,12 +50,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const rawUtr = typeof utrNumber === "string" && utrNumber.trim().length > 0 ? utrNumber.trim() : null;
   const db = getDb(store);
 
-  // Prevent duplicate UTR numbers being used across different payments if provided.
+  // Prevent duplicate UTR numbers being used across different payments in either store
   if (rawUtr) {
-    const duplicateUtr = await db.payment.findFirst({
-      where: { utrNumber: rawUtr, id: { not: payment.id } },
-    });
-    if (duplicateUtr) {
+    const [dupGarments, dupJewellery] = await Promise.all([
+      getDb("garments").payment.findFirst({ where: { utrNumber: rawUtr, id: { not: payment.id } } }),
+      getDb("jewellery").payment.findFirst({ where: { utrNumber: rawUtr, id: { not: payment.id } } }),
+    ]);
+    if (dupGarments || dupJewellery) {
       return NextResponse.json(
         { error: "This UTR / transaction number has already been submitted for another order." },
         { status: 409 }

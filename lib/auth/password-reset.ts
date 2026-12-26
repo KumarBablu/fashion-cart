@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import { prisma } from "@/lib/db";
+import { getAuthSecret } from "@/lib/auth/edge-secrets";
 
-const RESET_SECRET = process.env.SESSION_SECRET || process.env.JWT_SECRET || "fc-auth-security-salt-v1";
 const TOKEN_TTL_MINUTES = 20;
 
 /**
@@ -12,7 +12,7 @@ export function generatePasswordResetToken(user: { id: string; email: string; pa
   const code = crypto.randomInt(100000, 1000000).toString();
   const expiresAt = Date.now() + TOKEN_TTL_MINUTES * 60 * 1000;
   const payload = `${user.id}:${user.email}:${expiresAt}:${code}`;
-  const hmacKey = `${RESET_SECRET}:${user.passwordHash}`;
+  const hmacKey = `${getAuthSecret()}:${user.passwordHash}`;
   const signature = crypto.createHmac("sha256", hmacKey).update(payload).digest("hex");
   const token = Buffer.from(`${payload}:${signature}`).toString("base64url");
   return { token, code, expiresAt: new Date(expiresAt) };
@@ -68,7 +68,7 @@ export async function verifyPasswordResetToken(token: string, enteredCode?: stri
 
     // Re-compute HMAC with user's current password hash
     const payload = expectedCode ? `${userId}:${email}:${expiresAtStr}:${expectedCode}` : `${userId}:${email}:${expiresAtStr}`;
-    const hmacKey = `${RESET_SECRET}:${user.passwordHash}`;
+    const hmacKey = `${getAuthSecret()}:${user.passwordHash}`;
     const expectedSignature = crypto.createHmac("sha256", hmacKey).update(payload).digest("hex");
 
     const sigBuf = Buffer.from(signature, "utf-8");

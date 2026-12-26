@@ -68,7 +68,8 @@ export async function createOrder(
   let activeCart: any = null;
 
   if (isDirectBuy) {
-    const buyQty = Math.max(1, Number(options?.quantity) || 1);
+    const rawQty = Number(options?.quantity);
+    const buyQty = Number.isFinite(rawQty) ? Math.min(20, Math.max(1, Math.floor(rawQty))) : 1;
     let directVariant = await getDb(store).productVariant.findUnique({
       where: { id: options!.variantId },
       include: { product: true },
@@ -212,11 +213,14 @@ export async function createOrder(
   });
 
   if (!address) {
-    // If not found in target store DB, look in the other DB and sync it
+    // Only sync an address across store DBs if it belongs to the same authenticated user email
+    const ownerEmail = masterUser?.email || targetStoreUser?.email;
     const otherStore = store === "jewellery" ? "garments" : "jewellery";
-    const srcAddress = await getDb(otherStore).address.findFirst({
-      where: { id: addressId },
-    });
+    const srcAddress = ownerEmail
+      ? await getDb(otherStore).address.findFirst({
+          where: { id: addressId, user: { email: ownerEmail } },
+        })
+      : null;
     if (srcAddress) {
       address = await db.address.upsert({
         where: { id: srcAddress.id },
@@ -290,6 +294,7 @@ export async function createOrder(
   let discount = new Prisma.Decimal(0);
   let appliedCouponId: string | undefined;
   let appliedCouponCode: string | undefined;
+  let appliedCouponUsageLimit: number | null = null;
 
   if (options?.couponCode) {
     const coupon = await db.coupon.findUnique({
@@ -297,13 +302,16 @@ export async function createOrder(
     }).catch(() => null);
 
     if (coupon && coupon.isActive) {
-      const isNotExpired = !coupon.endDate || new Date(coupon.endDate) >= new Date();
+      const now = new Date();
+      const isStarted = !coupon.startDate || new Date(coupon.startDate) <= now;
+      const isNotExpired = !coupon.endDate || new Date(coupon.endDate) >= now;
       const withinLimit = !coupon.usageLimit || coupon.usedCount < coupon.usageLimit;
       const meetsMin = !coupon.minOrderAmount || subtotal.gte(coupon.minOrderAmount);
 
-      if (isNotExpired && withinLimit && meetsMin) {
+      if (isStarted && isNotExpired && withinLimit && meetsMin) {
         appliedCouponId = coupon.id;
         appliedCouponCode = coupon.code;
+        appliedCouponUsageLimit = coupon.usageLimit ?? null;
         if (coupon.discountType === "PERCENTAGE") {
           let calc = subtotal.mul(coupon.discountValue).div(100);
           if (coupon.maxDiscountAmount && calc.gt(coupon.maxDiscountAmount)) {
@@ -370,12 +378,19 @@ export async function createOrder(
         },
       });
 
-      // Increment coupon usage count
+      // Atomically increment coupon usage count only while within usageLimit
       if (appliedCouponId) {
-        await tx.coupon.update({
-          where: { id: appliedCouponId },
+        const couponUpdate = await tx.coupon.updateMany({
+          where: {
+            id: appliedCouponId,
+            isActive: true,
+            ...(appliedCouponUsageLimit !== null ? { usedCount: { lt: appliedCouponUsageLimit } } : {}),
+          },
           data: { usedCount: { increment: 1 } },
         });
+        if (couponUpdate.count === 0) {
+          throw new CheckoutError("COUPON_EXHAUSTED", "This coupon has reached its usage limit.");
+        }
       }
 
       // Reserve stock immediately

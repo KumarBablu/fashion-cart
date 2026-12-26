@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { NextRequest } from "next/server";
 import { prisma, getDb } from "@/lib/db";
 import type { User } from "@prisma/client";
+import { getAuthSecret } from "@/lib/auth/edge-secrets";
 
 export const SESSION_COOKIE = "fc_session";
 export const SESSION_IDLE_COOKIE = "fc_idle_exp";
@@ -12,7 +13,7 @@ export const SESSION_IDLE_TTL_MS = 30 * 60 * 1000; // 30 minutes inactivity time
 const SESSION_RENEW_THRESHOLD_MS = 25 * 60 * 1000; // Renew DB/cookie sliding window after 5 min of activity
 
 function getSessionSecret(): string {
-  return process.env.SESSION_SECRET || process.env.JWT_SECRET || "fc-auth-security-salt-v1";
+  return getAuthSecret();
 }
 
 function hashToken(token: string): string {

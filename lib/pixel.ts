@@ -1,5 +1,43 @@
 export const META_PIXEL_ID =
-  process.env.NEXT_PUBLIC_FACEBOOK_PIXEL_ID?.trim() || "1756041742756315";
+  process.env.NEXT_PUBLIC_FACEBOOK_PIXEL_ID?.trim() || "";
+
+export const ANALYTICS_CONSENT_KEY = "jyomera_analytics_consent";
+
+const SENSITIVE_PATH_PREFIXES = [
+  "/login",
+  "/register",
+  "/forgot-password",
+  "/reset-password",
+  "/account",
+  "/checkout",
+  "/orders",
+];
+
+export function isSensitiveRoute(pathname: string | null | undefined): boolean {
+  if (!pathname) return false;
+  return SENSITIVE_PATH_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+}
+
+export function hasAnalyticsConsent(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(ANALYTICS_CONSENT_KEY) === "granted";
+  } catch {
+    return false;
+  }
+}
+
+export function setAnalyticsConsent(granted: boolean): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(ANALYTICS_CONSENT_KEY, granted ? "granted" : "denied");
+    window.dispatchEvent(new CustomEvent("jyomera:consent-change", { detail: { granted } }));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 type FbqFn = {
   (...args: unknown[]): void;
@@ -24,6 +62,9 @@ export function trackEvent(
   eventId?: string
 ) {
   if (typeof window === "undefined") return;
+  if (!META_PIXEL_ID || !hasAnalyticsConsent() || isSensitiveRoute(window.location.pathname)) {
+    return;
+  }
   const args: unknown[] = eventId
     ? ["track", eventName, params ?? {}, { eventID: eventId }]
     : params

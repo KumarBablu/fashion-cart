@@ -7,6 +7,7 @@ import { loginSchema } from "@/lib/validation/schemas";
 import { rateLimit, clientKeyFromRequest } from "@/lib/rate-limit";
 import { sendLoginAlertEmail, sendFailedLoginAlertEmail, sendAdminLoginOtpEmail, sendAdminAccessAttemptAlertEmail } from "@/lib/email/service";
 import { sendMobileSms, formatLoginAlertSms } from "@/lib/notifications/sms";
+import { logSecurityEvent, getRequestIp } from "@/lib/security/audit";
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
@@ -86,6 +87,13 @@ export async function POST(req: NextRequest) {
   const valid = await verifyPassword(password, user.passwordHash);
 
   if (!valid) {
+    logSecurityEvent({
+      event: "AUTH_LOGIN_FAILED",
+      severity: "WARN",
+      actorId: user.id,
+      actorRole: user.role,
+      ip: getRequestIp(req.headers),
+    });
     // Unauthorized/failed password attempt detected: notify account owner reliably via after()
     const ua = req.headers.get("user-agent");
     after(async () => {
@@ -148,6 +156,13 @@ export async function POST(req: NextRequest) {
 
   // Enforce Two-Factor OTP authentication for ALL Administrator logins
   if (effectiveRole === "ADMIN") {
+    logSecurityEvent({
+      event: "AUTH_ADMIN_OTP_REQUIRED",
+      severity: "INFO",
+      actorId: user.id,
+      actorRole: "ADMIN",
+      ip: getRequestIp(req.headers),
+    });
     const challenge = await createAdminOtpChallenge(user.id);
     const emailRes = await sendAdminLoginOtpEmail({
       name: user.name,
@@ -191,6 +206,14 @@ export async function POST(req: NextRequest) {
 
   const { rawToken, expiresAt } = await createSession(user.id, userAgent);
   await setSessionCookie(rawToken, expiresAt, user.role);
+
+  logSecurityEvent({
+    event: "AUTH_LOGIN_SUCCESS",
+    severity: "INFO",
+    actorId: user.id,
+    actorRole: user.role,
+    ip: getRequestIp(req.headers),
+  });
 
   const activeStore = req.cookies.get("fc_store")?.value === "jewellery" ? "jewellery" : "garments";
 

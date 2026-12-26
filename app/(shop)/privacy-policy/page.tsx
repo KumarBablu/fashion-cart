@@ -14,7 +14,7 @@ export default function PrivacyPolicyPage() {
         <h1 className="font-display text-3xl sm:text-4xl font-bold text-fc-text">
           Privacy Policy &amp; Data Protection
         </h1>
-        <p className="text-xs text-fc-text-dim">Last updated: August 2026 · Committed to zero data selling</p>
+        <p className="text-xs text-fc-text-dim">Last updated: December 2026 · Committed to zero data selling</p>
       </div>
 
       {/* Main Content */}
@@ -67,9 +67,10 @@ export default function PrivacyPolicyPage() {
             We share your necessary shipping and contact details strictly with verified partners essential for order fulfillment:
           </p>
           <ul className="list-disc pl-5 space-y-1.5 text-xs">
-            <li><strong>Logistics &amp; Courier Partners:</strong> BlueDart, Delhivery, DTDC, and India Post for delivering your parcels and sending real-time AWB delivery tracking updates.</li>
-            <li><strong>Payment Gateways:</strong> RBI-licensed payment aggregators for processing secure transactions and initiating refunds.</li>
-            <li><strong>Transactional Notification Providers:</strong> Secure SMS and email infrastructure for sending automated receipts, tax invoices, and verification codes.</li>
+            <li><strong>Payment Gateways:</strong> Razorpay (PCI-DSS compliant) for processing authorized online payments and automated refunds.</li>
+            <li><strong>Logistics &amp; Courier Partners:</strong> Shiprocket and partner couriers (BlueDart, Delhivery, DTDC, India Post) for order dispatch, shipping labels, and authenticated webhook tracking updates.</li>
+            <li><strong>Authentication &amp; Database Infrastructure:</strong> Google Sign-In (OAuth 2.0 optional customer sign-in), PostgreSQL databases hosted on Supabase, and encrypted Gmail SMTP / WhatsApp Business API notifications for OTPs, receipts, and tax invoices.</li>
+            <li><strong>Optional Analytics (Opt-In Only):</strong> Meta Pixel on storefront browsing pages only when you explicitly grant analytics consent; it is completely disabled on login, registration, password reset, account, order, and checkout pages.</li>
           </ul>
           <p className="text-xs text-fc-text-dim">
             All third-party partners are bound by strict non-disclosure and data protection confidentiality agreements.
@@ -90,10 +91,10 @@ export default function PrivacyPolicyPage() {
 
         <section className="space-y-3">
           <h2 className="font-display text-lg font-bold text-fc-text">
-            6. Cookies &amp; Local Storage
+            6. Cookies, Analytics Consent &amp; Session Security
           </h2>
           <p>
-            We use essential secure session cookies to remember items in your shopping bag, maintain your active login status, and preserve your wishlist across devices. You can control or clear cookies in your browser settings at any time.
+            We use strictly necessary <code>HttpOnly</code>, <code>Secure</code>, <code>SameSite=Lax</code> session cookies with a 30-minute inactivity timeout to protect your account, shopping bag, and orders, plus two-factor email OTP verification for administrator sessions. Optional analytics tracking (Meta Pixel) runs only after explicit opt-in via our cookie banner and never executes on authentication, account, or checkout routes. You can revoke analytics consent at any time by clearing site storage or cookies in your browser settings.
           </p>
         </section>
 

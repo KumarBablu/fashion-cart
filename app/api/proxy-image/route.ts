@@ -59,12 +59,9 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Missing url parameter" }, { status: 400 });
   }
 
-  // Handle data URLs directly
+  // Disallow arbitrary data: URI redirects (SVG/HTML data URIs can execute scripts or open-redirect)
   if (targetUrl.startsWith("data:")) {
-    if (targetUrl.startsWith("data:image/")) {
-      return NextResponse.redirect(targetUrl);
-    }
-    return NextResponse.json({ error: "Invalid data URL format" }, { status: 400 });
+    return NextResponse.json({ error: "Data URLs are not permitted via proxy" }, { status: 400 });
   }
 
   try {
@@ -136,9 +133,17 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: `Upstream error ${response.status}` }, { status: response.status });
     }
 
-    const contentType = response.headers.get("content-type") || "";
-    if (!contentType.toLowerCase().startsWith("image/")) {
-      return NextResponse.json({ error: "Target URL does not return an image" }, { status: 400 });
+    const rawContentType = (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+    const allowedRasterTypes = new Set([
+      "image/jpeg",
+      "image/jpg",
+      "image/png",
+      "image/webp",
+      "image/gif",
+      "image/avif",
+    ]);
+    if (!allowedRasterTypes.has(rawContentType)) {
+      return NextResponse.json({ error: "Target URL must return a safe raster image" }, { status: 400 });
     }
 
     const imageBuffer = await response.arrayBuffer();
@@ -149,10 +154,10 @@ export async function GET(req: NextRequest) {
     return new NextResponse(imageBuffer, {
       status: 200,
       headers: {
-        "Content-Type": contentType,
+        "Content-Type": rawContentType,
         "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800",
-        "Access-Control-Allow-Origin": "*",
         "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "default-src 'none'; sandbox",
       },
     });
   } catch (error) {
