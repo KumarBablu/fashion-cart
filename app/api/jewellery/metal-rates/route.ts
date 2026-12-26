@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
       headers: {
         "Cache-Control": forceFresh
           ? "no-store"
-          : "public, s-maxage=5, stale-while-revalidate=10",
+          : "public, s-maxage=3, stale-while-revalidate=5",
       },
     });
   } catch (err) {

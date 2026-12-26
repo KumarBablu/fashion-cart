@@ -137,10 +137,10 @@ export default function LiveMetalRatesTicker({
     }
   }, [router, source]);
 
-  // Silent background polling (every 8s on live-spot, 45s on fixed override)
+  // Silent background polling (every 5s on live-spot, 45s on fixed override)
   useEffect(() => {
     let cancelled = false;
-    const pollMs = source === "store-rate" ? 45_000 : 8_000;
+    const pollMs = source === "store-rate" ? 45_000 : 5_000;
 
     const runSync = () => {
       if (!cancelled && typeof document !== "undefined" && document.visibilityState !== "hidden") {

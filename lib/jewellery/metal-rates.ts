@@ -163,14 +163,119 @@ export type EffectiveMetalRatesResult = {
   previousCloseRates?: PreviousCloseRates | null;
 };
 
-const SPOT_CACHE_TTL_MS = 5_000;
+const SPOT_CACHE_TTL_MS = 3_000;
 const FX_CACHE_TTL_MS = 5 * 60_000;
 const PREV_CLOSE_TTL_MS = 60 * 60_000;
 const gSpotCache = globalThis as unknown as {
-  __fcLiveBullionCache?: { rates: MetalRatesConfig; expiresAt: number };
+  __fcLiveBullionCache?: {
+    rates: MetalRatesConfig;
+    previousCloseRates?: PreviousCloseRates | null;
+    expiresAt: number;
+  };
   __fcUsdInrCache?: { rate: number; expiresAt: number };
   __fcPrevCloseCache?: { rates: PreviousCloseRates; expiresAt: number };
 };
+
+function parseInrNumber(raw?: string | null): number | null {
+  if (!raw) return null;
+  const cleaned = raw.replace(/[^0-9.]/g, "");
+  if (!cleaned) return null;
+  const val = Number(cleaned);
+  return Number.isFinite(val) && val > 0 ? val : null;
+}
+
+/**
+ * Parses live Zaveri Bazar (Mumbai Reference Rate) Gold & Silver INR rates and
+ * vs-previous-close deltas from All India Bullion public HTML (`data-aib-live` tags).
+ */
+export function parseAllIndiaBullionHtml(html: string): {
+  rates: Omit<MetalRatesConfig, "updatedAtIso">;
+  previousCloseRates: PreviousCloseRates | null;
+  source: string;
+} | null {
+  if (!html) return null;
+
+  const extractFirst = (attr: string): number | null => {
+    const escaped = attr.replace(/\./g, "\\.");
+    const re = new RegExp(`data-aib-live="${escaped}"[^>]*>([^<]+)<`, "i");
+    const m = html.match(re);
+    return parseInrNumber(m?.[1]);
+  };
+
+  const g24_10g = extractFirst("gold.24k.g10");
+  const g22_10g = extractFirst("gold.22k.g10");
+  const g18_10g = extractFirst("gold.18k.g10");
+  const s999_1kg = extractFirst("silver.999.kg1");
+
+  if (!g24_10g || !s999_1kg || g24_10g < 10_000 || s999_1kg < 5_000) {
+    return null;
+  }
+
+  const gold24k = round2(g24_10g / 10);
+  const derived = deriveGoldKaratRates(gold24k);
+  const gold22k = g22_10g ? round2(g22_10g / 10) : derived.gold22kPerGram;
+  const gold18k = g18_10g ? round2(g18_10g / 10) : derived.gold18kPerGram;
+  const silver999 = round2(s999_1kg / 1000);
+  const silver925 = round2(silver999 * 0.925);
+
+  const rates: Omit<MetalRatesConfig, "updatedAtIso"> = {
+    gold24kPerGram: gold24k,
+    gold22kPerGram: gold22k,
+    gold21kPerGram: derived.gold21kPerGram,
+    gold20kPerGram: derived.gold20kPerGram,
+    gold18kPerGram: gold18k,
+    gold14kPerGram: derived.gold14kPerGram,
+    silver999PerGram: silver999,
+    silver925PerGram: silver925,
+  };
+
+  // Extract "Gold 999 ▼ ₹219/10 g ... vs previous close" & "Silver 999 ▲ ₹86/kg ... vs previous close"
+  const goldDeltaMatch = html.match(
+    /Gold 999[\s\S]{0,180}?(?:aria-hidden="true">|<span[^>]*>)?\s*(▲|▼|&#9650;|&#9660;|\\u25b2|\\u25bc)?[^₹\d<]{0,25}₹\s*([0-9,]+)\s*\/\s*10\s*g/i
+  );
+  const silverDeltaMatch = html.match(
+    /Silver 999[\s\S]{0,180}?(?:aria-hidden="true">|<span[^>]*>)?\s*(▲|▼|&#9650;|&#9660;|\\u25b2|\\u25bc)?[^₹\d<]{0,25}₹\s*([0-9,]+)\s*\/\s*kg/i
+  );
+
+  let previousCloseRates: PreviousCloseRates | null = null;
+  if (goldDeltaMatch || silverDeltaMatch) {
+    let prevG24 = gold24k;
+    if (goldDeltaMatch) {
+      const snippet = goldDeltaMatch[0];
+      const isDown = /▼|&#9660;|text-rose/i.test(snippet);
+      const delta10g = parseInrNumber(goldDeltaMatch[2]) ?? 0;
+      const signedPerGram = (isDown ? -1 : 1) * (delta10g / 10);
+      prevG24 = round2(Math.max(1, gold24k - signedPerGram));
+    }
+
+    const ratio = prevG24 / gold24k;
+    let prevS999 = silver999;
+    if (silverDeltaMatch) {
+      const snippet = silverDeltaMatch[0];
+      const isDown = /▼|&#9660;|text-rose/i.test(snippet);
+      const deltaKg = parseInrNumber(silverDeltaMatch[2]) ?? 0;
+      const signedPerGram = (isDown ? -1 : 1) * (deltaKg / 1000);
+      prevS999 = round2(Math.max(0.1, silver999 - signedPerGram));
+    }
+
+    previousCloseRates = {
+      gold24kPerGram: prevG24,
+      gold22kPerGram: round2(gold22k * ratio),
+      gold21kPerGram: round2(derived.gold21kPerGram * ratio),
+      gold20kPerGram: round2(derived.gold20kPerGram * ratio),
+      gold18kPerGram: round2(gold18k * ratio),
+      gold14kPerGram: round2(derived.gold14kPerGram * ratio),
+      silver999PerGram: prevS999,
+      silver925PerGram: round2(prevS999 * 0.925),
+    };
+  }
+
+  return {
+    rates,
+    previousCloseRates,
+    source: "Live Zaveri Bazar Reference Rate (INR)",
+  };
+}
 
 function shiftIsoDate(isoDate: string, daysBack: number): string | null {
   const m = isoDate.match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -255,22 +360,22 @@ export async function getEffectivePublicMetalRates(forceFresh = false): Promise<
 
   const cached = gSpotCache.__fcLiveBullionCache;
   if (!forceFresh && cached && cached.expiresAt > Date.now()) {
-    const previousCloseRates = await getPreviousCloseBullionRates();
+    const previousCloseRates =
+      cached.previousCloseRates ?? (await getPreviousCloseBullionRates());
     return { rates: cached.rates, source: "live-spot", previousCloseRates };
   }
 
-  const [spot, previousCloseRates] = await Promise.all([
-    fetchLiveBullionSpotRates(4000),
-    getPreviousCloseBullionRates(),
-  ]);
-
+  const spot = await fetchLiveBullionSpotRates(4500);
   if (spot && (spot.rates.gold24kPerGram > 0 || spot.rates.silver999PerGram > 0)) {
+    const previousCloseRates =
+      spot.previousCloseRates ?? (await getPreviousCloseBullionRates());
     const withTimestamp: MetalRatesConfig = {
       ...spot.rates,
       updatedAtIso: spot.marketUpdatedAtIso || new Date().toISOString(),
     };
     gSpotCache.__fcLiveBullionCache = {
       rates: withTimestamp,
+      previousCloseRates,
       expiresAt: Date.now() + SPOT_CACHE_TTL_MS,
     };
     return { rates: withTimestamp, source: "live-spot", previousCloseRates };
@@ -317,12 +422,12 @@ async function getCachedUsdInr(signal?: AbortSignal): Promise<number | null> {
 }
 
 /**
- * Best-effort live spot bullion fetch using real-time XAU/XAG USD + INR FX feeds
- * with CDN currency-api fallback so both Admin 1-click fetch and Storefront ticker
- * succeed reliably on serverless runtimes.
+ * Best-effort live spot bullion fetch prioritizing real-time Indian Zaveri Bazar rates
+ * (All India Bullion reference feed) with XAU/XAG + CDN INR fallbacks.
  */
 export async function fetchLiveBullionSpotRates(timeoutMs = 5000): Promise<{
   rates: Omit<MetalRatesConfig, "updatedAtIso">;
+  previousCloseRates?: PreviousCloseRates | null;
   source: string;
   marketUpdatedAtIso?: string | null;
 } | null> {
@@ -331,7 +436,33 @@ export async function fetchLiveBullionSpotRates(timeoutMs = 5000): Promise<{
       ? AbortSignal.timeout(timeoutMs)
       : undefined;
 
-  // 1. Primary: Real-time XAU + XAG USD spot × cached USD/INR FX
+  // 1. Primary: Live Indian Zaveri Bazar Reference Rate (All India Bullion)
+  try {
+    const aibRes = await fetch("https://allindiabullion.com/", {
+      cache: "no-store",
+      signal: makeSignal(),
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+        Accept: "text/html,application/xhtml+xml",
+      },
+    });
+    if (aibRes.ok) {
+      const html = await aibRes.text();
+      const parsed = parseAllIndiaBullionHtml(html);
+      if (parsed) {
+        return {
+          rates: parsed.rates,
+          previousCloseRates: parsed.previousCloseRates,
+          source: parsed.source,
+          marketUpdatedAtIso: new Date().toISOString(),
+        };
+      }
+    }
+  } catch {
+    // Fall through to international XAU/XAG feeds
+  }
+
+  // 2. Fallback: Real-time XAU + XAG USD spot × cached USD/INR FX
   try {
     const signal = makeSignal();
     const [xauRes, xagRes, usdInr] = await Promise.all([

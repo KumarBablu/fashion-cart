@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { deriveGoldKaratRates, type MetalRatesConfig } from "@/lib/jewellery/metal-rates";
+import {
+  deriveGoldKaratRates,
+  parseAllIndiaBullionHtml,
+  type MetalRatesConfig,
+} from "@/lib/jewellery/metal-rates";
 import { computeJewelleryVariantPricing } from "@/lib/jewellery/pricing";
 import { computeJewelleryInvoiceData } from "@/lib/invoice/jewellery-calc";
 
@@ -18,6 +22,28 @@ describe("Gold & Silver Live Metal Rate Pricing", () => {
     expect(derived.gold20kPerGram).toBe(6666.67);
     expect(derived.gold18kPerGram).toBe(6000);
     expect(derived.gold14kPerGram).toBe(4666.67);
+  });
+
+  it("parses Indian Zaveri Bazar 24K/22K/18K gold, silver 999 and previous-close deltas cleanly", () => {
+    const sampleHtml = `
+      <div>
+        <span>Gold 999</span><span class="text-rose-400"><span>▼</span> ₹219/10 g</span>
+        <span>Silver 999</span><span class="text-emerald-400"><span>▲</span> ₹86/kg</span>
+        <span data-aib-live="gold.24k.g10">₹1,28,950</span>
+        <span data-aib-live="gold.22k.g10">₹1,18,118</span>
+        <span data-aib-live="gold.18k.g10">₹96,712</span>
+        <span data-aib-live="silver.999.kg1">₹1,53,342</span>
+      </div>
+    `;
+    const parsed = parseAllIndiaBullionHtml(sampleHtml);
+    expect(parsed).not.toBeNull();
+    expect(parsed!.rates.gold24kPerGram).toBe(12895);
+    expect(parsed!.rates.gold22kPerGram).toBe(11811.8);
+    expect(parsed!.rates.gold18kPerGram).toBe(9671.2);
+    expect(parsed!.rates.silver999PerGram).toBe(153.34);
+    expect(parsed!.rates.silver925PerGram).toBe(141.84);
+    expect(parsed!.previousCloseRates?.gold24kPerGram).toBe(12916.9);
+    expect(parsed!.previousCloseRates?.silver999PerGram).toBe(153.25);
   });
 
   it("computes Net Weight = Gross - Stone, Metal Value, Making %, Stone Charges, Discount % and 3% GST for Gold", () => {
