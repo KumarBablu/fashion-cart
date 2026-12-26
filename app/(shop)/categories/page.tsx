@@ -129,17 +129,17 @@ export default async function CategoriesPage({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="font-display text-2xl sm:text-3xl font-bold text-fc-text">
-                Choose by Metal Segment
+                Shop by Collection
               </h2>
               <p className="text-xs text-fc-text-dim">
-                Explore curated Gold, Silver, or Artificial collections tailored to your finish
+                Explore Gold, Silver, and Artificial jewellery crafted in your preferred finish
               </p>
             </div>
             <Link
               href="/jewellery"
               className="px-4 py-2 rounded-full bg-fc-primary text-white text-xs font-bold hover:opacity-90 transition-opacity"
             >
-              Open 3D Segment Selector →
+              Explore Jewellery Collections →
             </Link>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -154,19 +154,19 @@ export default async function CategoriesPage({
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className={`inline-block px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${seg.badgeBg} ${seg.badgeText}`}>
-                        {seg.id}
+                        {seg.shortLabel}
                       </span>
                       <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-white/12 text-white/90">
-                        {count > 0 ? `${count} Live` : "Coming Soon"}
+                        {count > 0 ? `${count} Pieces` : "Coming Soon"}
                       </span>
                     </div>
                     <h3 className="font-display text-xl font-bold text-white">{seg.title}</h3>
                     <p className="text-xs text-white/75 leading-relaxed">
-                      {count > 0 ? seg.tagline : "New heirloom creations for this vault are arriving soon."}
+                      {count > 0 ? seg.tagline : "New designs for this collection are arriving soon."}
                     </p>
                   </div>
                   <span className="text-xs font-bold text-[#F3DF9E] group-hover:translate-x-1 transition-transform inline-flex items-center gap-1">
-                    {count > 0 ? `Enter ${seg.shortLabel} House →` : "Coming Soon →"}
+                    {count > 0 ? `Explore ${seg.shortLabel} →` : "Coming Soon →"}
                   </span>
                 </Link>
               );
@@ -351,7 +351,7 @@ export default async function CategoriesPage({
                   <div className="pt-4 border-t border-fc-border flex items-center justify-between gap-3">
                     <p className="text-xs text-fc-text-dim">
                       <span className="font-bold text-fc-accent uppercase tracking-wider mr-1.5">✦ Coming Soon</span>
-                      Curated listings for {cat.name} are arriving shortly.
+                      New designs for {cat.name} are arriving soon.
                     </p>
                   </div>
                 )}

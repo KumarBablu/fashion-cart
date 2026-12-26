@@ -170,10 +170,10 @@ function VaultCard3D({
               ))}
             </div>
 
-            {/* Active Categories inside this Segment or Coming Soon notice */}
+            {/* Active Categories or Coming Soon notice */}
             {count === 0 ? (
               <div className="pt-1 rounded-xl border border-white/15 bg-white/6 px-3.5 py-2.5 text-[11px] text-white/85">
-                <span className="font-bold text-[#F3DF9E]">✦ Coming Soon:</span> No SKU listings are currently available in the {seg.shortLabel} segment. New heirloom pieces are arriving shortly.
+                <span className="font-bold text-[#F3DF9E]">✦ Coming Soon:</span> Our handcrafted {seg.shortLabel.toLowerCase()} jewellery pieces are arriving soon.
               </div>
             ) : (
               topCategories.length > 0 && (
@@ -239,7 +239,7 @@ export default function JewellerySegmentGateway({
           <Breadcrumbs
             items={[
               { label: "Home", href: "/" },
-              { label: "Choose Jewellery Segment" },
+              { label: "Jewellery" },
             ]}
             className="text-white/70"
           />
@@ -257,22 +257,21 @@ export default function JewellerySegmentGateway({
         <div className="text-center max-w-3xl mx-auto space-y-3">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/8 border border-[#D4AF37]/45 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.26em] text-[#F2E3BF] backdrop-blur-md">
             <span>✦</span>
-            <span>JYOMERA Imperial Jewellery Vaults</span>
+            <span>JYOMERA Fine &amp; Fashion Jewellery</span>
             <span>✦</span>
           </div>
 
           <h1 className="font-display text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white leading-[1.08]">
             Choose Your{" "}
             <span className="bg-gradient-to-r from-[#F3DF9E] via-[#FFFFFF] to-[#E6A897] bg-clip-text text-transparent italic font-serif">
-              Signature Metal House
+              Jewellery Collection
             </span>
           </h1>
 
           <p className="text-xs sm:text-sm text-white/75 max-w-2xl mx-auto leading-relaxed">
             Select <strong className="text-[#F3DF9E]">Gold</strong>,{" "}
             <strong className="text-[#E2E8F0]">Silver</strong>, or{" "}
-            <strong className="text-[#F6C8BA]">Artificial</strong> below to enter a dedicated
-            showcase curated exclusively with categories and masterpieces in your chosen finish.
+            <strong className="text-[#F6C8BA]">Artificial</strong> below to explore handcrafted necklaces, earrings, bangles &amp; rings in your preferred finish.
           </p>
         </div>
 
@@ -296,7 +295,7 @@ export default function JewellerySegmentGateway({
             prefetch={true}
             className="inline-flex items-center gap-2.5 px-6 py-3 rounded-full bg-white/10 hover:bg-white/18 border border-white/25 text-xs font-bold uppercase tracking-wider text-white transition-all hover:scale-[1.02] active:scale-95"
           >
-            <span>Explore All Jewellery Segments Combined ({summary.totalProducts})</span>
+            <span>View All Jewellery Collections</span>
             <span>→</span>
           </Link>
         </div>

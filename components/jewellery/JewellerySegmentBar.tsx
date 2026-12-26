@@ -29,10 +29,10 @@ export default function JewellerySegmentBar({
             href="/jewellery"
             prefetch={true}
             className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 hover:bg-white/18 border border-white/15 text-[10px] font-bold uppercase tracking-wider text-[#F2E3BF] transition-colors mr-1"
-            title="Return to 3D Gold, Silver & Artificial selection"
+            title="Choose Gold, Silver, or Artificial"
           >
             <span>✦</span>
-            <span>3D Vaults</span>
+            <span>Collections</span>
           </Link>
 
           <Link
@@ -69,8 +69,8 @@ export default function JewellerySegmentBar({
 
         <span className="hidden md:inline-block text-[10px] font-semibold uppercase tracking-[0.18em] text-[#D4DAE6]/80">
           {activeSegment
-            ? `Viewing ${activeSegment.toUpperCase()} Segment Catalog`
-            : "Viewing Gold, Silver & Artificial Jewellery"}
+            ? `${activeSegment} Jewellery Collection`
+            : "Gold, Silver & Artificial Collections"}
         </span>
       </div>
     </div>

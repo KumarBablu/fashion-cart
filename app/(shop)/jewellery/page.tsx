@@ -259,7 +259,7 @@ export default async function JewelleryHomePage({
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 pt-12 sm:pt-20">
           <div className={`rounded-[32px] border-2 bg-gradient-to-br ${activeSegmentConfig.surfaceBg} ${activeSegmentConfig.cardBorder} text-white p-8 sm:p-14 text-center space-y-6 shadow-2xl`}>
             <span className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-[11px] font-black uppercase tracking-[0.22em] ${activeSegmentConfig.badgeBg} ${activeSegmentConfig.badgeText}`}>
-              ✦ {activeSegmentConfig.id} Segment · Coming Soon
+              ✦ {activeSegmentConfig.title} · Coming Soon
             </span>
 
             <div className="space-y-2.5">
@@ -267,7 +267,7 @@ export default async function JewelleryHomePage({
                 {activeSegmentConfig.title} — Coming Soon
               </h1>
               <p className="text-xs sm:text-sm text-white/80 max-w-xl mx-auto leading-relaxed">
-                Our dedicated {activeSegmentConfig.title} collection is currently being curated and tagged for release. Right now, explore our live handcrafted Artificial Jewellery pieces or return to the 3D segment vaults.
+                Our bespoke {activeSegmentConfig.title} collection is arriving soon. In the meantime, explore our handcrafted Artificial Jewellery collection or choose another collection.
               </p>
             </div>
 
@@ -277,7 +277,7 @@ export default async function JewelleryHomePage({
                 prefetch={true}
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-[#FCE7DF] via-[#E6A897] to-[#D49B8B] text-[#1E1117] text-xs font-extrabold uppercase tracking-wider shadow-lg hover:brightness-105 transition-all"
               >
-                <span>Explore Artificial Jewellery ({allProducts.length})</span>
+                <span>Explore Artificial Jewellery</span>
                 <span>→</span>
               </Link>
               <Link
@@ -285,7 +285,7 @@ export default async function JewelleryHomePage({
                 prefetch={true}
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white/10 hover:bg-white/18 border border-white/25 text-white text-xs font-bold uppercase tracking-wider transition-all"
               >
-                <span>← Back to 3D Vaults</span>
+                <span>← All Jewellery Collections</span>
               </Link>
             </div>
           </div>

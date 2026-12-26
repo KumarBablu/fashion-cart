@@ -411,10 +411,10 @@ export default function JewelleryDetailsSection({
           )}
         </div>
 
-        {/* Right Side: SKU ID & Square Framed Gold-Silver Product Preview */}
+        {/* Right Side: Product Code & Square Framed Gold-Silver Product Preview */}
         <div className="lg:col-span-5 flex flex-col items-center space-y-3">
           <p className="text-[11px] sm:text-xs font-mono font-semibold tracking-wider text-[#5B6273] uppercase">
-            SKU ID : <span className="text-[#1B1E26]">{selectedSku}</span>
+            Product Code : <span className="text-[#1B1E26]">{selectedSku}</span>
           </p>
           <div className="relative w-full max-w-[380px] aspect-square rounded-3xl p-1.5 bg-gradient-to-br from-[#D9BE80] via-[#E5E8F0] to-[#B89348] shadow-[0_18px_40px_-14px_rgba(27,30,38,0.18)]">
             <div className="relative h-full w-full rounded-[20px] overflow-hidden bg-white">

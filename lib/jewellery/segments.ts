@@ -26,7 +26,7 @@ export const JEWELLERY_SEGMENTS: JewellerySegmentConfig[] = [
     slug: "gold",
     title: "Gold Jewellery",
     shortLabel: "Gold",
-    kicker: "Sovereign Gold Vault",
+    kicker: "24K & 22K Heirloom Gold",
     badge: "24K & 22K Gold Craft",
     tagline: "Bridal Kundan, Antique Temple Haar & Micro-Plated Gold",
     description:
@@ -39,14 +39,14 @@ export const JEWELLERY_SEGMENTS: JewellerySegmentConfig[] = [
     badgeBg: "bg-gradient-to-r from-[#F3DF9E] via-[#D4AF37] to-[#B68D2C]",
     badgeText: "text-[#141006]",
     cardBorder: "border-[#D4AF37]/55 hover:border-[#F3DF9E]",
-    ctaLabel: "Enter Gold House",
+    ctaLabel: "Explore Gold",
   },
   {
     id: "SILVER",
     slug: "silver",
     title: "Silver Jewellery",
     shortLabel: "Silver",
-    kicker: "Sterling & Platinum Vault",
+    kicker: "925 Sterling Silver",
     badge: "925 Sterling & Rhodium",
     tagline: "Sterling 925 Minimalism, Rhodium Solitaires & Moonlit Drops",
     description:
@@ -59,14 +59,14 @@ export const JEWELLERY_SEGMENTS: JewellerySegmentConfig[] = [
     badgeBg: "bg-gradient-to-r from-[#F8FAFC] via-[#CBD5E1] to-[#94A3B8]",
     badgeText: "text-[#0F172A]",
     cardBorder: "border-[#CBD5E1]/50 hover:border-white",
-    ctaLabel: "Enter Silver House",
+    ctaLabel: "Explore Silver",
   },
   {
     id: "ARTIFICIAL",
     slug: "artificial",
     title: "Artificial Jewellery",
     shortLabel: "Artificial",
-    kicker: "Statement & Fashion Atelier",
+    kicker: "Handcrafted Fashion Jewellery",
     badge: "Fashion, Pearl & CZ",
     tagline: "Handcrafted Pearl Studs, Crystal Drops & Contemporary Sets",
     description:
@@ -79,7 +79,7 @@ export const JEWELLERY_SEGMENTS: JewellerySegmentConfig[] = [
     badgeBg: "bg-gradient-to-r from-[#FCE7DF] via-[#E6A897] to-[#C87D6B]",
     badgeText: "text-[#1E1117]",
     cardBorder: "border-[#E6A897]/50 hover:border-[#FCE7DF]",
-    ctaLabel: "Enter Artificial House",
+    ctaLabel: "Explore Artificial",
   },
 ];
 

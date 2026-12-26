@@ -212,7 +212,7 @@ export default async function StoreGatewayLandingPage() {
             prefetch={true}
             className="luxury-3d-card luxury-card-hover group relative rounded-3xl overflow-hidden border-2 border-[#D4AF37]/50 hover:border-[#D4AF37] bg-[#FCFAF6] shadow-xl flex flex-col justify-between cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#D4AF37] animate-luxury-up"
             style={{ animationDelay: "100ms" }}
-            aria-label="Enter Imperial Fine Jewellery Vaults"
+            aria-label="Enter Imperial Fine Jewellery Collection"
           >
             {/* Visual Header with Micro-Zoom */}
             <div className="relative h-56 sm:h-[26rem] w-full overflow-hidden bg-[#061A14]">
@@ -231,7 +231,7 @@ export default async function StoreGatewayLandingPage() {
               {/* Floating Top Badge */}
               <div className="absolute top-5 left-5 flex items-center gap-2">
                 <span className="px-4 py-1.5 rounded-full bg-gradient-to-r from-[#D4AF37] to-[#B8860B] text-[#061A14] text-[10px] font-black uppercase tracking-[0.22em] border border-[#F3E5AB]/50 shadow-md">
-                  ✦ House II · Jewellery Vaults
+                  ✦ Fine &amp; Fashion Jewellery
                 </span>
               </div>
 
@@ -241,10 +241,10 @@ export default async function StoreGatewayLandingPage() {
                   Gold · 925 Silver · Fine Artificial
                 </span>
                 <h2 className="font-display text-2xl sm:text-4xl font-bold text-[#F3E5AB] tracking-tight leading-tight">
-                  The Jewellery House
+                  The Jewellery Collection
                 </h2>
                 <p className="text-xs text-[#FAF8F5]/85 leading-relaxed line-clamp-2">
-                  Choose your precious segment — 24K Gold Temple Sets, 925 Sterling Silver Solitaires, or Fine Artificial Craft.
+                  Explore 24K Gold Temple Sets, 925 Sterling Silver Solitaires, and crafted Fine Artificial Jewellery.
                 </p>
               </div>
             </div>
@@ -255,17 +255,17 @@ export default async function StoreGatewayLandingPage() {
               {/* Curated Highlights */}
               <div className="space-y-3">
                 <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#8C6B08]">
-                  Three Dedicated Vaults
+                  Collections Available
                 </p>
                 <div className="flex flex-wrap gap-2 text-xs font-semibold text-[#061A14]">
                   <span className="bg-[#FDF4D8] px-3.5 py-1.5 rounded-xl border border-[#D4AF37]/45 group-hover:border-[#D4AF37] transition-colors">
-                    Gold Segment
+                    Gold Jewellery
                   </span>
                   <span className="bg-[#F4F6FA] text-slate-800 px-3.5 py-1.5 rounded-xl border border-slate-300/80 group-hover:border-slate-400 transition-colors">
-                    Silver Segment
+                    Silver Jewellery
                   </span>
                   <span className="bg-[#FDF1EE] text-[#7A3528] px-3.5 py-1.5 rounded-xl border border-[#E6A897]/55 group-hover:border-[#C87D6B] transition-colors">
-                    Artificial Segment
+                    Artificial Jewellery
                   </span>
                 </div>
               </div>
@@ -274,10 +274,10 @@ export default async function StoreGatewayLandingPage() {
               <div className="pt-4 border-t border-[#E8DECE] flex items-center justify-between gap-4">
                 <div className="flex flex-col">
                   <span className="text-xs font-extrabold text-[#061A14]">
-                    3D Vault Segment Selector
+                    Precious &amp; Statement Craft
                   </span>
                   <span className="text-[10px] text-[#8C6B08]">
-                    Select Gold, Silver, or Artificial inside
+                    Browse Gold, Silver &amp; Artificial inside
                   </span>
                 </div>
 

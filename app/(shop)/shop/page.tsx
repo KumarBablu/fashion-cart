@@ -178,7 +178,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
           {isJewellery && (
             <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-gradient-to-r from-[#F6EFE0] to-[#ECEEF4] border border-[#DDD5C1] text-[#7D5E20] text-[10px] font-bold uppercase tracking-[0.2em] mb-2">
               <span className="w-1.5 h-1.5 rounded-full bg-[#B89348]" />
-              {activeSegmentConfig ? `${activeSegmentConfig.id} Segment · ${activeSegmentConfig.badge}` : "Gold, Silver & Artificial Atelier"}
+              {activeSegmentConfig ? `${activeSegmentConfig.title} · ${activeSegmentConfig.badge}` : "Gold, Silver & Artificial Collection"}
             </span>
           )}
           <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-fc-text">
@@ -243,7 +243,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
               </h3>
               <p className="text-xs sm:text-sm text-dim max-w-md mx-auto leading-relaxed">
                 {isComingSoon
-                  ? `No SKU listings are currently available under this ${activeCategoryName ? "category" : "segment"}. New curated creations are arriving shortly.`
+                  ? "New designs for this collection are arriving soon. Meanwhile, explore our other handcrafted styles."
                   : "We couldn't find any items matching your selected filters. Try clearing some filters to explore the collection."}
               </p>
               <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
