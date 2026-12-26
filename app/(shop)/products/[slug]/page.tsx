@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { getStoresControl } from "@/lib/stores";
+import { formatINR } from "@/lib/format";
 import { getCurrentAdmin } from "@/lib/auth/session";
 import {
   getMemoizedProductBySlug,
@@ -28,13 +29,20 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
   const product = result.product;
   const primaryImage = product.images[0]?.imageUrl || "/og-image.png";
+  const minPrice = product.variants?.length
+    ? Math.min(...product.variants.map((v: any) => Number(v.price || 0)).filter((p: number) => p > 0))
+    : 0;
+  const priceSnippet = minPrice > 0 ? `${formatINR(minPrice)} · ` : "";
+  const shareDescription =
+    product.description ||
+    `${priceSnippet}Discover ${product.name} mastercrafted with certified quality at JYOMERA. Free Express Delivery & COD available.`;
 
   return {
     title: `${product.name} | JYOMERA Luxury Atelier`,
-    description: product.description || `Discover ${product.name} mastercrafted with certified quality at JYOMERA.`,
+    description: shareDescription,
     openGraph: {
-      title: `${product.name} | JYOMERA Luxury Atelier`,
-      description: product.description || `Discover ${product.name} at JYOMERA.`,
+      title: `${product.name}${minPrice > 0 ? ` — ${formatINR(minPrice)}` : ""} | JYOMERA`,
+      description: shareDescription,
       images: [
         {
           url: primaryImage,
@@ -44,8 +52,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     },
     twitter: {
       card: "summary_large_image",
-      title: `${product.name} | JYOMERA Luxury Atelier`,
-      description: product.description || `Discover ${product.name} at JYOMERA.`,
+      title: `${product.name}${minPrice > 0 ? ` — ${formatINR(minPrice)}` : ""} | JYOMERA`,
+      description: shareDescription,
       images: [primaryImage],
     },
   };

@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import ScrollReveal from "@/components/ui/ScrollReveal";
+import ShareProductButton from "@/components/products/ShareProductButton";
 import { normalizeImageUrl } from "@/lib/utils/imageUrl";
 
 export type NewArrivalCardItem = {
@@ -237,6 +238,18 @@ export default function NewArrivalsMarquee({
           >
             {hasDiscount ? `${discountPct}% Off` : isJewellery ? "New Drop" : "New Season"}
           </div>
+          {!isClone && (
+            <ShareProductButton
+              slug={prod.slug}
+              name={prod.name}
+              price={prod.price}
+              compareAtPrice={prod.compareAtPrice}
+              imageUrl={imgSrc}
+              store={store}
+              variant="icon"
+              className="absolute top-2 right-2 sm:top-3 sm:right-3 z-10 h-7 w-7 sm:h-8 sm:w-8"
+            />
+          )}
         </div>
 
         <div className="p-2.5 sm:p-4 flex-1 flex flex-col justify-between space-y-2">

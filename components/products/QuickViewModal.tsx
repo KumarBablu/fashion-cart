@@ -12,6 +12,7 @@ import BuyNowSizeModal, { type BuyNowVariant } from "./BuyNowSizeModal";
 import { normalizeImageUrl } from "@/lib/utils/imageUrl";
 import { trackAddToCart } from "@/lib/pixel";
 import { pushWithBrandLogo, triggerBrandLogoTransition } from "@/lib/utils/navigateWithLogo";
+import ShareProductButton from "./ShareProductButton";
 
 type Variant = {
   id: string;
@@ -343,19 +344,30 @@ export default function QuickViewModal({
                 )}
                 <h2 className="font-display text-xl font-bold mt-0.5 leading-snug text-fc-text">{product.name}</h2>
 
-                {/* Price Row */}
-                <div className="mt-2.5 flex items-baseline gap-2.5">
-                  <span className="text-2xl font-black text-fc-text">{formatINR(price)}</span>
-                  {compareAt && compareAt > price && (
-                    <>
-                      <span className="text-xs text-fc-text-dim line-through">{formatINR(compareAt)}</span>
-                      {pct && (
-                        <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-fc-badge-bg text-fc-badge-fg border border-fc-accent/40">
-                          {pct}% OFF
-                        </span>
-                      )}
-                    </>
-                  )}
+                {/* Price & Share Row */}
+                <div className="mt-2.5 flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-baseline gap-2.5">
+                    <span className="text-2xl font-black text-fc-text">{formatINR(price)}</span>
+                    {compareAt && compareAt > price && (
+                      <>
+                        <span className="text-xs text-fc-text-dim line-through">{formatINR(compareAt)}</span>
+                        {pct && (
+                          <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-fc-badge-bg text-fc-badge-fg border border-fc-accent/40">
+                            {pct}% OFF
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </div>
+                  <ShareProductButton
+                    slug={product.slug}
+                    name={product.name}
+                    price={price}
+                    compareAtPrice={compareAt}
+                    imageUrl={displayImages[0]?.imageUrl}
+                    store={resolveQuickViewStore()}
+                    variant="pill"
+                  />
                 </div>
 
                 {/* Colour Selection with Dynamic Image Switch */}

@@ -11,6 +11,7 @@ import { normalizeImageUrl } from "@/lib/utils/imageUrl";
 import { trackViewContent, trackAddToCart } from "@/lib/pixel";
 import { pushWithBrandLogo, triggerBrandLogoTransition } from "@/lib/utils/navigateWithLogo";
 import JewelleryDetailsSection from "./JewelleryDetailsSection";
+import ShareProductButton from "./ShareProductButton";
 
 const SizeGuideModal = dynamic(() => import("./SizeGuideModal"), { ssr: false });
 const ProductReviews = dynamic(() => import("./ProductReviews"), { ssr: true });
@@ -371,41 +372,6 @@ export default function ProductDetailClient({
     }
   }
 
-  // Social Share Handlers
-  function copyShareLink() {
-    if (typeof window !== "undefined") {
-      navigator.clipboard.writeText(window.location.href);
-      success("Link Copied!", "Product link copied to your clipboard.");
-    }
-  }
-
-  function shareWhatsApp() {
-    if (typeof window !== "undefined") {
-      const text = encodeURIComponent(`Take a look at this ${product.name} on JYOMERA: ${window.location.href}`);
-      window.open(`https://api.whatsapp.com/send?text=${text}`, "_blank");
-    }
-  }
-
-  function shareTelegram() {
-    if (typeof window !== "undefined") {
-      const text = encodeURIComponent(`Look at this ${product.name} on JYOMERA`);
-      window.open(`https://t.me/share/url?url=${encodeURIComponent(window.location.href)}&text=${text}`, "_blank");
-    }
-  }
-
-  function shareTwitter() {
-    if (typeof window !== "undefined") {
-      const text = encodeURIComponent(`Just found this ${product.name} on JYOMERA!`);
-      window.open(`https://twitter.com/intent/tweet?text=${text}&url=${encodeURIComponent(window.location.href)}`, "_blank");
-    }
-  }
-
-  function shareFacebook() {
-    if (typeof window !== "undefined") {
-      window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}`, "_blank");
-    }
-  }
-
   return (
     <div
       className={`space-y-12 ${isJewelleryItem ? "theme-jewellery" : "theme-garments"}`}
@@ -496,6 +462,17 @@ export default function ProductDetailClient({
             >
               ❤️
             </button>
+
+            <ShareProductButton
+              slug={product.slug}
+              name={product.name}
+              price={Number(selected?.price ?? product.variants[0]?.price ?? 0)}
+              compareAtPrice={selected?.compareAtPrice ?? null}
+              imageUrl={displayImages[0]?.imageUrl}
+              store={isJewelleryItem ? "jewellery" : "garments"}
+              variant="icon"
+              className="absolute top-14 right-3 z-10 h-9 w-9 bg-white/90 border-slate-200"
+            />
           </div>
 
           {/* Thumbnails row */}
@@ -734,53 +711,15 @@ export default function ProductDetailClient({
           </div>
 
           {/* Social Share Bar with Dedicated Icons */}
-          <div className="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
-            <span className="font-bold text-slate-600 flex items-center gap-1.5">
-              <span>↗</span> Share with Friends:
-            </span>
-            <div className="flex items-center gap-1.5">
-              <button
-                onClick={shareWhatsApp}
-                className="p-2 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors"
-                title="Share on WhatsApp"
-                aria-label="Share on WhatsApp"
-              >
-                <WhatsAppIcon />
-              </button>
-              <button
-                onClick={shareTelegram}
-                className="p-2 rounded-lg bg-sky-50 text-sky-600 hover:bg-sky-100 transition-colors"
-                title="Share on Telegram"
-                aria-label="Share on Telegram"
-              >
-                <TelegramIcon />
-              </button>
-              <button
-                onClick={shareTwitter}
-                className="p-2 rounded-lg bg-slate-100 text-slate-800 hover:bg-slate-200 transition-colors"
-                title="Share on X / Twitter"
-                aria-label="Share on Twitter"
-              >
-                <XIcon />
-              </button>
-              <button
-                onClick={shareFacebook}
-                className="p-2 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors"
-                title="Share on Facebook"
-                aria-label="Share on Facebook"
-              >
-                <FacebookIcon />
-              </button>
-              <button
-                onClick={copyShareLink}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-[11px] transition-colors flex items-center gap-1 shadow-xs"
-                title="Copy Direct Link"
-              >
-                <CopyIcon />
-                <span>Copy Link</span>
-              </button>
-            </div>
-          </div>
+          <ShareProductButton
+            slug={product.slug}
+            name={product.name}
+            price={Number(selected?.price ?? product.variants[0]?.price ?? 0)}
+            compareAtPrice={selected?.compareAtPrice ?? null}
+            imageUrl={displayImages[0]?.imageUrl}
+            store={isJewelleryItem ? "jewellery" : "garments"}
+            variant="bar"
+          />
 
           {/* Delivery & Pincode Checker */}
           <div className="p-4 rounded-2xl border border-slate-200 bg-white space-y-2 shadow-xs">
@@ -1119,46 +1058,5 @@ export default function ProductDetailClient({
         </div>
       )}
     </div>
-  );
-}
-
-function WhatsAppIcon() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2m.01 1.67c2.2 0 4.26.86 5.82 2.42a8.23 8.23 0 0 1 2.41 5.83c0 4.54-3.7 8.24-8.24 8.24-1.45 0-2.87-.38-4.12-1.1l-.3-.17-3.12.82.83-3.04-.2-.31a8.19 8.19 0 0 1-1.26-4.44c0-4.54 3.7-8.24 8.24-8.24m4.52 11.66c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.13-1.06-.39-2.02-1.25-.75-.67-1.26-1.5-1.4-1.75-.15-.25-.02-.39.11-.51.11-.11.25-.29.37-.44.13-.14.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.13-.56-1.34-.76-1.84-.2-.48-.4-.42-.56-.43h-.47c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.44 1.03 2.61.13.17 1.78 2.72 4.31 3.81.6.26 1.07.42 1.44.54.6.19 1.15.16 1.58.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.15-1.18-.06-.11-.22-.18-.47-.3" />
-    </svg>
-  );
-}
-
-function TelegramIcon() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69.01-.03.01-.14-.07-.19-.08-.05-.19-.02-.27 0-.12.03-1.99 1.27-5.62 3.72-.53.36-1.01.54-1.44.53-.47-.01-1.38-.27-2.06-.49-.83-.27-1.49-.42-1.43-.88.03-.24.37-.49 1.02-.75 3.99-1.74 6.66-2.88 8.01-3.44 3.81-1.58 4.6-1.86 5.12-1.87.11 0 .37.03.54.17.14.12.18.28.2.45-.01.07-.01.19-.04.37z" />
-    </svg>
-  );
-}
-
-function XIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-    </svg>
-  );
-}
-
-function FacebookIcon() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
-    </svg>
-  );
-}
-
-function CopyIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-    </svg>
   );
 }

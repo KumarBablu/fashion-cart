@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { formatINR, discountPercent } from "@/lib/format";
 import QuickViewModal from "./QuickViewModal";
+import ShareProductButton from "./ShareProductButton";
 import { useToast } from "@/components/providers/ToastProvider";
 import { normalizeImageUrl } from "@/lib/utils/imageUrl";
 import { ScrollBounceCard } from "@/components/ui/ScrollReveal";
@@ -150,7 +151,7 @@ export default function ProductCard({
               )}
             </div>
 
-            {/* Wishlist Heart Top Right */}
+            {/* Wishlist & Share Buttons Top Right */}
             <button
               onClick={handleWishlistToggle}
               className={`absolute right-2.5 top-2.5 z-10 h-8 w-8 rounded-full border flex items-center justify-center backdrop-blur-md transition-all shadow-2xs cursor-pointer active:scale-90 ${
@@ -162,6 +163,17 @@ export default function ProductCard({
             >
               {isWishlisted ? "❤️" : "♡"}
             </button>
+
+            <ShareProductButton
+              slug={product.slug}
+              name={product.name}
+              price={price}
+              compareAtPrice={compareAt}
+              imageUrl={primaryImage}
+              store={store}
+              variant="icon"
+              className="absolute right-2.5 top-12 z-10"
+            />
 
             {/* Hover Size Strip Overlay */}
             {sizes.length > 0 && (
