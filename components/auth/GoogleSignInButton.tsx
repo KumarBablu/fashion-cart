@@ -94,6 +94,12 @@ export default function GoogleSignInButton({
   }
 
   useEffect(() => {
+    if (isConfigured && typeof window !== "undefined" && window.google?.accounts?.id && !scriptLoaded) {
+      setScriptLoaded(true);
+    }
+  }, [isConfigured, scriptLoaded]);
+
+  useEffect(() => {
     if (isConfigured && typeof window !== "undefined" && window.google && buttonRef.current && scriptLoaded) {
       try {
         window.google.accounts.id.initialize({
@@ -102,12 +108,13 @@ export default function GoogleSignInButton({
           cancel_on_tap_outside: true,
         });
 
+        const containerWidth = buttonRef.current.offsetWidth || 320;
         window.google.accounts.id.renderButton(buttonRef.current, {
           theme: "outline",
           size: "large",
           text,
           shape: "pill",
-          width: "100%",
+          width: Math.min(400, Math.max(240, containerWidth)),
           logo_alignment: "center",
         });
       } catch (err) {

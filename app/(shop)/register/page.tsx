@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AuthCard from "@/components/AuthCard";
+import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
 import { useToast } from "@/components/providers/ToastProvider";
 
 export default function RegisterPage() {
@@ -199,6 +200,14 @@ export default function RegisterPage() {
               <span>Complete Registration →</span>
             )}
           </button>
+
+          <div className="relative py-1.5 flex items-center">
+            <div className="flex-grow border-t" style={{ borderColor: "var(--fc-border)" }} />
+            <span className="mx-3 text-[10px] font-bold uppercase tracking-widest text-dim">or</span>
+            <div className="flex-grow border-t" style={{ borderColor: "var(--fc-border)" }} />
+          </div>
+
+          <GoogleSignInButton text="signup_with" next="/" label="Continue with Google" />
 
           <p className="text-center text-xs text-dim pt-3 border-t" style={{ borderColor: "var(--fc-border)" }}>
             Already have an account?{" "}

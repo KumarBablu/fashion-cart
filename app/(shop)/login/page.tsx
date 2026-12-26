@@ -4,6 +4,7 @@ import { useState, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import AuthCard from "@/components/AuthCard";
+import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
 import { useToast } from "@/components/providers/ToastProvider";
 import { triggerBrandLogoTransition } from "@/lib/utils/navigateWithLogo";
 
@@ -336,6 +337,14 @@ function LoginForm() {
             <span>Sign In to Account →</span>
           )}
         </button>
+
+        <div className="relative py-2 flex items-center">
+          <div className="flex-grow border-t" style={{ borderColor: "var(--fc-border)" }} />
+          <span className="mx-3 text-[10px] font-bold uppercase tracking-widest text-dim">or</span>
+          <div className="flex-grow border-t" style={{ borderColor: "var(--fc-border)" }} />
+        </div>
+
+        <GoogleSignInButton text="continue_with" next={next} label="Continue with Google" />
 
         {/* Forgot Details & Sign Up Links */}
         <div className="pt-4 border-t space-y-2 text-center" style={{ borderColor: "var(--fc-border)" }}>

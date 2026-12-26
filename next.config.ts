@@ -32,10 +32,10 @@ const nextConfig: NextConfig = {
       "frame-ancestors 'none'",
       "form-action 'self' https://api.razorpay.com https://accounts.google.com",
       "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://connect.facebook.net https://accounts.google.com",
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com",
       "font-src 'self' https://fonts.gstatic.com data:",
       "img-src 'self' data: blob: https:",
-      "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://www.facebook.com https://oauth2.googleapis.com https://*.supabase.co",
+      "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://www.facebook.com https://oauth2.googleapis.com https://accounts.google.com https://*.supabase.co",
       "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://accounts.google.com",
     ].join("; ");
 
