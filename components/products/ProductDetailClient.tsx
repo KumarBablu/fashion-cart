@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { formatINR, discountPercent } from "@/lib/format";
 import { useToast } from "@/components/providers/ToastProvider";
 import WhatsAppConciergeButton from "@/components/ui/WhatsAppConciergeButton";
-import { normalizeImageUrl } from "@/lib/utils/imageUrl";
+import { deduplicateProductImages } from "@/lib/utils/imageUrl";
 import { trackViewContent, trackAddToCart } from "@/lib/pixel";
 import { pushWithBrandLogo, triggerBrandLogoTransition } from "@/lib/utils/navigateWithLogo";
 import JewelleryDetailsSection from "./JewelleryDetailsSection";
@@ -173,11 +173,9 @@ export default function ProductDetailClient({
   }, [product, selected]);
 
   const displayImages = useMemo(() => {
-    if (product.images && product.images.length > 0) {
-      return product.images.map((img) => ({
-        ...img,
-        imageUrl: normalizeImageUrl(img.imageUrl),
-      }));
+    const unique = deduplicateProductImages(product.images);
+    if (unique.length > 0) {
+      return unique;
     }
     return [
       {

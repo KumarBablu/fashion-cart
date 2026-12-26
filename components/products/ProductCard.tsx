@@ -7,7 +7,7 @@ import { formatINR, discountPercent } from "@/lib/format";
 import QuickViewModal from "./QuickViewModal";
 import ShareProductButton from "./ShareProductButton";
 import { useToast } from "@/components/providers/ToastProvider";
-import { normalizeImageUrl } from "@/lib/utils/imageUrl";
+import { deduplicateProductImages } from "@/lib/utils/imageUrl";
 import { ScrollBounceCard } from "@/components/ui/ScrollReveal";
 
 type CardProduct = {
@@ -55,10 +55,9 @@ export default function ProductCard({
 
   const isNew = Date.now() - new Date(product.createdAt).getTime() < 1000 * 60 * 60 * 24 * 30;
 
-  const rawPrimary = normalizeImageUrl(product.images[0]?.imageUrl);
-  const rawSecondary = normalizeImageUrl(product.images[1]?.imageUrl);
-  const primaryImage = rawPrimary || DEFAULT_FALLBACK_IMAGE;
-  const secondaryImage = rawSecondary || primaryImage;
+  const uniqueImages = deduplicateProductImages(product.images);
+  const primaryImage = uniqueImages[0]?.imageUrl || DEFAULT_FALLBACK_IMAGE;
+  const secondaryImage = uniqueImages[1]?.imageUrl || primaryImage;
 
   // Extract unique sizes
   const sizes = Array.from(new Set(product.variants.map((v) => v.size).filter(Boolean)));

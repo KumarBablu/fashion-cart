@@ -3,6 +3,7 @@ import { getDb } from "@/lib/db";
 import { getCurrentAdmin } from "@/lib/auth/session";
 import { invalidateStoreCatalogCache } from "@/lib/data/cache";
 import { generateCategoryListingIdentifiers } from "@/lib/products/listing-code";
+import { deduplicateProductImages } from "@/lib/utils/imageUrl";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const admin = await getCurrentAdmin();
@@ -69,10 +70,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         specifications: original.specifications as object,
         sizeChart: original.sizeChart as object,
         images: {
-          create: original.images.map((img) => ({
+          create: deduplicateProductImages(original.images).map((img, idx) => ({
             imageUrl: img.imageUrl,
             altText: img.altText,
-            sortOrder: img.sortOrder,
+            sortOrder: idx,
           })),
         },
         variants: {

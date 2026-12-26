@@ -52,3 +52,54 @@ export function normalizeImageUrl(url?: string | null): string {
 
   return trimmed;
 }
+
+/**
+ * Computes a stable key for image deduplication after normalization.
+ */
+export function getImageDedupeKey(url?: string | null): string {
+  const normalized = normalizeImageUrl(url).trim();
+  if (!normalized) return "";
+  try {
+    const parsed = new URL(normalized);
+    return `${parsed.origin.toLowerCase()}${parsed.pathname}${parsed.search}`.trim();
+  } catch {
+    return normalized;
+  }
+}
+
+/**
+ * Deduplicates an ordered array of raw or normalized image URLs,
+ * preserving the first occurrence of each distinct image.
+ */
+export function deduplicateImageUrls(urls: (string | null | undefined)[]): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const raw of urls) {
+    const normalized = normalizeImageUrl(raw);
+    const key = getImageDedupeKey(normalized);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    result.push(normalized);
+  }
+  return result;
+}
+
+/**
+ * Deduplicates image records by normalized image URL while normalizing `imageUrl`
+ * on each retained record in original order.
+ */
+export function deduplicateProductImages<T extends { imageUrl?: string | null }>(
+  images: T[] | null | undefined
+): (T & { imageUrl: string })[] {
+  if (!images || images.length === 0) return [];
+  const seen = new Set<string>();
+  const result: (T & { imageUrl: string })[] = [];
+  for (const img of images) {
+    const normalized = normalizeImageUrl(img.imageUrl);
+    const key = getImageDedupeKey(normalized);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    result.push({ ...img, imageUrl: normalized });
+  }
+  return result;
+}

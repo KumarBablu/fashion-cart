@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { getCurrentAdmin } from "@/lib/auth/session";
 import { saveImageUpload, UploadError } from "@/lib/upload";
-import { normalizeImageUrl } from "@/lib/utils/imageUrl";
+import { normalizeImageUrl, getImageDedupeKey } from "@/lib/utils/imageUrl";
+import { invalidateStoreCatalogCache } from "@/lib/data/cache";
 
 async function findStoreForProduct(productId: string): Promise<"garments" | "jewellery"> {
   const inGarments = await getDb("garments").product.findUnique({
@@ -13,14 +14,44 @@ async function findStoreForProduct(productId: string): Promise<"garments" | "jew
   return "jewellery";
 }
 
+async function createUniqueProductImage(
+  store: "garments" | "jewellery",
+  productId: string,
+  imageUrl: string,
+  variantId: unknown,
+  sortOrder: number
+) {
+  const db = getDb(store);
+  const existingImages = await db.productImage.findMany({
+    where: { productId },
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+  });
+
+  const targetKey = getImageDedupeKey(imageUrl);
+  const duplicate = existingImages.find((img) => getImageDedupeKey(img.imageUrl) === targetKey);
+  if (duplicate) {
+    return { image: duplicate, deduplicated: true };
+  }
+
+  const image = await db.productImage.create({
+    data: {
+      productId,
+      variantId: typeof variantId === "string" && variantId ? variantId : undefined,
+      imageUrl,
+      sortOrder,
+    },
+  });
+
+  await invalidateStoreCatalogCache(store);
+  return { image, deduplicated: false };
+}
+
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const admin = await getCurrentAdmin();
   if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { id } = await params;
   const store = await findStoreForProduct(id);
-  const db = getDb(store);
-
   const contentType = req.headers.get("content-type") || "";
 
   // 1. Direct Image URL Link (JSON Payload)
@@ -36,17 +67,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       }
 
       const imageUrl = normalizeImageUrl(rawUrl.trim());
+      const { image, deduplicated } = await createUniqueProductImage(
+        store,
+        id,
+        imageUrl,
+        variantId,
+        sortOrder
+      );
 
-      const image = await db.productImage.create({
-        data: {
-          productId: id,
-          variantId: typeof variantId === "string" && variantId ? variantId : undefined,
-          imageUrl,
-          sortOrder,
-        },
-      });
-
-      return NextResponse.json({ image }, { status: 201 });
+      return NextResponse.json({ image, deduplicated }, { status: deduplicated ? 200 : 201 });
     } catch (err: any) {
       return NextResponse.json({ error: err.message || "Failed to add image link." }, { status: 500 });
     }
@@ -71,16 +100,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: "Please select an image file or provide an image URL." }, { status: 400 });
     }
 
-    const image = await db.productImage.create({
-      data: {
-        productId: id,
-        variantId: typeof variantId === "string" && variantId ? variantId : undefined,
-        imageUrl,
-        sortOrder,
-      },
-    });
+    const { image, deduplicated } = await createUniqueProductImage(
+      store,
+      id,
+      imageUrl,
+      variantId,
+      sortOrder
+    );
 
-    return NextResponse.json({ image }, { status: 201 });
+    return NextResponse.json({ image, deduplicated }, { status: deduplicated ? 200 : 201 });
   } catch (err: any) {
     if (err instanceof UploadError) {
       return NextResponse.json({ error: err.message }, { status: 400 });

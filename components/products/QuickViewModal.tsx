@@ -9,7 +9,7 @@ import { useToast } from "@/components/providers/ToastProvider";
 import { useRouter } from "next/navigation";
 import ProductImageLightbox from "./ProductImageLightbox";
 import BuyNowSizeModal, { type BuyNowVariant } from "./BuyNowSizeModal";
-import { normalizeImageUrl } from "@/lib/utils/imageUrl";
+import { deduplicateProductImages } from "@/lib/utils/imageUrl";
 import { trackAddToCart } from "@/lib/pixel";
 import { pushWithBrandLogo, triggerBrandLogoTransition } from "@/lib/utils/navigateWithLogo";
 import ShareProductButton from "./ShareProductButton";
@@ -113,9 +113,10 @@ export default function QuickViewModal({
   const compareAt = selectedVariant?.compareAtPrice ? Number(selectedVariant.compareAtPrice) : null;
   const pct = discountPercent(price, compareAt);
 
+  const uniqueDisplayImages = deduplicateProductImages(product.images);
   const displayImages =
-    product.images.length > 0
-      ? product.images.map((img) => ({ ...img, imageUrl: normalizeImageUrl(img.imageUrl) }))
+    uniqueDisplayImages.length > 0
+      ? uniqueDisplayImages
       : [{ imageUrl: "", altText: "" }];
 
   // Dynamic Image Switching on Colour selection

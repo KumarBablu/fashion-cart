@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ProductStatus } from "@prisma/client";
 import { getDb } from "@/lib/db";
 import { getCurrentAdmin } from "@/lib/auth/session";
-import { normalizeImageUrl } from "@/lib/utils/imageUrl";
+import { normalizeImageUrl, deduplicateImageUrls, getImageDedupeKey } from "@/lib/utils/imageUrl";
 import { invalidateStoreCatalogCache } from "@/lib/data/cache";
 import { deriveCategoryCode, formatListingPrefix } from "@/lib/products/listing-code";
 import { normalizeJewellerySegment, segmentSlugToId } from "@/lib/jewellery/segments";
@@ -524,7 +524,7 @@ export async function POST(req: NextRequest) {
             ? "OUT_OF_STOCK"
             : "IN_STOCK";
 
-        // 4. Images (Up to 5)
+        // 4. Images (Up to 5, deduplicated)
         const rawImageUrls = [
           getVal(colIndex.imageUrl),
           getVal(colIndex.imageUrl2),
@@ -533,7 +533,7 @@ export async function POST(req: NextRequest) {
           getVal(colIndex.imageUrl5),
         ].filter((u) => u && (u.startsWith("http://") || u.startsWith("https://") || u.startsWith("/") || u.startsWith("data:")));
 
-        const imageUrls = rawImageUrls.map(normalizeImageUrl);
+        const imageUrls = deduplicateImageUrls(rawImageUrls);
 
         // 5. Variant Attributes
         const rawSize = getVal(colIndex.size);
@@ -754,15 +754,29 @@ export async function POST(req: NextRequest) {
             variantsCreatedOrUpdated++;
 
             if (imageUrls.length > 0) {
-              await db.productImage.createMany({
-                data: imageUrls.map((url, imgIdx) => ({
-                  productId: product.id,
-                  imageUrl: url,
-                  altText: `${title} - View ${imgIdx + 1}`,
-                  sortOrder: imgIdx,
-                })),
-                skipDuplicates: true,
+              const existingImgs = await db.productImage.findMany({
+                where: { productId: product.id },
+                select: { imageUrl: true, sortOrder: true },
               });
+              const existingKeys = new Set(existingImgs.map((i) => getImageDedupeKey(i.imageUrl)).filter(Boolean));
+              const maxSort = existingImgs.reduce((m, i) => Math.max(m, i.sortOrder ?? 0), -1);
+              const newUniqueUrls = imageUrls.filter((u) => {
+                const k = getImageDedupeKey(u);
+                if (!k || existingKeys.has(k)) return false;
+                existingKeys.add(k);
+                return true;
+              });
+
+              if (newUniqueUrls.length > 0) {
+                await db.productImage.createMany({
+                  data: newUniqueUrls.map((url, imgIdx) => ({
+                    productId: product.id,
+                    imageUrl: url,
+                    altText: `${title} - View ${maxSort + 2 + imgIdx}`,
+                    sortOrder: maxSort + 1 + imgIdx,
+                  })),
+                });
+              }
             }
           }
 
