@@ -9,6 +9,9 @@ import {
   resolveProductJewellerySegment,
   type JewellerySegment,
 } from "@/lib/jewellery/segments";
+import type { MetalRatesConfig } from "@/lib/jewellery/metal-rates";
+import { computeJewelleryVariantPricing } from "@/lib/jewellery/pricing";
+import { formatINR } from "@/lib/format";
 
 type Category = {
   id: string;
@@ -49,6 +52,14 @@ type ExistingProduct = {
   isNewArrival: boolean;
   isBestSeller: boolean;
   specifications?: any;
+  primaryVariant?: {
+    price: number;
+    compareAtPrice?: number | null;
+    costPrice?: number | null;
+    discountPercent?: number | null;
+    gstRate?: number | null;
+    stockQuantity?: number;
+  } | null;
 };
 
 function slugify(s: string) {
@@ -63,10 +74,12 @@ export default function ProductForm({
   categories,
   existing,
   store = "garments",
+  metalRates = null,
 }: {
   categories: Category[];
   existing?: ExistingProduct;
   store?: "garments" | "jewellery";
+  metalRates?: MetalRatesConfig | null;
 }) {
   const router = useRouter();
   const { success, error: toastError } = useToast();
@@ -224,6 +237,90 @@ export default function ProductForm({
   );
   const [availability, setAvailability] = useState(existing?.availability ?? "IN_STOCK");
 
+  // Jewellery Precious Metal, Weight, Making Charges & Cost/Selling Inputs
+  const [purity, setPurity] = useState(
+    existingSpecs.purity ?? existingSpecs.gold_purity ?? existingSpecs.karat ?? ""
+  );
+  const [grossWeightGm, setGrossWeightGm] = useState(
+    existingSpecs.gross_weight_grams ??
+      existingSpecs.weight_grams ??
+      existingSpecs.gross_weight ??
+      existingSpecs.weight ??
+      ""
+  );
+  const [stoneWeightGm, setStoneWeightGm] = useState(
+    existingSpecs.stone_weight_grams ?? existingSpecs.stone_weight ?? ""
+  );
+  const [netWeightGm, setNetWeightGm] = useState(
+    existingSpecs.net_weight_grams ?? existingSpecs.net_weight ?? ""
+  );
+  const [netWeightTouched, setNetWeightTouched] = useState(
+    Boolean(existingSpecs.net_weight_grams ?? existingSpecs.net_weight)
+  );
+  const [makingChargePct, setMakingChargePct] = useState(
+    existingSpecs.making_charge_percent ??
+      existingSpecs.making_charges_percent ??
+      existingSpecs.making_charge ??
+      ""
+  );
+  const [stoneCharges, setStoneCharges] = useState(
+    existingSpecs.stone_charges ?? existingSpecs.stone_price ?? ""
+  );
+  const [discountPct, setDiscountPct] = useState(
+    existingSpecs.discount_percent ??
+      (existing?.primaryVariant?.discountPercent != null
+        ? String(existing.primaryVariant.discountPercent)
+        : "")
+  );
+  const [costPriceInput, setCostPriceInput] = useState(
+    existingSpecs.cost_price ??
+      (existing?.primaryVariant?.costPrice != null
+        ? String(existing.primaryVariant.costPrice)
+        : "")
+  );
+  const [sellingPriceInput, setSellingPriceInput] = useState(
+    existingSpecs.selling_price ??
+      (existing?.primaryVariant?.price != null
+        ? String(existing.primaryVariant.price)
+        : "")
+  );
+  const [huid, setHuid] = useState(existingSpecs.huid ?? existingSpecs.bis_huid ?? "");
+  const [hsnCode, setHsnCode] = useState(existingSpecs.hsn_code ?? "");
+  const [initialStockQty, setInitialStockQty] = useState(
+    existing?.primaryVariant?.stockQuantity != null
+      ? String(existing.primaryVariant.stockQuantity)
+      : "5"
+  );
+
+  function buildDraftSpecs(): Record<string, string> {
+    const draft: Record<string, string> = {};
+    if (purity.trim()) draft.purity = purity.trim();
+    if (grossWeightGm.trim()) draft.gross_weight_grams = grossWeightGm.trim();
+    if (stoneWeightGm.trim()) draft.stone_weight_grams = stoneWeightGm.trim();
+    if (netWeightGm.trim()) draft.net_weight_grams = netWeightGm.trim();
+    if (makingChargePct.trim()) draft.making_charge_percent = makingChargePct.trim();
+    if (stoneCharges.trim()) draft.stone_charges = stoneCharges.trim();
+    if (discountPct.trim()) draft.discount_percent = discountPct.trim();
+    if (costPriceInput.trim()) draft.cost_price = costPriceInput.trim();
+    if (sellingPriceInput.trim()) draft.selling_price = sellingPriceInput.trim();
+    if (huid.trim()) draft.huid = huid.trim();
+    if (hsnCode.trim()) draft.hsn_code = hsnCode.trim();
+    return draft;
+  }
+
+  const livePreviewPricing = isJewellery
+    ? computeJewelleryVariantPricing({
+        segment: jewellerySegment,
+        specifications: buildDraftSpecs(),
+        variantPrice: Number(sellingPriceInput) || existing?.primaryVariant?.price || 0,
+        variantCompareAtPrice: existing?.primaryVariant?.compareAtPrice ?? null,
+        variantDiscountPercent: discountPct.trim() ? Number(discountPct) : null,
+        variantCostPrice: costPriceInput.trim() ? Number(costPriceInput) : null,
+        variantGstRate: 3,
+        metalRates,
+      })
+    : null;
+
   // Admin Supplier / Seller Information (Confidential)
   const [sellerName, setSellerName] = useState(
     existing?.sellerName ?? existingSpecs.seller_name ?? ""
@@ -291,11 +388,27 @@ export default function ProductForm({
 
     if (isJewellery) {
       specifications.jewellery_segment = jewellerySegment;
-      if (gemType.trim()) specifications.gem_type = gemType.trim();
-      if (plating.trim()) specifications.plating = plating.trim();
-      if (metalType.trim()) specifications.metal_type = metalType.trim();
-      if (closureType.trim()) specifications.closure_type = closureType.trim();
-      if (shape.trim()) specifications.shape = shape.trim();
+      const setOrRemove = (key: string, val: string, aliases: string[] = []) => {
+        for (const a of aliases) delete specifications[a];
+        if (val.trim()) specifications[key] = val.trim();
+        else delete specifications[key];
+      };
+      setOrRemove("gem_type", gemType, ["stone_type", "stones"]);
+      setOrRemove("plating", plating, ["finish"]);
+      setOrRemove("metal_type", metalType);
+      setOrRemove("closure_type", closureType, ["closure"]);
+      setOrRemove("shape", shape);
+      setOrRemove("purity", purity, ["gold_purity", "karat"]);
+      setOrRemove("gross_weight_grams", grossWeightGm, ["weight_grams", "gross_weight", "weight"]);
+      setOrRemove("stone_weight_grams", stoneWeightGm, ["stone_weight"]);
+      setOrRemove("net_weight_grams", netWeightGm, ["net_weight"]);
+      setOrRemove("making_charge_percent", makingChargePct, ["making_charges_percent", "making_charge"]);
+      setOrRemove("stone_charges", stoneCharges, ["stone_price"]);
+      setOrRemove("discount_percent", discountPct);
+      setOrRemove("cost_price", costPriceInput);
+      setOrRemove("selling_price", sellingPriceInput);
+      setOrRemove("huid", huid, ["bis_huid"]);
+      setOrRemove("hsn_code", hsnCode);
     }
 
     if (sellerName.trim()) specifications.seller_name = sellerName.trim();
@@ -333,6 +446,25 @@ export default function ProductForm({
       isNewArrival,
       isBestSeller,
       specifications,
+      ...(isJewellery
+        ? {
+            primaryVariantSync: {
+              price:
+                livePreviewPricing && livePreviewPricing.sellingPrice > 0
+                  ? livePreviewPricing.sellingPrice
+                  : sellingPriceInput.trim()
+                  ? Number(sellingPriceInput)
+                  : undefined,
+              compareAtPrice: livePreviewPricing?.compareAtPrice ?? undefined,
+              costPrice: costPriceInput.trim()
+                ? Number(costPriceInput)
+                : livePreviewPricing?.costPrice ?? undefined,
+              discountPercent: discountPct.trim() ? Number(discountPct) : undefined,
+              gstRate: 3,
+              stockQuantity: !existing ? Math.max(0, Number(initialStockQty || 0)) : undefined,
+            },
+          }
+        : {}),
     };
 
     try {
@@ -720,7 +852,298 @@ export default function ProductForm({
         <div className="rounded-3xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 p-6 sm:p-8 space-y-6 shadow-sm">
           {isJewellery ? (
             /* JEWELLERY SPECIFICATIONS */
-            <div className="space-y-4">
+            <div className="space-y-6">
+              {/* PRECIOUS METAL, WEIGHT & PRICING ENGINE */}
+              <div className="rounded-2xl border border-amber-300/70 bg-amber-50/35 dark:bg-amber-950/15 p-5 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-amber-200/70">
+                  <div>
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                      🪙 Jewellery Weight, Purity, Making Charges &amp; Dynamic Pricing
+                    </h3>
+                    <p className="text-[11px] text-slate-600 dark:text-neutral-400 mt-0.5">
+                      For Gold/Silver, enter Net Weight &amp; Purity to auto-compute prices from live bullion rates (3% GST &amp; Making % included). Any blank optional field stays hidden on the storefront.
+                    </p>
+                  </div>
+                  <Link
+                    href="/admin/settings"
+                    className="shrink-0 text-[11px] font-bold text-amber-800 dark:text-amber-300 hover:underline"
+                  >
+                    Manage Live Gold/Silver Rates →
+                  </Link>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-neutral-300 mb-1">
+                      Purity / Karatage
+                    </label>
+                    {jewellerySegment === "GOLD" ? (
+                      <select
+                        value={purity}
+                        onChange={(e) => setPurity(e.target.value)}
+                        className="w-full text-xs font-semibold px-3 py-2.5 rounded-xl border border-slate-300 dark:border-neutral-600 bg-white dark:bg-neutral-900"
+                      >
+                        <option value="">— Optional / Not Specified —</option>
+                        <option value="24K (999)">24K Pure Gold</option>
+                        <option value="22K (916)">22K Gold (916)</option>
+                        <option value="21K (875)">21K Gold (875)</option>
+                        <option value="20K (833)">20K Gold (833)</option>
+                        <option value="18K (750)">18K Gold (750)</option>
+                        <option value="14K (585)">14K Gold (585)</option>
+                      </select>
+                    ) : jewellerySegment === "SILVER" ? (
+                      <select
+                        value={purity}
+                        onChange={(e) => setPurity(e.target.value)}
+                        className="w-full text-xs font-semibold px-3 py-2.5 rounded-xl border border-slate-300 dark:border-neutral-600 bg-white dark:bg-neutral-900"
+                      >
+                        <option value="">— Optional / Not Specified —</option>
+                        <option value="999 Pure Silver">999 Pure Silver</option>
+                        <option value="925 Sterling Silver">925 Sterling Silver</option>
+                      </select>
+                    ) : (
+                      <input
+                        placeholder="Optional (leave blank to hide)"
+                        value={purity}
+                        onChange={(e) => setPurity(e.target.value)}
+                        className="w-full text-xs px-3 py-2.5 rounded-xl border border-slate-300 dark:border-neutral-600 bg-white dark:bg-neutral-900"
+                      />
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-neutral-300 mb-1">
+                      Gross Weight (gm)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      placeholder="e.g. 12.50"
+                      value={grossWeightGm}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setGrossWeightGm(v);
+                        if (!netWeightTouched) {
+                          const g = parseFloat(v);
+                          const st = parseFloat(stoneWeightGm) || 0;
+                          if (Number.isFinite(g) && g > 0) {
+                            setNetWeightGm(Math.max(0, g - st).toFixed(2));
+                          } else {
+                            setNetWeightGm("");
+                          }
+                        }
+                      }}
+                      className="w-full text-xs font-mono px-3 py-2.5 rounded-xl border border-slate-300 dark:border-neutral-600 bg-white dark:bg-neutral-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-neutral-300 mb-1">
+                      Stone Weight (gm)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      placeholder="Optional e.g. 1.20"
+                      value={stoneWeightGm}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setStoneWeightGm(v);
+                        if (!netWeightTouched) {
+                          const g = parseFloat(grossWeightGm);
+                          const st = parseFloat(v) || 0;
+                          if (Number.isFinite(g) && g > 0) {
+                            setNetWeightGm(Math.max(0, g - st).toFixed(2));
+                          }
+                        }
+                      }}
+                      className="w-full text-xs font-mono px-3 py-2.5 rounded-xl border border-slate-300 dark:border-neutral-600 bg-white dark:bg-neutral-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-neutral-300 mb-1">
+                      Net Metal Weight (gm)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      placeholder="Auto: Gross - Stone"
+                      value={netWeightGm}
+                      onChange={(e) => {
+                        setNetWeightTouched(Boolean(e.target.value.trim()));
+                        setNetWeightGm(e.target.value);
+                      }}
+                      className="w-full text-xs font-mono font-bold px-3 py-2.5 rounded-xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-neutral-900"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-neutral-300 mb-1">
+                      Making Charges (%)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      max="100"
+                      placeholder="e.g. 12"
+                      value={makingChargePct}
+                      onChange={(e) => setMakingChargePct(e.target.value)}
+                      className="w-full text-xs font-mono px-3 py-2.5 rounded-xl border border-slate-300 dark:border-neutral-600 bg-white dark:bg-neutral-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-neutral-300 mb-1">
+                      Stone Charges (₹)
+                    </label>
+                    <input
+                      type="number"
+                      step="1"
+                      min="0"
+                      placeholder="Optional e.g. 1500"
+                      value={stoneCharges}
+                      onChange={(e) => setStoneCharges(e.target.value)}
+                      className="w-full text-xs font-mono px-3 py-2.5 rounded-xl border border-slate-300 dark:border-neutral-600 bg-white dark:bg-neutral-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-neutral-300 mb-1">
+                      Discount (%)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.5"
+                      min="0"
+                      max="95"
+                      placeholder="e.g. 5"
+                      value={discountPct}
+                      onChange={(e) => setDiscountPct(e.target.value)}
+                      className="w-full text-xs font-mono px-3 py-2.5 rounded-xl border border-slate-300 dark:border-neutral-600 bg-white dark:bg-neutral-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-neutral-300 mb-1">
+                      BIS HUID (Optional)
+                    </label>
+                    <input
+                      placeholder="e.g. AB12CD"
+                      value={huid}
+                      onChange={(e) => setHuid(e.target.value.toUpperCase())}
+                      className="w-full text-xs font-mono uppercase px-3 py-2.5 rounded-xl border border-slate-300 dark:border-neutral-600 bg-white dark:bg-neutral-900"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-neutral-300 mb-1">
+                      Cost Price (₹ Internal)
+                    </label>
+                    <input
+                      type="number"
+                      step="1"
+                      min="0"
+                      placeholder="Auto for Gold/Silver"
+                      value={costPriceInput}
+                      onChange={(e) => setCostPriceInput(e.target.value)}
+                      className="w-full text-xs font-mono px-3 py-2.5 rounded-xl border border-slate-300 dark:border-neutral-600 bg-white dark:bg-neutral-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-neutral-300 mb-1">
+                      {jewellerySegment === "ARTIFICIAL" ? "Selling Price (₹) *" : "Fixed Fallback Price (₹)"}
+                    </label>
+                    <input
+                      type="number"
+                      step="1"
+                      min="0"
+                      placeholder={jewellerySegment === "ARTIFICIAL" ? "e.g. 1499" : "Used if weight/rate unset"}
+                      value={sellingPriceInput}
+                      onChange={(e) => setSellingPriceInput(e.target.value)}
+                      className="w-full text-xs font-mono font-bold px-3 py-2.5 rounded-xl border border-slate-300 dark:border-neutral-600 bg-white dark:bg-neutral-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-neutral-300 mb-1">
+                      HSN Code
+                    </label>
+                    <input
+                      placeholder={jewellerySegment === "ARTIFICIAL" ? "7117" : "7113"}
+                      value={hsnCode}
+                      onChange={(e) => setHsnCode(e.target.value)}
+                      className="w-full text-xs font-mono px-3 py-2.5 rounded-xl border border-slate-300 dark:border-neutral-600 bg-white dark:bg-neutral-900"
+                    />
+                  </div>
+
+                  {!existing && (
+                    <div>
+                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-neutral-300 mb-1">
+                        Initial Stock Qty
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={initialStockQty}
+                        onChange={(e) => setInitialStockQty(e.target.value)}
+                        className="w-full text-xs font-mono px-3 py-2.5 rounded-xl border border-slate-300 dark:border-neutral-600 bg-white dark:bg-neutral-900"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Live Calculated Server-Parity Preview Box */}
+                {livePreviewPricing && (livePreviewPricing.isLiveRatePriced || livePreviewPricing.sellingPrice > 0) && (
+                  <div className="rounded-xl bg-white dark:bg-neutral-900 border border-amber-200 dark:border-amber-800/50 p-3.5 text-xs space-y-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-extrabold text-[11px] uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                        {livePreviewPricing.isLiveRatePriced
+                          ? `Live ${livePreviewPricing.purityTier} Rate Preview (${formatINR(livePreviewPricing.metalRatePerGram ?? 0)}/g)`
+                          : "Calculated Customer Price Preview (Incl. 3% GST)"}
+                      </span>
+                      <span className="font-mono font-black text-sm text-emerald-700 dark:text-emerald-400">
+                        Final Selling: {formatINR(livePreviewPricing.sellingPrice)}
+                        {livePreviewPricing.compareAtPrice && livePreviewPricing.compareAtPrice > livePreviewPricing.sellingPrice
+                          ? ` (MRP ${formatINR(livePreviewPricing.compareAtPrice)})`
+                          : ""}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-600 dark:text-neutral-400 font-mono">
+                      {livePreviewPricing.isLiveRatePriced && (
+                        <span>Metal: {formatINR(livePreviewPricing.metalValue)}</span>
+                      )}
+                      {livePreviewPricing.makingChargeAmount > 0 && (
+                        <span>
+                          Making ({livePreviewPricing.makingChargePercent ?? 0}%):{" "}
+                          {formatINR(livePreviewPricing.makingChargeAmount)}
+                        </span>
+                      )}
+                      {livePreviewPricing.stoneChargeAmount > 0 && (
+                        <span>Stone: {formatINR(livePreviewPricing.stoneChargeAmount)}</span>
+                      )}
+                      {livePreviewPricing.discountAmount > 0 && (
+                        <span className="text-emerald-700">
+                          Discount ({livePreviewPricing.discountPercent ?? 0}%): -
+                          {formatINR(livePreviewPricing.discountAmount)}
+                        </span>
+                      )}
+                      <span>GST ({livePreviewPricing.gstRate}%): {formatINR(livePreviewPricing.gstAmount)}</span>
+                      <span>Cost Basis: {formatINR(livePreviewPricing.costPrice)}</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <h3 className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
                 💎 Imperial Jewellery Attributes &amp; Quality Parameters
               </h3>

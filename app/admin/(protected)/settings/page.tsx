@@ -7,11 +7,13 @@ import DeliverySettingsForm from "@/components/admin/DeliverySettingsForm";
 import BusinessSettingsForm from "@/components/admin/BusinessSettingsForm";
 import EmailSettingsForm from "@/components/admin/EmailSettingsForm";
 import LogisticsSettingsForm from "@/components/admin/LogisticsSettingsForm";
+import MetalRatesForm from "@/components/admin/MetalRatesForm";
+import { getMetalRates } from "@/lib/jewellery/metal-rates";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminSettingsPage() {
-  const [storesControl, paymentSettings, deliverySettings, businessSettings, emailSettings, logisticsSettings, pickupLocation] = await Promise.all([
+  const [storesControl, paymentSettings, deliverySettings, businessSettings, emailSettings, logisticsSettings, pickupLocation, metalRates] = await Promise.all([
     getStoresControl(),
     prisma.paymentSettings.findFirst({ where: { isActive: true } }),
     prisma.deliverySettings.findFirst(),
@@ -19,6 +21,7 @@ export default async function AdminSettingsPage() {
     prisma.emailSettings.findFirst(),
     prisma.logisticsSettings.findFirst(),
     prisma.pickupLocation.findFirst({ where: { isDefault: true } }),
+    getMetalRates(),
   ]);
 
   return (
@@ -41,6 +44,19 @@ export default async function AdminSettingsPage() {
           </p>
         </div>
         <StoreAvailabilityManager initial={storesControl} />
+      </section>
+
+      {/* 1B. Live Gold & Silver Bullion Rates (Jewellery) */}
+      <section className="space-y-3">
+        <div>
+          <h2 className="font-display text-base font-bold flex items-center gap-2">
+            <span>🪙</span> Live Gold &amp; Silver Rates (Jewellery Pricing Engine)
+          </h2>
+          <p className="text-xs text-dim">
+            Configure daily per-gram Gold (24K, 22K, 21K, 20K, 18K, 14K) and Silver (999, 925) bullion rates to dynamically calculate prices, making charges, and 3% GST across the Jewellery boutique.
+          </p>
+        </div>
+        <MetalRatesForm initialRates={metalRates} />
       </section>
 
       {/* 2. CSV Data Export Center */}

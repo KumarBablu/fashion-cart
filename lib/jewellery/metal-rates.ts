@@ -1,0 +1,210 @@
+import { getDb } from "@/lib/db";
+
+export type MetalRatesConfig = {
+  gold24kPerGram: number;
+  gold22kPerGram: number;
+  gold21kPerGram: number;
+  gold20kPerGram: number;
+  gold18kPerGram: number;
+  gold14kPerGram: number;
+  silver999PerGram: number;
+  silver925PerGram: number;
+  updatedAtIso: string | null;
+};
+
+const RATE_COUNTER_IDS = {
+  gold24k: "metal-rate-gold-24k",
+  gold22k: "metal-rate-gold-22k",
+  gold21k: "metal-rate-gold-21k",
+  gold20k: "metal-rate-gold-20k",
+  gold18k: "metal-rate-gold-18k",
+  gold14k: "metal-rate-gold-14k",
+  silver999: "metal-rate-silver-999",
+  silver925: "metal-rate-silver-925",
+  updatedMin: "metal-rate-updated-min",
+} as const;
+
+export const EMPTY_METAL_RATES: MetalRatesConfig = {
+  gold24kPerGram: 0,
+  gold22kPerGram: 0,
+  gold21kPerGram: 0,
+  gold20kPerGram: 0,
+  gold18kPerGram: 0,
+  gold14kPerGram: 0,
+  silver999PerGram: 0,
+  silver925PerGram: 0,
+  updatedAtIso: null,
+};
+
+function round2(n: number): number {
+  return Math.round((Number(n || 0) + Number.EPSILON) * 100) / 100;
+}
+
+/**
+ * Derives standard Indian karatage per-gram rates from pure 24K Gold rate.
+ */
+export function deriveGoldKaratRates(rate24kPerGram: number) {
+  const base = Math.max(0, Number(rate24kPerGram) || 0);
+  return {
+    gold24kPerGram: round2(base),
+    gold22kPerGram: round2((base * 22) / 24),
+    gold21kPerGram: round2((base * 21) / 24),
+    gold20kPerGram: round2((base * 20) / 24),
+    gold18kPerGram: round2((base * 18) / 24),
+    gold14kPerGram: round2((base * 14) / 24),
+  };
+}
+
+export async function getMetalRates(): Promise<MetalRatesConfig> {
+  try {
+    const db = getDb("jewellery");
+    const ids = Object.values(RATE_COUNTER_IDS);
+    const rows = await db.counter.findMany({
+      where: { id: { in: ids } },
+    });
+
+    if (!rows || rows.length === 0) {
+      return { ...EMPTY_METAL_RATES };
+    }
+
+    const byId = new Map(rows.map((r) => [r.id, r.value]));
+    const toRupees = (id: string) => round2((byId.get(id) ?? 0) / 100);
+    const gold24 = toRupees(RATE_COUNTER_IDS.gold24k);
+    const derived = deriveGoldKaratRates(gold24);
+    const updatedMin = byId.get(RATE_COUNTER_IDS.updatedMin) || 0;
+
+    return {
+      gold24kPerGram: gold24,
+      gold22kPerGram: toRupees(RATE_COUNTER_IDS.gold22k) || derived.gold22kPerGram,
+      gold21kPerGram: toRupees(RATE_COUNTER_IDS.gold21k) || derived.gold21kPerGram,
+      gold20kPerGram: toRupees(RATE_COUNTER_IDS.gold20k) || derived.gold20kPerGram,
+      gold18kPerGram: toRupees(RATE_COUNTER_IDS.gold18k) || derived.gold18kPerGram,
+      gold14kPerGram: toRupees(RATE_COUNTER_IDS.gold14k) || derived.gold14kPerGram,
+      silver999PerGram: toRupees(RATE_COUNTER_IDS.silver999),
+      silver925PerGram:
+        toRupees(RATE_COUNTER_IDS.silver925) ||
+        round2(toRupees(RATE_COUNTER_IDS.silver999) * 0.925),
+      updatedAtIso: updatedMin > 0 ? new Date(updatedMin * 60_000).toISOString() : null,
+    };
+  } catch (err) {
+    console.warn("[MetalRates] Falling back to empty rates:", err);
+    return { ...EMPTY_METAL_RATES };
+  }
+}
+
+export async function saveMetalRates(
+  input: Partial<Omit<MetalRatesConfig, "updatedAtIso">>
+): Promise<MetalRatesConfig> {
+  const db = getDb("jewellery");
+  const gold24 = Math.max(0, Number(input.gold24kPerGram) || 0);
+  const derived = deriveGoldKaratRates(gold24);
+  const silver999 = Math.max(0, Number(input.silver999PerGram) || 0);
+  const silver925 =
+    input.silver925PerGram !== undefined && Number(input.silver925PerGram) > 0
+      ? Math.max(0, Number(input.silver925PerGram))
+      : round2(silver999 * 0.925);
+
+  const pick = (explicit: number | undefined, fallback: number) =>
+    explicit !== undefined && explicit > 0 ? round2(explicit) : fallback;
+
+  const finalRates: MetalRatesConfig = {
+    gold24kPerGram: derived.gold24kPerGram,
+    gold22kPerGram: pick(input.gold22kPerGram, derived.gold22kPerGram),
+    gold21kPerGram: pick(input.gold21kPerGram, derived.gold21kPerGram),
+    gold20kPerGram: pick(input.gold20kPerGram, derived.gold20kPerGram),
+    gold18kPerGram: pick(input.gold18kPerGram, derived.gold18kPerGram),
+    gold14kPerGram: pick(input.gold14kPerGram, derived.gold14kPerGram),
+    silver999PerGram: round2(silver999),
+    silver925PerGram: round2(silver925),
+    updatedAtIso: new Date().toISOString(),
+  };
+
+  const nowMin = Math.floor(Date.now() / 60_000);
+  const pairs: [string, number][] = [
+    [RATE_COUNTER_IDS.gold24k, Math.round(finalRates.gold24kPerGram * 100)],
+    [RATE_COUNTER_IDS.gold22k, Math.round(finalRates.gold22kPerGram * 100)],
+    [RATE_COUNTER_IDS.gold21k, Math.round(finalRates.gold21kPerGram * 100)],
+    [RATE_COUNTER_IDS.gold20k, Math.round(finalRates.gold20kPerGram * 100)],
+    [RATE_COUNTER_IDS.gold18k, Math.round(finalRates.gold18kPerGram * 100)],
+    [RATE_COUNTER_IDS.gold14k, Math.round(finalRates.gold14kPerGram * 100)],
+    [RATE_COUNTER_IDS.silver999, Math.round(finalRates.silver999PerGram * 100)],
+    [RATE_COUNTER_IDS.silver925, Math.round(finalRates.silver925PerGram * 100)],
+    [RATE_COUNTER_IDS.updatedMin, nowMin],
+  ];
+
+  await Promise.all(
+    pairs.map(([id, value]) =>
+      db.counter.upsert({
+        where: { id },
+        update: { value },
+        create: { id, value },
+      })
+    )
+  );
+
+  return finalRates;
+}
+
+/**
+ * Best-effort live spot bullion fetch (USD XAU/XAG converted via USD/INR)
+ * so Admin can auto-populate rates with 1 click and review before saving.
+ */
+export async function fetchLiveBullionSpotRates(): Promise<{
+  rates: Omit<MetalRatesConfig, "updatedAtIso">;
+  source: string;
+} | null> {
+  try {
+    const [metalRes, fxRes] = await Promise.all([
+      fetch("https://data-asg.goldprice.org/dbXRates/INR", { cache: "no-store" }),
+      fetch("https://open.er-api.com/v6/latest/USD", { cache: "no-store" }),
+    ]);
+
+    if (metalRes.ok) {
+      const data = await metalRes.json();
+      const item = data?.items?.[0];
+      if (item && Number(item.xauPrice) > 0 && Number(item.xagPrice) > 0) {
+        // Troy ounce = 31.1034768 grams
+        const gold24k = round2(Number(item.xauPrice) / 31.1034768);
+        const silver999 = round2(Number(item.xagPrice) / 31.1034768);
+        const derived = deriveGoldKaratRates(gold24k);
+        return {
+          rates: {
+            ...derived,
+            silver999PerGram: silver999,
+            silver925PerGram: round2(silver999 * 0.925),
+          },
+          source: "Live Spot INR (XAU/XAG)",
+        };
+      }
+    }
+
+    if (fxRes.ok) {
+      const fxData = await fxRes.json();
+      const usdInr = Number(fxData?.rates?.INR);
+      if (usdInr > 0) {
+        // Fallback secondary metal endpoint in USD if goldprice INR endpoint unavailable
+        const usdMetalRes = await fetch("https://data-asg.goldprice.org/dbXRates/USD", { cache: "no-store" });
+        if (usdMetalRes.ok) {
+          const usdData = await usdMetalRes.json();
+          const item = usdData?.items?.[0];
+          if (item && Number(item.xauPrice) > 0 && Number(item.xagPrice) > 0) {
+            const gold24k = round2((Number(item.xauPrice) * usdInr) / 31.1034768);
+            const silver999 = round2((Number(item.xagPrice) * usdInr) / 31.1034768);
+            const derived = deriveGoldKaratRates(gold24k);
+            return {
+              rates: {
+                ...derived,
+                silver999PerGram: silver999,
+                silver925PerGram: round2(silver999 * 0.925),
+              },
+              source: "Live Bullion USD × INR FX",
+            };
+          }
+        }
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}

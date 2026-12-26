@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { getDb } from "@/lib/db";
 import ProductForm from "@/components/admin/ProductForm";
+import { getMetalRates } from "@/lib/jewellery/metal-rates";
 
 export const dynamic = "force-dynamic";
 
@@ -14,9 +15,12 @@ export default async function NewProductPage({ searchParams }: { searchParams: P
   const store = sp.store === "jewellery" || (!sp.store && cookieStoreVal === "jewellery") ? "jewellery" : "garments";
   const db = getDb(store);
 
-  const categories = await db.category.findMany({
-    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-  });
+  const [categories, metalRates] = await Promise.all([
+    db.category.findMany({
+      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+    }),
+    store === "jewellery" ? getMetalRates() : Promise.resolve(null),
+  ]);
 
   return (
     <div className="w-full max-w-5xl space-y-6 pb-20">
@@ -40,6 +44,7 @@ export default async function NewProductPage({ searchParams }: { searchParams: P
       <div className="mt-4">
         <ProductForm
           store={store}
+          metalRates={metalRates}
           categories={categories.map((c) => ({
             id: c.id,
             name: c.name,

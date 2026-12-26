@@ -104,6 +104,19 @@ export const productSchema = z.object({
   isBestSeller: z.boolean().optional(),
   tags: z.string().optional().nullable().or(z.literal("")),
   specifications: z.record(z.string(), z.any()).optional().nullable(),
+  primaryVariantSync: z
+    .object({
+      price: z.number().min(0).optional().nullable(),
+      compareAtPrice: z.number().min(0).optional().nullable(),
+      costPrice: z.number().min(0).optional().nullable(),
+      discountPercent: z.number().min(0).max(100).optional().nullable(),
+      gstRate: z.number().min(0).max(28).optional().nullable(),
+      stockQuantity: z.number().int().min(0).optional().nullable(),
+      colour: z.string().trim().max(60).optional().nullable(),
+      size: z.string().trim().max(30).optional().nullable(),
+    })
+    .optional()
+    .nullable(),
 });
 
 export const sellerSchema = z.object({

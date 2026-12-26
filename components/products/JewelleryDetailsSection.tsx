@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { formatINR } from "@/lib/format";
+import type { JewelleryPricingBreakdown } from "@/lib/jewellery/pricing";
 
 type JewelleryDetailsProps = {
   productName: string;
@@ -18,6 +19,7 @@ type JewelleryDetailsProps = {
   selectedSku: string;
   price: number;
   compareAtPrice: number | null;
+  pricingBreakdown?: JewelleryPricingBreakdown | null;
   previewImageUrl: string;
   stockQuantity?: number;
   onOpenSizeGuide: () => void;
@@ -39,6 +41,7 @@ export default function JewelleryDetailsSection({
   selectedSku,
   price,
   compareAtPrice,
+  pricingBreakdown,
   previewImageUrl,
   stockQuantity,
   onOpenSizeGuide,
@@ -55,32 +58,51 @@ export default function JewelleryDetailsSection({
     setOpenAccordions((prev) => ({ ...prev, [key]: !prev[key] }));
   }
 
-  // Real attributes pulled cleanly from DB product + specifications JSON
-  const plating = specs.plating || specs.finish || "Gold / Rhodium Polish";
-  const baseMetal = specs.base_metal || specs.metal_type || specs.material_type || material || fabric || "Hypoallergenic Brass Alloy";
-  const stoneType = specs.stone_type || specs.gem_type || specs.stones || null;
-  const weightText = specs.weight_grams || specs.gross_weight || specs.weight || null;
-  const closure = specs.closure || specs.closure_type || null;
-  const dimensions = specs.dimensions || null;
-  const ringSize = specs.ring_size || null;
-  const netQty = specs.package_contains || specs.net_qty || "1 Jewellery Piece";
-  const careGuide = specs.care_guide || "Keep away from water, perfumes & sprays. Store in provided velvet pouch.";
-  const designStyle = specs.design_type || specs.shape || null;
-  const origin = specs.country_of_origin || "India";
-  const displayOccasion = specs.occasion || occasion || "Festive & Celebration";
+  const trimOrNull = (val: unknown): string | null => {
+    if (val === null || val === undefined) return null;
+    const s = String(val).trim();
+    return s.length > 0 ? s : null;
+  };
 
-  // Transparent inclusive GST price breakup summing EXACTLY to the real selling price
-  // (No fabricated gold karatage rates or live bullion claims)
-  const safePrice = Math.max(0, Number(price) || 0);
-  const mrpDiscount = compareAtPrice && compareAtPrice > safePrice ? compareAtPrice - safePrice : 0;
-  const subTotalExGst = Number((safePrice / 1.03).toFixed(2));
-  const gstAmount = Number((safePrice - subTotalExGst).toFixed(2));
+  // Optional attributes pulled strictly from Admin entries — hidden when omitted
+  const purityLabel = pricingBreakdown?.purityLabel || trimOrNull(specs.purity || specs.gold_purity || specs.karat);
+  const huidCode = pricingBreakdown?.huid || trimOrNull(specs.huid || specs.bis_huid);
+  const hsnCode = pricingBreakdown?.hsnCode || trimOrNull(specs.hsn_code);
+  const plating = trimOrNull(specs.plating || specs.finish);
+  const baseMetal = trimOrNull(specs.base_metal || specs.metal_type || specs.material_type || material || fabric);
+  const stoneType = trimOrNull(specs.stone_type || specs.gem_type || specs.stones);
+  const grossWtGm = pricingBreakdown?.grossWeightGm ?? (trimOrNull(specs.gross_weight_grams || specs.weight_grams || specs.gross_weight || specs.weight) ? parseFloat(String(specs.gross_weight_grams || specs.weight_grams || specs.gross_weight || specs.weight)) : null);
+  const stoneWtGm = pricingBreakdown?.stoneWeightGm ?? (trimOrNull(specs.stone_weight_grams || specs.stone_weight) ? parseFloat(String(specs.stone_weight_grams || specs.stone_weight)) : null);
+  const netWtGm = pricingBreakdown?.netWeightGm ?? (trimOrNull(specs.net_weight_grams || specs.net_weight) ? parseFloat(String(specs.net_weight_grams || specs.net_weight)) : null);
+  const closure = trimOrNull(specs.closure || specs.closure_type);
+  const dimensions = trimOrNull(specs.dimensions);
+  const ringSize = trimOrNull(specs.ring_size);
+  const netQty = trimOrNull(specs.package_contains || specs.net_qty);
+  const careGuide = trimOrNull(specs.care_guide) || "Keep away from moisture, perfumes & sprays. Store in provided cushioned case.";
+  const designStyle = trimOrNull(specs.design_type || specs.shape);
+  const origin = trimOrNull(specs.country_of_origin) || "India";
+  const displayOccasion = trimOrNull(specs.occasion || occasion);
 
-  // Split ex-GST taxable value transparently into Piece/Craft, Stone (if any), and Finishing/Casing
-  const hasStones = Boolean(stoneType);
-  const finishingCharge = safePrice >= 500 ? Math.round(subTotalExGst * 0.14) : Math.round(subTotalExGst * 0.12);
-  const stoneValue = hasStones ? Math.round(subTotalExGst * 0.24) : 0;
-  const baseCraftValue = Number((subTotalExGst - stoneValue - finishingCharge).toFixed(2));
+  // Authoritative Breakup numbers (live precious metal OR fixed GST-inclusive breakup)
+  const safePrice = pricingBreakdown ? pricingBreakdown.sellingPrice : Math.max(0, Number(price) || 0);
+  const effectiveCompareAt = pricingBreakdown?.compareAtPrice ?? compareAtPrice;
+  const mrpDiscount =
+    pricingBreakdown && pricingBreakdown.discountAmount > 0
+      ? pricingBreakdown.discountAmount
+      : effectiveCompareAt && effectiveCompareAt > safePrice
+      ? Number((effectiveCompareAt - safePrice).toFixed(2))
+      : 0;
+  const subTotalExGst = pricingBreakdown ? pricingBreakdown.preGstTaxableValue : Number((safePrice / 1.03).toFixed(2));
+  const gstRate = pricingBreakdown?.gstRate ?? 3;
+  const gstAmount = pricingBreakdown ? pricingBreakdown.gstAmount : Number((safePrice - subTotalExGst).toFixed(2));
+  const isLiveBullion = Boolean(pricingBreakdown?.isLiveRatePriced);
+  const makingChargePercent = pricingBreakdown?.makingChargePercent ?? null;
+  const makingChargeAmount = pricingBreakdown?.makingChargeAmount ?? 0;
+  const stoneChargeAmount = pricingBreakdown?.stoneChargeAmount ?? 0;
+  const baseValueForTable = isLiveBullion
+    ? pricingBreakdown!.metalValue
+    : Number(Math.max(0, subTotalExGst + mrpDiscount - makingChargeAmount - stoneChargeAmount).toFixed(2));
+  const hasStoneAccordionContent = Boolean(stoneType || (stoneWtGm && stoneWtGm > 0) || stoneChargeAmount > 0 || designStyle || dimensions);
 
   const fmtDec = (val: number) =>
     `₹ ${val.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -163,47 +185,60 @@ export default function JewelleryDetailsSection({
 
                 {openAccordions.metal && (
                   <div className="px-6 pb-6 pt-1 grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-5">
-                    <SpecItem value={baseMetal} label="Base Metal" />
-                    <SpecItem value={selectedColour || "Classic Gold"} label="Finish / Tone" />
-                    <SpecItem value={weightText || "Lightweight Fit"} label="Approx. Weight" />
-                    <SpecItem value={plating} label="Plating" />
-                    <SpecItem value={selectedSize || ringSize || "Free Size"} label="Size" />
+                    {purityLabel && <SpecItem value={purityLabel} label="Purity / Karatage" />}
+                    {baseMetal && <SpecItem value={baseMetal} label="Metal / Material" />}
+                    {plating && <SpecItem value={plating} label="Plating / Polish" />}
+                    {selectedColour && <SpecItem value={selectedColour} label="Finish / Tone" />}
+                    {grossWtGm != null && grossWtGm > 0 && (
+                      <SpecItem value={`${grossWtGm.toFixed(2)} g`} label="Gross Weight" />
+                    )}
+                    {stoneWtGm != null && stoneWtGm > 0 && (
+                      <SpecItem value={`${stoneWtGm.toFixed(2)} g`} label="Stone Weight" />
+                    )}
+                    {netWtGm != null && netWtGm > 0 && (
+                      <SpecItem value={`${netWtGm.toFixed(2)} g`} label="Net Metal Weight" />
+                    )}
+                    {huidCode && <SpecItem value={huidCode} label="BIS HUID" />}
+                    {selectedSize && <SpecItem value={selectedSize} label="Size" />}
                     {closure && <SpecItem value={closure} label="Closure Type" />}
                   </div>
                 )}
               </div>
 
-              {/* 2. STONE & ACCENT DETAILS */}
-              <div>
-                <button
-                  type="button"
-                  onClick={() => toggleAccordion("stone")}
-                  aria-expanded={openAccordions.stone}
-                  className="w-full px-6 py-5 flex items-center justify-between text-left hover:bg-[#FAFBFD] transition-colors cursor-pointer"
-                >
-                  <span className="flex items-center gap-3 text-xs sm:text-[13px] font-bold uppercase tracking-[0.12em] text-[#1B1E26]">
-                    <span className="w-7 h-7 rounded-full bg-gradient-to-br from-[#F1F3F7] to-[#E5E8F0] border border-[#D4D8E4] flex items-center justify-center text-[#757E92]">
-                      <DiamondIcon />
+              {/* 2. STONE & ACCENT DETAILS (only shown when stone/craft details exist) */}
+              {hasStoneAccordionContent && (
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => toggleAccordion("stone")}
+                    aria-expanded={openAccordions.stone}
+                    className="w-full px-6 py-5 flex items-center justify-between text-left hover:bg-[#FAFBFD] transition-colors cursor-pointer"
+                  >
+                    <span className="flex items-center gap-3 text-xs sm:text-[13px] font-bold uppercase tracking-[0.12em] text-[#1B1E26]">
+                      <span className="w-7 h-7 rounded-full bg-gradient-to-br from-[#F1F3F7] to-[#E5E8F0] border border-[#D4D8E4] flex items-center justify-center text-[#757E92]">
+                        <DiamondIcon />
+                      </span>
+                      <span>Stone &amp; Craft Details</span>
                     </span>
-                    <span>Stone &amp; Craft Details</span>
-                  </span>
-                  <ChevronIcon open={openAccordions.stone} />
-                </button>
+                    <ChevronIcon open={openAccordions.stone} />
+                  </button>
 
-                {openAccordions.stone && (
-                  <div className="px-6 pb-6 pt-1 grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-5">
-                    <SpecItem value={stoneType || "Polished Metallic Finish"} label="Stone / Accent" />
-                    <SpecItem value={designStyle || "Artisan Handcrafted"} label="Design Motif" />
-                    {dimensions ? (
-                      <SpecItem value={dimensions} label="Dimensions" />
-                    ) : (
-                      <SpecItem value={ringSize || selectedSize || "Standard"} label="Fit Profile" />
-                    )}
-                    <SpecItem value="Nickel & Lead Free" label="Skin Safety" />
-                    <SpecItem value="Anti-Tarnish Seal" label="Surface Guard" />
-                  </div>
-                )}
-              </div>
+                  {openAccordions.stone && (
+                    <div className="px-6 pb-6 pt-1 grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-5">
+                      {stoneType && <SpecItem value={stoneType} label="Stone / Gem Type" />}
+                      {stoneWtGm != null && stoneWtGm > 0 && (
+                        <SpecItem value={`${stoneWtGm.toFixed(2)} g`} label="Stone Weight" />
+                      )}
+                      {stoneChargeAmount > 0 && (
+                        <SpecItem value={formatINR(stoneChargeAmount)} label="Stone / Setting Charges" />
+                      )}
+                      {designStyle && <SpecItem value={designStyle} label="Design Motif" />}
+                      {dimensions && <SpecItem value={dimensions} label="Dimensions" />}
+                      {ringSize && !dimensions && <SpecItem value={ringSize} label="Fit Profile" />}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* 3. GENERAL DETAILS */}
               <div>
@@ -224,18 +259,21 @@ export default function JewelleryDetailsSection({
 
                 {openAccordions.general && (
                   <div className="px-6 pb-6 pt-1 grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-5">
-                    <SpecItem value={brand || "JYOMERA Atelier"} label="Brand / Line" />
-                    <SpecItem value={productType || "Fashion Jewellery"} label="Product Type" />
-                    <SpecItem value={displayOccasion} label="Occasion" />
+                    <SpecItem value={brand || "JYOMERA Fine Jewels"} label="Brand / Line" />
+                    {productType && <SpecItem value={productType} label="Product Type" />}
+                    {displayOccasion && <SpecItem value={displayOccasion} label="Occasion" />}
+                    {hsnCode && <SpecItem value={hsnCode} label="HSN Code" />}
                     <SpecItem value={origin} label="Country of Origin" />
                     <SpecItem
                       value={stockQuantity !== undefined && stockQuantity > 0 ? `In Stock (${stockQuantity})` : "Ready to Dispatch"}
                       label="Availability"
                     />
-                    <div className="col-span-2 sm:col-span-3 pt-1">
-                      <p className="font-semibold text-sm text-[#1B1E26] leading-snug">{netQty}</p>
-                      <p className="text-[11px] text-[#7B8294] mt-0.5">Package Contains</p>
-                    </div>
+                    {netQty && (
+                      <div className="col-span-2 sm:col-span-3 pt-1">
+                        <p className="font-semibold text-sm text-[#1B1E26] leading-snug">{netQty}</p>
+                        <p className="text-[11px] text-[#7B8294] mt-0.5">Package Contains</p>
+                      </div>
+                    )}
                     <div className="col-span-2 sm:col-span-3">
                       <p className="text-xs text-[#4E5566] leading-relaxed">{careGuide}</p>
                       <p className="text-[11px] text-[#7B8294] mt-0.5">Care Instructions</p>
@@ -265,7 +303,7 @@ export default function JewelleryDetailsSection({
                   <div className="px-6 pb-6 pt-1 space-y-3 text-xs sm:text-sm text-[#4E5566] leading-relaxed">
                     <p className="whitespace-pre-line">
                       {description ||
-                        `${productName} is thoughtfully crafted with a refined ${plating.toLowerCase()} finish designed for effortless elegance across festive, bridal, and everyday styling.`}
+                        `${productName} is thoughtfully crafted${plating ? ` with a refined ${plating.toLowerCase()} finish` : ""} for lasting elegance.`}
                     </p>
                     {specs.key_features && (
                       <div className="p-3.5 rounded-xl bg-gradient-to-r from-[#FAF6EC] to-[#F3F4F8] border border-[#E5DEC9] text-xs text-[#3C4252]">
@@ -288,88 +326,131 @@ export default function JewelleryDetailsSection({
                     <thead>
                       <tr className="border-b border-[#E7E9F0] bg-[#FAFBFD] text-[10px] font-bold uppercase tracking-[0.14em] text-[#7B8294]">
                         <th className="py-4 pl-5 pr-3">Component</th>
-                        <th className="py-4 px-3">Finish / Basis</th>
-                        <th className="py-4 px-3">Spec</th>
-                        <th className="py-4 px-3 text-right">Savings</th>
+                        <th className="py-4 px-3">Rate / Basis</th>
+                        <th className="py-4 px-3">Weight / Spec</th>
+                        <th className="py-4 px-3 text-right">Discount</th>
                         <th className="py-4 pl-3 pr-5 text-right">Value</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#F0F1F6] text-xs sm:text-[13px] text-[#353B4A]">
-                      {/* Base Metal & Craft */}
+                      {/* Base Metal OR Piece Value */}
                       <tr>
                         <td className="py-4 pl-5 pr-3">
                           <div className="flex items-center gap-3">
                             <span className="w-6 h-6 rounded-full metal-orb-gold shrink-0" aria-hidden="true" />
                             <div>
-                              <p className="font-bold text-[#1B1E26] leading-tight">{baseMetal}</p>
-                              <p className="text-[11px] text-[#7B8294]">{selectedColour || "Gold Polish"}</p>
+                              <p className="font-bold text-[#1B1E26] leading-tight">
+                                {isLiveBullion
+                                  ? `${purityLabel || pricingBreakdown?.purityTier || ""} Precious Metal`
+                                  : baseMetal || "Handcrafted Piece"}
+                              </p>
+                              {selectedColour && (
+                                <p className="text-[11px] text-[#7B8294]">{selectedColour}</p>
+                              )}
                             </div>
                           </div>
                         </td>
-                        <td className="py-4 px-3 text-[#5B6273] text-xs">Artisan Piece</td>
+                        <td className="py-4 px-3 text-[#5B6273] text-xs font-mono">
+                          {isLiveBullion && pricingBreakdown?.metalRatePerGram
+                            ? `${formatINR(pricingBreakdown.metalRatePerGram)} / gm`
+                            : "Base Value (ex-GST)"}
+                        </td>
                         <td className="py-4 px-3 font-mono text-xs text-[#4E5566]">
-                          {weightText || "1 Unit"}
+                          {netWtGm && netWtGm > 0
+                            ? `${netWtGm.toFixed(2)}g Net`
+                            : grossWtGm && grossWtGm > 0
+                            ? `${grossWtGm.toFixed(2)}g Gross`
+                            : netQty || "1 Unit"}
                         </td>
                         <td className="py-4 px-3 text-right font-mono text-xs text-[#7D5E20]">
-                          {mrpDiscount > 0 ? `− ${formatINR(mrpDiscount)}` : "—"}
+                          {!isLiveBullion && mrpDiscount > 0 ? `− ${formatINR(mrpDiscount)}` : "—"}
                         </td>
                         <td className="py-4 pl-3 pr-5 text-right font-mono font-semibold text-[#1B1E26]">
-                          {fmtDec(baseCraftValue)}
+                          {fmtDec(isLiveBullion ? pricingBreakdown!.metalValue : Math.max(0, subTotalExGst - makingChargeAmount - stoneChargeAmount))}
                         </td>
                       </tr>
 
-                      {/* Stone / Embellishment (if present) */}
-                      {hasStones && (
+                      {/* Making Charges (shown ONLY when makingChargeAmount > 0) */}
+                      {makingChargeAmount > 0 && (
+                        <tr>
+                          <td className="py-4 pl-5 pr-3 font-medium text-[#1B1E26]">
+                            Making Charges
+                          </td>
+                          <td className="py-4 px-3 text-xs text-[#5B6273] font-mono">
+                            {makingChargePercent != null ? `${makingChargePercent}% on Metal` : "Artisan Craft"}
+                          </td>
+                          <td className="py-4 px-3 text-xs text-[#7B8294]">Craftsmanship</td>
+                          <td className="py-4 px-3 text-right text-xs text-[#7B8294]">—</td>
+                          <td className="py-4 pl-3 pr-5 text-right font-mono font-semibold text-[#1B1E26]">
+                            {fmtDec(makingChargeAmount)}
+                          </td>
+                        </tr>
+                      )}
+
+                      {/* Stone / Embellishment Charges (shown ONLY when stoneChargeAmount > 0) */}
+                      {stoneChargeAmount > 0 && (
                         <tr>
                           <td className="py-4 pl-5 pr-3">
                             <div className="flex items-center gap-3">
                               <span className="w-6 h-6 rounded-full metal-orb-silver shrink-0" aria-hidden="true" />
                               <div>
-                                <p className="font-bold text-[#1B1E26] leading-tight">Stones &amp; Setting</p>
-                                <p className="text-[11px] text-[#7B8294] line-clamp-1">{stoneType}</p>
+                                <p className="font-bold text-[#1B1E26] leading-tight">Stones &amp; Setting Charges</p>
+                                {stoneType && (
+                                  <p className="text-[11px] text-[#7B8294] line-clamp-1">{stoneType}</p>
+                                )}
                               </div>
                             </div>
                           </td>
-                          <td className="py-4 px-3 text-[#5B6273] text-xs">Hand-Set</td>
-                          <td className="py-4 px-3 text-xs text-[#4E5566]">Included</td>
+                          <td className="py-4 px-3 text-[#5B6273] text-xs">Fixed Setting</td>
+                          <td className="py-4 px-3 font-mono text-xs text-[#4E5566]">
+                            {stoneWtGm && stoneWtGm > 0 ? `${stoneWtGm.toFixed(2)}g` : "Included"}
+                          </td>
                           <td className="py-4 px-3 text-right text-xs text-[#7B8294]">—</td>
                           <td className="py-4 pl-3 pr-5 text-right font-mono font-semibold text-[#1B1E26]">
-                            {fmtDec(stoneValue)}
+                            {fmtDec(stoneChargeAmount)}
                           </td>
                         </tr>
                       )}
 
-                      {/* Finishing, Anti-Tarnish Seal & Velvet Packaging */}
-                      <tr>
-                        <td className="py-4 pl-5 pr-3 font-medium text-[#4E5566]">
-                          Finishing &amp; Velvet Casing
-                        </td>
-                        <td className="py-4 px-3 text-xs text-[#7B8294]">Protective Coat</td>
-                        <td className="py-4 px-3 text-xs text-[#7B8294]">Gift Ready</td>
-                        <td className="py-4 px-3 text-right text-xs text-[#7B8294]">—</td>
-                        <td className="py-4 pl-3 pr-5 text-right font-mono font-semibold text-[#1B1E26]">
-                          {fmtDec(finishingCharge)}
-                        </td>
-                      </tr>
+                      {/* Discount Row (when dynamic live pricing has a discount) */}
+                      {isLiveBullion && mrpDiscount > 0 && (
+                        <tr className="text-emerald-700">
+                          <td className="py-3.5 pl-5 pr-3 font-semibold">Promotional Discount</td>
+                          <td className="py-3.5 px-3 text-xs font-mono">
+                            {pricingBreakdown?.discountPercent != null ? `${pricingBreakdown.discountPercent}% Off` : "Applied"}
+                          </td>
+                          <td className="py-3.5 px-3 text-xs">—</td>
+                          <td className="py-3.5 px-3 text-right font-mono text-xs font-bold">
+                            − {formatINR(mrpDiscount)}
+                          </td>
+                          <td className="py-3.5 pl-3 pr-5 text-right font-mono font-bold">
+                            − {fmtDec(mrpDiscount)}
+                          </td>
+                        </tr>
+                      )}
 
-                      {/* Sub Total */}
+                      {/* Sub Total (Taxable Value ex-GST) */}
                       <tr className="bg-[#FAFBFD]/80">
-                        <td className="py-3.5 pl-5 pr-3 font-semibold text-[#1B1E26]">Sub Total</td>
-                        <td className="py-3.5 px-3 text-xs text-[#7B8294]">Ex-GST Value</td>
+                        <td className="py-3.5 pl-5 pr-3 font-semibold text-[#1B1E26]">Taxable Value</td>
+                        <td className="py-3.5 px-3 text-xs text-[#7B8294]">Ex-GST Subtotal</td>
                         <td className="py-3.5 px-3 text-xs text-[#4E5566] font-mono">
-                          {weightText ? `${weightText} Wt.` : "Standard"}
+                          {grossWtGm && grossWtGm > 0 ? `${grossWtGm.toFixed(2)}g Gross` : "—"}
                         </td>
-                        <td className="py-3.5 px-3 text-right text-xs text-[#7B8294]">—</td>
+                        <td className="py-3.5 px-3 text-right text-xs text-[#7B8294]">
+                          {baseValueForTable > 0 && !isLiveBullion && mrpDiscount > 0 ? `MRP ${formatINR(effectiveCompareAt || 0)}` : "—"}
+                        </td>
                         <td className="py-3.5 pl-3 pr-5 text-right font-mono font-semibold text-[#1B1E26]">
                           {fmtDec(subTotalExGst)}
                         </td>
                       </tr>
 
-                      {/* GST (Inclusive 3% Estimated Breakup) */}
+                      {/* GST (3% Jewellery GST) */}
                       <tr>
-                        <td className="py-3.5 pl-5 pr-3 text-[#4E5566]">GST (3% Included)</td>
-                        <td className="py-3.5 px-3 text-xs text-[#7B8294]">Tax Included</td>
-                        <td className="py-3.5 px-3 text-xs text-[#7B8294]">—</td>
+                        <td className="py-3.5 pl-5 pr-3 text-[#4E5566]">GST ({gstRate}%)</td>
+                        <td className="py-3.5 px-3 text-xs text-[#7B8294]">
+                          {hsnCode ? `HSN ${hsnCode}` : "Jewellery Tax"}
+                        </td>
+                        <td className="py-3.5 px-3 text-xs text-[#7B8294]">1.5% CGST + 1.5% SGST</td>
                         <td className="py-3.5 px-3 text-right text-xs text-[#7B8294]">—</td>
                         <td className="py-3.5 pl-3 pr-5 text-right font-mono font-medium text-[#4E5566]">
                           {fmtDec(gstAmount)}
@@ -382,7 +463,7 @@ export default function JewelleryDetailsSection({
                           Grand Total
                           {mrpDiscount > 0 && (
                             <span className="ml-2.5 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-sans font-bold bg-[#F3E7C9] text-[#7D5E20]">
-                              You save {formatINR(mrpDiscount)} on MRP
+                              You save {formatINR(mrpDiscount)}
                             </span>
                           )}
                         </td>
@@ -397,7 +478,11 @@ export default function JewelleryDetailsSection({
 
               {/* Subtle Info Note Row */}
               <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-[#7B8294]">
-                <p>*Illustrative cost breakup for transparency; exact MRP &amp; GST apply at checkout.</p>
+                <p>
+                  {isLiveBullion
+                    ? "*Calculated dynamically from daily bullion rates, net metal weight, making charges, and 3% GST."
+                    : "*Price inclusive of 3% GST; invoice provides full HSN tax summary at checkout."}
+                </p>
                 <button
                   type="button"
                   onClick={onOpenSizeGuide}

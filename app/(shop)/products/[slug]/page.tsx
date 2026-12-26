@@ -102,6 +102,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
       compareAtPrice: v.compareAtPrice ? Number(v.compareAtPrice) : null,
       discountPercent: v.discountPercent ? Number(v.discountPercent) : null,
       stockQuantity: Number(v.stockQuantity || 0),
+      pricingBreakdown: v.pricingBreakdown ?? undefined,
     })),
   };
 

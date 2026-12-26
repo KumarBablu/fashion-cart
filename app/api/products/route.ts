@@ -10,6 +10,8 @@ import {
   resolveProductJewellerySegment,
   segmentSlugToId,
 } from "@/lib/jewellery/segments";
+import { getMetalRates } from "@/lib/jewellery/metal-rates";
+import { applyDynamicPricingToJewelleryProduct, computeJewelleryVariantPricing } from "@/lib/jewellery/pricing";
 
 const PAGE_SIZE = 20;
 
@@ -119,25 +121,30 @@ export async function GET(req: NextRequest) {
     ? filteredBySegment.slice((page - 1) * limit, page * limit)
     : filteredBySegment;
 
-  let sorted = pagedItems;
+  const metalRates = store === "jewellery" ? await getMetalRates() : null;
+  const pricedItems = store === "jewellery"
+    ? pagedItems.map((p) => applyDynamicPricingToJewelleryProduct(p as any, metalRates))
+    : pagedItems;
+
+  let sorted = pricedItems;
   if (sort === "price_asc" || sort === "price_desc") {
-    sorted = [...pagedItems].sort((a, b) => {
-      const pa = Math.min(...a.variants.map((v) => v.price.toNumber()));
-      const pb = Math.min(...b.variants.map((v) => v.price.toNumber()));
+    sorted = [...pricedItems].sort((a: any, b: any) => {
+      const pa = Math.min(...a.variants.map((v: any) => Number(v.price)));
+      const pb = Math.min(...b.variants.map((v: any) => Number(v.price)));
       return sort === "price_asc" ? pa - pb : pb - pa;
     });
   } else if (sort === "discount") {
-    sorted = [...pagedItems].sort((a, b) => {
+    sorted = [...pricedItems].sort((a: any, b: any) => {
       const discA = Math.max(
         0,
-        ...a.variants.map((v) =>
-          v.compareAtPrice ? v.compareAtPrice.toNumber() - v.price.toNumber() : 0
+        ...a.variants.map((v: any) =>
+          v.compareAtPrice ? Number(v.compareAtPrice) - Number(v.price) : 0
         )
       );
       const discB = Math.max(
         0,
-        ...b.variants.map((v) =>
-          v.compareAtPrice ? v.compareAtPrice.toNumber() - v.price.toNumber() : 0
+        ...b.variants.map((v: any) =>
+          v.compareAtPrice ? Number(v.compareAtPrice) - Number(v.price) : 0
         )
       );
       return discB - discA;
@@ -177,21 +184,79 @@ export async function POST(req: NextRequest) {
     { preferredCategoryName: parsed.data.subcategory }
   );
 
-  const customPid = parsed.data.productId?.trim();
+  const { primaryVariantSync, ...productData } = parsed.data;
+  const customPid = productData.productId?.trim();
   const finalProductId =
     customPid && !customPid.startsWith("FC-") ? customPid : generated.productId;
-  const finalListingId = parsed.data.listingId?.trim() || generated.listingId;
+  const finalListingId = productData.listingId?.trim() || generated.listingId;
 
   const product = await db.product.create({
     data: {
-      ...(parsed.data as any),
+      ...(productData as any),
       listingId: finalListingId,
       productId: finalProductId,
-      department: parsed.data.department?.trim() || generated.department,
-      subcategory: parsed.data.subcategory?.trim() || generated.subcategory,
-      categoryPath: parsed.data.categoryPath?.trim() || generated.categoryPath,
+      department: productData.department?.trim() || generated.department,
+      subcategory: productData.subcategory?.trim() || generated.subcategory,
+      categoryPath: productData.categoryPath?.trim() || generated.categoryPath,
     },
   });
+
+  if (primaryVariantSync) {
+    const metalRates = store === "jewellery" ? await getMetalRates() : null;
+    const seg =
+      store === "jewellery"
+        ? resolveProductJewellerySegment({
+            department: product.department,
+            material: product.material,
+            name: product.name,
+            specifications: product.specifications,
+          })
+        : null;
+    const computed =
+      store === "jewellery" && seg
+        ? computeJewelleryVariantPricing({
+            segment: seg,
+            specifications: product.specifications as Record<string, unknown>,
+            variantPrice: primaryVariantSync.price ?? 0,
+            variantCompareAtPrice: primaryVariantSync.compareAtPrice ?? null,
+            variantDiscountPercent: primaryVariantSync.discountPercent ?? null,
+            variantCostPrice: primaryVariantSync.costPrice ?? null,
+            variantGstRate: primaryVariantSync.gstRate ?? 3,
+            metalRates,
+          })
+        : null;
+    const finalPrice = computed && computed.sellingPrice > 0 ? computed.sellingPrice : Number(primaryVariantSync.price || 0);
+    if (finalPrice > 0) {
+      const stockQty = Math.max(0, Number(primaryVariantSync.stockQuantity ?? 1));
+      const skuPrefix = finalProductId || product.slug.toUpperCase().slice(0, 10);
+      const variant = await db.productVariant.create({
+        data: {
+          productId: product.id,
+          sku: `${skuPrefix}-V1`,
+          colour: primaryVariantSync.colour?.trim() || (seg === "SILVER" ? "Sterling Silver" : "Gold"),
+          size: primaryVariantSync.size?.trim() || "Free Size",
+          price: finalPrice,
+          compareAtPrice: computed?.compareAtPrice ?? primaryVariantSync.compareAtPrice ?? null,
+          discountPercent: computed?.discountPercent ?? primaryVariantSync.discountPercent ?? null,
+          costPrice: computed ? computed.costPrice : primaryVariantSync.costPrice ?? null,
+          gstRate: computed ? computed.gstRate : primaryVariantSync.gstRate ?? (store === "jewellery" ? 3 : null),
+          stockQuantity: stockQty,
+          isActive: true,
+        },
+      });
+      if (stockQty > 0) {
+        await db.inventoryTransaction.create({
+          data: {
+            variantId: variant.id,
+            type: "STOCK_IN",
+            quantity: stockQty,
+            notes: "Initial stock created with listing",
+          },
+        });
+      }
+    }
+  }
+
   await invalidateStoreCatalogCache(store);
   return NextResponse.json({ product }, { status: 201 });
 }

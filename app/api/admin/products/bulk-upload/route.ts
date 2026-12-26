@@ -6,6 +6,8 @@ import { normalizeImageUrl, deduplicateImageUrls, getImageDedupeKey } from "@/li
 import { invalidateStoreCatalogCache } from "@/lib/data/cache";
 import { deriveCategoryCode, formatListingPrefix } from "@/lib/products/listing-code";
 import { normalizeJewellerySegment, segmentSlugToId } from "@/lib/jewellery/segments";
+import { getMetalRates } from "@/lib/jewellery/metal-rates";
+import { computeJewelleryVariantPricing } from "@/lib/jewellery/pricing";
 
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
@@ -327,13 +329,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "CSV contains no data rows (only header found)" }, { status: 400 });
     }
 
-    // Normalized header mapping (alphanumeric lowercase)
+    // Normalized header mapping (exact match pass first, then substring fallback)
     const header = rows[0].map((h) => h.toLowerCase().replace(/[^a-z0-9]/g, ""));
     const findIndex = (...patterns: string[]) => {
       for (const p of patterns) {
         const cleanPattern = p.toLowerCase().replace(/[^a-z0-9]/g, "");
-        const idx = header.findIndex((h) => h === cleanPattern || h.includes(cleanPattern));
-        if (idx !== -1) return idx;
+        const exactIdx = header.findIndex((h) => h === cleanPattern);
+        if (exactIdx !== -1) return exactIdx;
+      }
+      for (const p of patterns) {
+        const cleanPattern = p.toLowerCase().replace(/[^a-z0-9]/g, "");
+        const partialIdx = header.findIndex((h) => h.includes(cleanPattern));
+        if (partialIdx !== -1) return partialIdx;
       }
       return -1;
     };
@@ -395,7 +402,18 @@ export async function POST(req: NextRequest) {
       size: findIndex("size", "dimensions"),
       pattern: findIndex("pattern", "print", "motif"),
       fit: findIndex("fit", "cut"),
+      purity: findIndex("purity", "karatage", "karat", "goldpurity"),
+      grossWeightGrams: findIndex("grossweightgrams", "grossweight", "weightgrams", "totalweight"),
+      stoneWeightGrams: findIndex("stoneweightgrams", "stoneweight", "gemweight"),
+      netWeightGrams: findIndex("netweightgrams", "netweight", "metalweight"),
+      makingChargePercent: findIndex("makingchargepercent", "makingchargespercent", "makingpercent", "makingcharge"),
+      stoneCharges: findIndex("stonecharges", "stoneprice", "stonecost"),
+      costPrice: findIndex("costprice", "purchaseprice", "basecost"),
+      huid: findIndex("huid", "bishuid", "hallmarkuid"),
+      hsnCode: findIndex("hsncode", "hsn"),
     };
+
+    const metalRates = isJewellery ? await getMetalRates() : null;
 
     let processedCount = 0;
     let productsCreated = 0;
@@ -500,6 +518,42 @@ export async function POST(req: NextRequest) {
         addSpec("search_keywords", getVal(colIndex.searchKeywords));
         addSpec("source_url", getVal(colIndex.sourceUrl) || getVal(colIndex.productUrl));
         addSpec("collected_at", getVal(colIndex.collectedAt) || new Date().toISOString());
+
+        // Optional Precious Metal & Jewellery Pricing Attributes (kept omitted if empty)
+        const rawPurity = getVal(colIndex.purity);
+        const rawGrossWt = getVal(colIndex.grossWeightGrams);
+        const rawStoneWt = getVal(colIndex.stoneWeightGrams);
+        const rawNetWt = getVal(colIndex.netWeightGrams);
+        const rawMakingPct = getVal(colIndex.makingChargePercent);
+        const rawStoneCharges = getVal(colIndex.stoneCharges);
+        const rawCostPrice = getVal(colIndex.costPrice);
+        const rawHuid = getVal(colIndex.huid);
+        const rawHsn = getVal(colIndex.hsnCode);
+        const rawDiscountPct = getVal(colIndex.discountPercent);
+        const rawSellingInput = getVal(colIndex.price);
+
+        addSpec("purity", rawPurity);
+        addSpec("gross_weight_grams", rawGrossWt);
+        addSpec("stone_weight_grams", rawStoneWt);
+        addSpec(
+          "net_weight_grams",
+          rawNetWt ||
+            (rawGrossWt && Number.isFinite(parseFloat(rawGrossWt))
+              ? String(
+                  Math.max(
+                    0,
+                    parseFloat(rawGrossWt) - (parseFloat(rawStoneWt || "0") || 0)
+                  ).toFixed(2)
+                )
+              : "")
+        );
+        addSpec("making_charge_percent", rawMakingPct);
+        addSpec("stone_charges", rawStoneCharges);
+        addSpec("discount_percent", rawDiscountPct);
+        addSpec("cost_price", rawCostPrice);
+        addSpec("selling_price", rawSellingInput);
+        addSpec("huid", rawHuid.toUpperCase());
+        addSpec("hsn_code", rawHsn);
         
         // Confidential Supplier attributes (Admin view only)
         addSpec("seller_name", getVal(colIndex.sellerName));
@@ -544,22 +598,58 @@ export async function POST(req: NextRequest) {
         const occasion = getVal(colIndex.occasion) || (isJewellery ? "Bridal & Festive" : "Festive & Daily Luxury");
         const currency = getVal(colIndex.currency) || "INR";
 
-        // 6. Price & Discounts
-        const priceNum = Number(getVal(colIndex.price).replace(/[^0-9.]/g, "")) || (isJewellery ? 188 : 999);
-        let compareNum = Number(getVal(colIndex.compareAtPrice).replace(/[^0-9.]/g, "")) || null;
-        let discountNum = Number(getVal(colIndex.discountPercent).replace(/[^0-9.]/g, "")) || null;
+        // 6. Price, Cost Price, Making Charges, GST & Discounts
+        const parsedRawPrice = Number(rawSellingInput.replace(/[^0-9.]/g, ""));
+        const parsedCompare = Number(getVal(colIndex.compareAtPrice).replace(/[^0-9.]/g, "")) || null;
+        const parsedDiscountPct = Number(rawDiscountPct.replace(/[^0-9.]/g, ""));
+        const parsedCostPrice = Number(rawCostPrice.replace(/[^0-9.]/g, ""));
 
-        if (discountNum && discountNum > 0 && discountNum < 90 && (!compareNum || compareNum <= priceNum)) {
-          compareNum = Math.round(priceNum / (1 - discountNum / 100));
-        }
+        const jewelPricing =
+          isJewellery && resolvedJewellerySegment
+            ? computeJewelleryVariantPricing({
+                segment: resolvedJewellerySegment,
+                specifications,
+                variantPrice: Number.isFinite(parsedRawPrice) && parsedRawPrice > 0 ? parsedRawPrice : 0,
+                variantCompareAtPrice: parsedCompare,
+                variantDiscountPercent: Number.isFinite(parsedDiscountPct) && rawDiscountPct ? parsedDiscountPct : null,
+                variantCostPrice: Number.isFinite(parsedCostPrice) && rawCostPrice ? parsedCostPrice : null,
+                variantGstRate: 3,
+                metalRates,
+              })
+            : null;
 
-        if (!compareNum || compareNum <= priceNum) {
-          compareNum = Math.round((priceNum * 1.5) / 50) * 50 - 1;
-          if (compareNum <= priceNum) compareNum = priceNum + (isJewellery ? 299 : 499);
-        }
+        let priceNum =
+          jewelPricing && jewelPricing.sellingPrice > 0
+            ? jewelPricing.sellingPrice
+            : Number.isFinite(parsedRawPrice) && parsedRawPrice > 0
+            ? parsedRawPrice
+            : isJewellery
+            ? 188
+            : 999;
 
-        if (!discountNum && compareNum && compareNum > priceNum) {
-          discountNum = Math.round(((compareNum - priceNum) / compareNum) * 100);
+        let compareNum = jewelPricing?.compareAtPrice ?? parsedCompare;
+        let discountNum: number | null =
+          jewelPricing?.discountPercent ??
+          (Number.isFinite(parsedDiscountPct) && rawDiscountPct ? parsedDiscountPct : null);
+        const costPriceNum: number | null =
+          jewelPricing && rawCostPrice === "" && jewelPricing.costPrice > 0
+            ? jewelPricing.costPrice
+            : Number.isFinite(parsedCostPrice) && rawCostPrice !== ""
+            ? parsedCostPrice
+            : null;
+        const gstRateNum: number | null = isJewellery ? 3 : null;
+
+        if (!jewelPricing?.isLiveRatePriced) {
+          if (discountNum && discountNum > 0 && discountNum < 90 && (!compareNum || compareNum <= priceNum)) {
+            compareNum = Math.round(priceNum / (1 - discountNum / 100));
+          }
+          if (!compareNum || compareNum <= priceNum) {
+            compareNum = Math.round((priceNum * 1.5) / 50) * 50 - 1;
+            if (compareNum <= priceNum) compareNum = priceNum + (isJewellery ? 299 : 499);
+          }
+          if (!discountNum && compareNum && compareNum > priceNum) {
+            discountNum = Math.round(((compareNum - priceNum) / compareNum) * 100);
+          }
         }
 
         // 7. Stock Quantity
@@ -691,6 +781,8 @@ export async function POST(req: NextRequest) {
                     price: priceNum,
                     compareAtPrice: compareNum,
                     discountPercent: discountNum,
+                    costPrice: costPriceNum,
+                    gstRate: gstRateNum,
                     stockQuantity: stockNum,
                     isActive: true,
                   },
@@ -732,6 +824,8 @@ export async function POST(req: NextRequest) {
                   price: priceNum,
                   compareAtPrice: compareNum,
                   discountPercent: discountNum,
+                  ...(costPriceNum !== null ? { costPrice: costPriceNum } : {}),
+                  ...(gstRateNum !== null ? { gstRate: gstRateNum } : {}),
                   stockQuantity: stockNum,
                   isActive: true,
                 },
@@ -746,6 +840,8 @@ export async function POST(req: NextRequest) {
                   price: priceNum,
                   compareAtPrice: compareNum,
                   discountPercent: discountNum,
+                  costPrice: costPriceNum,
+                  gstRate: gstRateNum,
                   stockQuantity: stockNum,
                   isActive: true,
                 },

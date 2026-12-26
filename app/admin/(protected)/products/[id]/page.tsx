@@ -4,6 +4,7 @@ import ProductForm from "@/components/admin/ProductForm";
 import VariantManager from "@/components/admin/VariantManager";
 import ImageManager from "@/components/admin/ImageManager";
 import ArchiveProductButton from "@/components/admin/ArchiveProductButton";
+import { getMetalRates } from "@/lib/jewellery/metal-rates";
 
 export const dynamic = "force-dynamic";
 
@@ -46,6 +47,9 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
 
   if (!product) notFound();
 
+  const metalRates = activeStore === "jewellery" ? await getMetalRates() : null;
+  const firstVar = product.variants[0];
+
   return (
     <div className="w-full max-w-5xl space-y-8 pb-20">
       <div className="flex items-center justify-between border-b border-slate-200 pb-4">
@@ -69,6 +73,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
       <div>
         <ProductForm
           store={activeStore}
+          metalRates={metalRates}
           categories={categories.map((c) => ({
             id: c.id,
             name: c.name,
@@ -107,6 +112,16 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
             isNewArrival: product.isNewArrival,
             isBestSeller: product.isBestSeller,
             specifications: product.specifications,
+            primaryVariant: firstVar
+              ? {
+                  price: Number(firstVar.price),
+                  compareAtPrice: firstVar.compareAtPrice ? Number(firstVar.compareAtPrice) : null,
+                  costPrice: firstVar.costPrice !== null && firstVar.costPrice !== undefined ? Number(firstVar.costPrice) : null,
+                  discountPercent: firstVar.discountPercent !== null && firstVar.discountPercent !== undefined ? Number(firstVar.discountPercent) : null,
+                  gstRate: firstVar.gstRate !== null && firstVar.gstRate !== undefined ? Number(firstVar.gstRate) : null,
+                  stockQuantity: firstVar.stockQuantity,
+                }
+              : null,
           }}
         />
       </div>

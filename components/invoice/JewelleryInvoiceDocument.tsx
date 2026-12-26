@@ -277,7 +277,7 @@ export default function JewelleryInvoiceDocument({
                   {fmtNum(inv.makingTotal)}
                 </td>
                 <td className="py-2 px-2.5 text-right font-mono">
-                  {fmtNum(inv.metalValueTotal + inv.makingTotal)}
+                  {fmtNum(inv.metalValueTotal + inv.makingTotal + inv.stoneTotal)}
                 </td>
               </tr>
             </tbody>
@@ -318,14 +318,20 @@ export default function JewelleryInvoiceDocument({
             </p>
           </div>
 
-          {/* Middle: Piece / Metal & Making Charges */}
+          {/* Middle: Piece / Metal, Stone & Making Charges */}
           <div className="md:col-span-3 space-y-1 text-[11.5px] md:pt-5">
             <div className="flex justify-between gap-2">
               <span className="text-[#4E5566]">Item / Metal value</span>
               <span className="font-mono text-[#1B1E26]">{fmtNum(inv.metalValueTotal)}</span>
             </div>
+            {inv.stoneTotal > 0 && (
+              <div className="flex justify-between gap-2">
+                <span className="text-[#4E5566]">Stone charges</span>
+                <span className="font-mono text-[#1B1E26]">{fmtNum(inv.stoneTotal)}</span>
+              </div>
+            )}
             <div className="flex justify-between gap-2">
-              <span className="text-[#4E5566]">Making / Finish</span>
+              <span className="text-[#4E5566]">Making charges</span>
               <span className="font-mono text-[#1B1E26]">{fmtNum(inv.makingTotal)}</span>
             </div>
             {inv.discount > 0 && (

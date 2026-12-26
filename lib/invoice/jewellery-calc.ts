@@ -1,5 +1,6 @@
 export type InvoiceOrderItemInput = {
   id: string;
+  variantId?: string | null;
   productNameSnapshot: string;
   skuSnapshot: string;
   colourSnapshot: string;
@@ -280,6 +281,7 @@ export type ComputedJewelleryInvoice = {
   totalNetWt: number;
   metalValueTotal: number;
   makingTotal: number;
+  stoneTotal: number;
   discount: number;
   deliveryCharge: number;
   deliveryExGst: number;
@@ -391,11 +393,18 @@ export function computeJewelleryInvoiceData(
   let totalStoneWt = 0;
   let totalNetWt = 0;
   let makingTotal = 0;
+  let stoneTotal = 0;
   let metalValueTotal = 0;
   let totalPieces = 0;
 
+  const snapMap = ((order.shippingAddressSnapshot as unknown as Record<string, any>)?._jewelleryPricing || {}) as Record<
+    string,
+    any
+  >;
+
   const lines: ComputedJewelleryLine[] = order.items.map((item, idx) => {
     const specs = (item.product?.specifications as Record<string, any>) || {};
+    const snap = item.variantId ? snapMap[item.variantId] : null;
     const qty = Math.max(1, Number(item.quantity) || 1);
     totalPieces += qty;
 
@@ -406,50 +415,97 @@ export function computeJewelleryInvoiceData(
       : round2((itemGross / rawSum) * itemsTaxablePool);
     runningAllocated = round2(runningAllocated + lineTaxable);
 
-    // Check for genuine purity/HUID/weights from product specifications
-    const rawPurity = specs.purity || specs.karatage || null;
-    const isPrecious = Boolean(rawPurity && /(24k|22k|18k|14k|916|750|925|hallmark)/i.test(String(rawPurity)));
+    // Check for genuine purity/HUID/weights from immutable order pricing snapshot OR product specifications
+    const rawPurity = snap?.purityLabel || specs.purity || specs.karatage || null;
+    const isPrecious = Boolean(
+      (snap && (snap.segment === "GOLD" || snap.segment === "SILVER")) ||
+        (rawPurity && /(24k|22k|21k|20k|18k|14k|916|750|999|925|hallmark)/i.test(String(rawPurity)))
+    );
     if (isPrecious) hasPrecious = true;
 
-    const hsn = specs.hsn_code ? String(specs.hsn_code) : isPrecious ? "7113" : "7117";
-    const purityPrimary = rawPurity ? String(rawPurity) : specs.plating ? String(specs.plating).split(" ")[0] : "Plated";
-    const puritySecondary = specs.fineness || (rawPurity ? null : item.colourSnapshot || "Fashion");
+    const hsn = snap?.hsnCode || (specs.hsn_code ? String(specs.hsn_code) : isPrecious ? "7113" : "7117");
+    const purityPrimary = rawPurity ? String(rawPurity) : specs.plating ? String(specs.plating).split(" ")[0] : "Fashion";
+    const puritySecondary = specs.fineness || (rawPurity ? null : item.colourSnapshot || "Crafted");
 
-    const singleGrossWt = parseGrams(specs.weight_grams ?? specs.gross_weight ?? specs.weight);
-    const singleStoneWt = parseGrams(specs.stone_weight_grams ?? specs.stone_weight);
+    const singleGrossWt =
+      snap?.grossWeightGm !== null && snap?.grossWeightGm !== undefined
+        ? Number(snap.grossWeightGm)
+        : parseGrams(specs.weight_grams ?? specs.gross_weight ?? specs.weight);
+    const singleStoneWt =
+      snap?.stoneWeightGm !== null && snap?.stoneWeightGm !== undefined
+        ? Number(snap.stoneWeightGm)
+        : parseGrams(specs.stone_weight_grams ?? specs.stone_weight);
+    const explicitSingleNetWt =
+      snap?.netWeightGm !== null && snap?.netWeightGm !== undefined
+        ? Number(snap.netWeightGm)
+        : parseGrams(specs.net_weight_grams ?? specs.net_weight);
+
     const grossWtGm = singleGrossWt ? round2(singleGrossWt * qty) : null;
     const stoneWtGm = singleStoneWt ? round2(singleStoneWt * qty) : null;
-    const netWtGm = grossWtGm !== null ? round2(Math.max(0, grossWtGm - (stoneWtGm || 0))) : null;
+    const netWtGm =
+      explicitSingleNetWt !== null
+        ? round2(explicitSingleNetWt * qty)
+        : grossWtGm !== null
+        ? round2(Math.max(0, grossWtGm - (stoneWtGm || 0)))
+        : null;
 
-    if (grossWtGm !== null) {
+    if (grossWtGm !== null || netWtGm !== null) {
       hasAnyWeight = true;
-      totalGrossWt += grossWtGm;
+      totalGrossWt += grossWtGm ?? netWtGm ?? 0;
       totalStoneWt += stoneWtGm || 0;
-      totalNetWt += netWtGm || 0;
+      totalNetWt += netWtGm ?? grossWtGm ?? 0;
     }
 
-    // Transparent making/finishing breakup (real spec if present, else clean 14% finishing allocation)
-    const explicitMaking = Number(specs.making_charge);
-    const makingAmount =
-      Number.isFinite(explicitMaking) && explicitMaking >= 0
-        ? round2(Math.min(lineTaxable, explicitMaking * qty))
-        : round2(lineTaxable * 0.14);
-    const basePieceValue = round2(Math.max(0, lineTaxable - makingAmount));
+    const lineStoneAmount =
+      snap && Number(snap.stoneChargeAmount) > 0
+        ? round2(Number(snap.stoneChargeAmount) * qty)
+        : parseGrams(specs.stone_charges ?? specs.stone_charge)
+        ? round2((parseGrams(specs.stone_charges ?? specs.stone_charge) || 0) * qty)
+        : 0;
+
+    // Exact making breakup from snapshot OR explicit percentage/charge spec OR proportional fallback
+    const snapMaking = snap && typeof snap.makingChargeAmount === "number" ? round2(snap.makingChargeAmount * qty) : null;
+    const explicitMakingFlat = Number(specs.making_charge);
+    const makingPctSpec =
+      snap && typeof snap.makingChargePercent === "number"
+        ? snap.makingChargePercent
+        : parseGrams(specs.making_charge_percent ?? specs.making_percent);
+
+    let makingAmount: number;
+    if (snapMaking !== null && snapMaking >= 0) {
+      makingAmount = round2(Math.min(lineTaxable, snapMaking));
+    } else if (Number.isFinite(explicitMakingFlat) && explicitMakingFlat >= 0) {
+      makingAmount = round2(Math.min(lineTaxable, explicitMakingFlat * qty));
+    } else if (makingPctSpec !== null && makingPctSpec >= 0) {
+      makingAmount = round2(Math.max(0, lineTaxable - lineStoneAmount) * (makingPctSpec / (100 + makingPctSpec)));
+    } else {
+      makingAmount = round2(Math.max(0, lineTaxable - lineStoneAmount) * 0.14);
+    }
+
+    const stoneEffective = round2(Math.min(Math.max(0, lineTaxable - makingAmount), lineStoneAmount));
+    const basePieceValue = round2(Math.max(0, lineTaxable - makingAmount - stoneEffective));
 
     makingTotal = round2(makingTotal + makingAmount);
+    stoneTotal = round2(stoneTotal + stoneEffective);
     metalValueTotal = round2(metalValueTotal + basePieceValue);
 
-    const rateNumeric =
-      netWtGm && netWtGm > 0 ? round2(basePieceValue / netWtGm) : round2(Number(item.unitPrice) || 0);
-    const rateLabel = netWtGm && netWtGm > 0 ? fmtNum(rateNumeric) : fmtNum(rateNumeric);
-    const rateSub = netWtGm && netWtGm > 0 ? "/gm" : "/pc";
+    const lockedRatePerGm = snap?.metalRatePerGram ? Number(snap.metalRatePerGram) : null;
+    const rateNumeric = lockedRatePerGm
+      ? lockedRatePerGm
+      : netWtGm && netWtGm > 0
+      ? round2(basePieceValue / netWtGm)
+      : round2(Number(item.unitPrice) || 0);
+    const rateLabel = fmtNum(rateNumeric);
+    const rateSub = lockedRatePerGm || (netWtGm && netWtGm > 0) ? "/gm" : "/pc";
 
     const makingLabel =
-      netWtGm && netWtGm > 0
+      makingPctSpec !== null && makingPctSpec !== undefined
+        ? `${makingPctSpec}%`
+        : netWtGm && netWtGm > 0
         ? `${fmtNum(round2(makingAmount / netWtGm))}/gm`
-        : "Finish & Craft";
+        : "Craft";
 
-    const huid = specs.huid ? String(specs.huid) : null;
+    const huid = snap?.huid || (specs.huid ? String(specs.huid) : null);
 
     return {
       sr: idx + 1,
@@ -538,6 +594,7 @@ export function computeJewelleryInvoiceData(
     totalNetWt: round2(totalNetWt),
     metalValueTotal,
     makingTotal,
+    stoneTotal,
     discount,
     deliveryCharge,
     deliveryExGst,

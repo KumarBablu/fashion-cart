@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { normalizeJewellerySegment, resolveProductJewellerySegment, segmentSlugToId } from "@/lib/jewellery/segments";
+import { getMetalRates } from "@/lib/jewellery/metal-rates";
+import { applyDynamicPricingToJewelleryProduct } from "@/lib/jewellery/pricing";
 import { deduplicateProductImages } from "@/lib/utils/imageUrl";
 import { buildWordSuggestions } from "@/lib/search/suggestions";
 
@@ -47,7 +49,7 @@ export async function GET(req: NextRequest) {
         },
         variants: {
           where: { isActive: true },
-          select: { price: true, stockQuantity: true },
+          select: { price: true, compareAtPrice: true, discountPercent: true, costPrice: true, gstRate: true, stockQuantity: true },
         },
       },
       orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
@@ -55,23 +57,25 @@ export async function GET(req: NextRequest) {
     }),
   ]);
 
+  const metalRates = isJewellery ? await getMetalRates() : null;
   const targetSegmentId = segmentParam ? segmentSlugToId(segmentParam) : null;
   const scopedProducts = targetSegmentId
     ? activeProducts.filter((p) => resolveProductJewellerySegment(p) === targetSegmentId)
     : activeProducts;
 
   const mapCard = (p: (typeof activeProducts)[number]) => {
-    const uniqueImgs = deduplicateProductImages(p.images);
-    const prices = p.variants.map((v) => Number(v.price));
+    const priced = isJewellery ? applyDynamicPricingToJewelleryProduct(p as any, metalRates) : p;
+    const uniqueImgs = deduplicateProductImages(priced.images);
+    const prices = priced.variants.map((v: any) => Number(v.price));
     return {
-      id: p.id,
-      name: p.name,
-      slug: p.slug,
-      brand: p.brand,
-      category: p.category,
+      id: priced.id,
+      name: priced.name,
+      slug: priced.slug,
+      brand: priced.brand,
+      category: priced.category,
       imageUrl: uniqueImgs[0]?.imageUrl || "",
       minPrice: prices.length > 0 ? Math.min(...prices) : 0,
-      inStock: p.variants.some((v) => v.stockQuantity > 0),
+      inStock: priced.variants.some((v: any) => v.stockQuantity > 0),
     };
   };
 

@@ -14,6 +14,7 @@ import {
   triggerBrandLogoTransition,
 } from "@/lib/utils/navigateWithLogo";
 import type { BuyNowProductInfo, BuyNowVariant } from "@/components/products/BuyNowSizeModal";
+import type { JewelleryPricingBreakdown } from "@/lib/jewellery/pricing";
 
 const BuyNowSizeModal = dynamic(() => import("@/components/products/BuyNowSizeModal"), { ssr: false });
 
@@ -46,6 +47,7 @@ type CartItem = {
     size: string;
     price: string | number;
     compareAtPrice?: string | number | null;
+    pricingBreakdown?: JewelleryPricingBreakdown;
   };
 };
 
@@ -347,6 +349,21 @@ export default function CheckoutPage() {
   const total = Math.max(0, subtotal - discount + deliveryCharge);
   const totalSavings = productDiscount + discount;
   const totalUnits = items.reduce((acc, i) => acc + i.quantity, 0);
+
+  const jewelleryTotals = items.reduce(
+    (acc, i) => {
+      const b = i.variant.pricingBreakdown;
+      if (!b) return acc;
+      acc.hasAnyBreakup = true;
+      acc.metalValue += (b.metalValue || 0) * i.quantity;
+      acc.makingCharges += (b.makingChargeAmount || 0) * i.quantity;
+      acc.stoneCharges += (b.stoneChargeAmount || 0) * i.quantity;
+      acc.gstAmount += (b.gstAmount || 0) * i.quantity;
+      if (b.isLiveRatePriced) acc.hasLiveMetal = true;
+      return acc;
+    },
+    { metalValue: 0, makingCharges: 0, stoneCharges: 0, gstAmount: 0, hasAnyBreakup: false, hasLiveMetal: false }
+  );
 
   const hasTrackedCheckout = useRef(false);
   useEffect(() => {
@@ -878,7 +895,85 @@ export default function CheckoutPage() {
                             <span className="px-2.5 py-0.5 rounded-lg bg-fc-bg border border-fc-border font-semibold">
                               Qty: <strong>{item.quantity}</strong>
                             </span>
+                            {item.variant.pricingBreakdown?.purityLabel && (
+                              <span className="px-2.5 py-0.5 rounded-lg bg-amber-50 border border-amber-200 font-bold text-amber-900">
+                                Purity: {item.variant.pricingBreakdown.purityLabel}
+                              </span>
+                            )}
+                            {item.variant.pricingBreakdown?.huid && (
+                              <span className="px-2.5 py-0.5 rounded-lg bg-fc-bg border border-fc-border font-mono font-semibold text-fc-text">
+                                HUID: {item.variant.pricingBreakdown.huid}
+                              </span>
+                            )}
                           </div>
+
+                          {store === "jewellery" &&
+                            item.variant.pricingBreakdown &&
+                            (item.variant.pricingBreakdown.isLiveRatePriced ||
+                              item.variant.pricingBreakdown.netWeightGm != null ||
+                              item.variant.pricingBreakdown.makingChargePercent != null ||
+                              item.variant.pricingBreakdown.stoneChargeAmount > 0) && (
+                              <div className="mt-2 rounded-xl border border-fc-border/80 bg-fc-bg/70 px-3 py-2 text-[11px] space-y-1">
+                                <div className="flex flex-wrap items-center justify-between gap-2 text-fc-text-dim">
+                                  <span className="font-bold uppercase tracking-wider text-[9.5px] text-fc-badge-fg">
+                                    Price &amp; Weight Breakup
+                                  </span>
+                                  <span>
+                                    {[
+                                      item.variant.pricingBreakdown.grossWeightGm != null
+                                        ? `Gross: ${item.variant.pricingBreakdown.grossWeightGm.toFixed(2)}g`
+                                        : null,
+                                      item.variant.pricingBreakdown.stoneWeightGm != null &&
+                                      item.variant.pricingBreakdown.stoneWeightGm > 0
+                                        ? `Stone: ${item.variant.pricingBreakdown.stoneWeightGm.toFixed(2)}g`
+                                        : null,
+                                      item.variant.pricingBreakdown.netWeightGm != null
+                                        ? `Net Metal: ${item.variant.pricingBreakdown.netWeightGm.toFixed(2)}g`
+                                        : null,
+                                    ]
+                                      .filter(Boolean)
+                                      .join(" · ")}
+                                  </span>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-fc-text-muted font-medium">
+                                  {item.variant.pricingBreakdown.isLiveRatePriced &&
+                                    item.variant.pricingBreakdown.metalRatePerGram != null && (
+                                      <span>
+                                        Rate: {formatINR(item.variant.pricingBreakdown.metalRatePerGram)}/g · Metal:{" "}
+                                        <strong className="text-fc-text">
+                                          {formatINR(item.variant.pricingBreakdown.metalValue * item.quantity)}
+                                        </strong>
+                                      </span>
+                                    )}
+                                  {item.variant.pricingBreakdown.makingChargeAmount > 0 && (
+                                    <span>
+                                      Making{" "}
+                                      {item.variant.pricingBreakdown.makingChargePercent != null
+                                        ? `(${item.variant.pricingBreakdown.makingChargePercent}%)`
+                                        : ""}
+                                      :{" "}
+                                      <strong className="text-fc-text">
+                                        {formatINR(item.variant.pricingBreakdown.makingChargeAmount * item.quantity)}
+                                      </strong>
+                                    </span>
+                                  )}
+                                  {item.variant.pricingBreakdown.stoneChargeAmount > 0 && (
+                                    <span>
+                                      Stone Charges:{" "}
+                                      <strong className="text-fc-text">
+                                        {formatINR(item.variant.pricingBreakdown.stoneChargeAmount * item.quantity)}
+                                      </strong>
+                                    </span>
+                                  )}
+                                  <span>
+                                    GST ({item.variant.pricingBreakdown.gstRate}%):{" "}
+                                    <strong className="text-fc-text">
+                                      {formatINR(item.variant.pricingBreakdown.gstAmount * item.quantity)}
+                                    </strong>
+                                  </span>
+                                </div>
+                              </div>
+                            )}
                         </div>
                       </div>
                     );
@@ -1567,14 +1662,45 @@ export default function CheckoutPage() {
             </div>
 
             <div className="space-y-2 text-xs">
-              <div className="flex justify-between text-dim">
-                <span>Total Product Price</span>
-                <span>{formatINR(mrpTotal)}</span>
-              </div>
+              {store === "jewellery" && jewelleryTotals.hasLiveMetal ? (
+                <>
+                  <div className="flex justify-between text-dim">
+                    <span>Precious Metal Value</span>
+                    <span>{formatINR(jewelleryTotals.metalValue)}</span>
+                  </div>
+                  {jewelleryTotals.makingCharges > 0 && (
+                    <div className="flex justify-between text-dim">
+                      <span>Making Charges</span>
+                      <span>{formatINR(jewelleryTotals.makingCharges)}</span>
+                    </div>
+                  )}
+                  {jewelleryTotals.stoneCharges > 0 && (
+                    <div className="flex justify-between text-dim">
+                      <span>Stone / Setting Charges</span>
+                      <span>{formatINR(jewelleryTotals.stoneCharges)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-dim">
+                    <span>Jewellery GST (3%)</span>
+                    <span>{formatINR(jewelleryTotals.gstAmount)}</span>
+                  </div>
+                </>
+              ) : (
+                <div className="flex justify-between text-dim">
+                  <span>Total Product Price</span>
+                  <span>{formatINR(mrpTotal)}</span>
+                </div>
+              )}
               {productDiscount > 0 && (
                 <div className="flex justify-between text-emerald-700 font-semibold">
                   <span>Total Discounts</span>
                   <span>- {formatINR(productDiscount)}</span>
+                </div>
+              )}
+              {store === "jewellery" && !jewelleryTotals.hasLiveMetal && jewelleryTotals.gstAmount > 0 && (
+                <div className="flex justify-between text-[11px] text-dim">
+                  <span>Included Jewellery GST (3%)</span>
+                  <span>{formatINR(jewelleryTotals.gstAmount)}</span>
                 </div>
               )}
               {discount > 0 && (

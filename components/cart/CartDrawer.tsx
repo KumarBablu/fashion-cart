@@ -8,11 +8,20 @@ import { formatINR } from "@/lib/format";
 import { useToast } from "@/components/providers/ToastProvider";
 import { resolveClientStore, type StoreKey } from "@/lib/utils/storeContext";
 
+import type { JewelleryPricingBreakdown } from "@/lib/jewellery/pricing";
+
 type CartItem = {
   id: string;
   quantity: number;
   product: { name: string; slug: string; images: { imageUrl: string }[] };
-  variant: { id: string; colour: string; size: string; price: string | number; stockQuantity: number };
+  variant: {
+    id: string;
+    colour: string;
+    size: string;
+    price: string | number;
+    stockQuantity: number;
+    pricingBreakdown?: JewelleryPricingBreakdown;
+  };
 };
 
 export default function CartDrawer({
@@ -394,7 +403,7 @@ export default function CartDrawer({
                           </button>
                         </div>
 
-                        {/* Variant Badges */}
+                        {/* Variant & Optional Jewellery Specs Badges */}
                         <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
                           <span className="px-2 py-0.5 rounded-md bg-fc-bg-subtle border border-fc-border font-semibold text-fc-text-muted">
                             {item.variant.colour}
@@ -402,7 +411,24 @@ export default function CartDrawer({
                           <span className="px-2 py-0.5 rounded-md bg-fc-bg-subtle border border-fc-border font-bold text-fc-text">
                             Size: {item.variant.size}
                           </span>
+                          {item.variant.pricingBreakdown?.purityLabel && (
+                            <span className="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200/80 font-bold text-amber-900">
+                              {item.variant.pricingBreakdown.purityLabel}
+                            </span>
+                          )}
+                          {item.variant.pricingBreakdown?.netWeightGm != null && item.variant.pricingBreakdown.netWeightGm > 0 && (
+                            <span className="px-2 py-0.5 rounded-md bg-fc-bg-subtle border border-fc-border font-semibold text-fc-text">
+                              {item.variant.pricingBreakdown.netWeightGm.toFixed(2)}g Net
+                            </span>
+                          )}
                         </div>
+                        {store === "jewellery" && item.variant.pricingBreakdown && (
+                          <p className="text-[10px] text-fc-text-dim font-medium">
+                            {item.variant.pricingBreakdown.isLiveRatePriced && item.variant.pricingBreakdown.makingChargePercent != null
+                              ? `Making ${item.variant.pricingBreakdown.makingChargePercent}% · Incl. ${item.variant.pricingBreakdown.gstRate}% GST`
+                              : `Incl. ${item.variant.pricingBreakdown.gstRate}% GST`}
+                          </p>
+                        )}
 
                         {/* Quantity Controls & Price Display */}
                         <div className="flex items-center justify-between pt-1.5">

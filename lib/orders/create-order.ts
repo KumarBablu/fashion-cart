@@ -7,6 +7,76 @@ import { generateInvoiceBufferForOrder } from "@/lib/invoice/generate";
 import { sendOrderPlacedEmail, sendPaymentVerifiedEmail } from "@/lib/email/service";
 import { sendMobileSms, formatOrderPlacedSms } from "@/lib/notifications/sms";
 import { getStoreUser, syncUserToStore } from "@/lib/auth/session";
+import { getMetalRates, type MetalRatesConfig } from "@/lib/jewellery/metal-rates";
+import { computeJewelleryVariantPricing, type JewelleryPricingBreakdown } from "@/lib/jewellery/pricing";
+import { resolveProductJewellerySegment } from "@/lib/jewellery/segments";
+
+function buildOrderLineItemAndSnapshot(
+  store: "garments" | "jewellery",
+  product: any,
+  variant: any,
+  qty: number,
+  metalRates: MetalRatesConfig | null
+) {
+  let effectiveUnitPrice = Number(variant.price);
+  let effectiveUnitCost = Number(variant.costPrice || 0);
+  let effectiveGstRate = resolveDefaultGstRate(
+    store,
+    effectiveUnitPrice,
+    variant.gstRate !== null && variant.gstRate !== undefined ? Number(variant.gstRate) : null
+  );
+  let pricingSnapshot: JewelleryPricingBreakdown | null = null;
+
+  if (store === "jewellery") {
+    const segment = resolveProductJewellerySegment(product || {});
+    const breakdown = computeJewelleryVariantPricing({
+      segment,
+      specifications: product?.specifications as Record<string, unknown> | null,
+      variantPrice: effectiveUnitPrice,
+      variantCompareAtPrice:
+        variant.compareAtPrice !== null && variant.compareAtPrice !== undefined
+          ? Number(variant.compareAtPrice)
+          : null,
+      variantDiscountPercent:
+        variant.discountPercent !== null && variant.discountPercent !== undefined
+          ? Number(variant.discountPercent)
+          : null,
+      variantCostPrice: effectiveUnitCost > 0 ? effectiveUnitCost : null,
+      variantGstRate: variant.gstRate !== null && variant.gstRate !== undefined ? Number(variant.gstRate) : null,
+      metalRates,
+    });
+    if (breakdown.isLiveRatePriced) {
+      effectiveUnitPrice = breakdown.sellingPrice;
+      if (breakdown.costPrice > 0) effectiveUnitCost = breakdown.costPrice;
+    }
+    effectiveGstRate = breakdown.gstRate;
+    pricingSnapshot = breakdown;
+  }
+
+  const unitPrice = new Prisma.Decimal(round2(effectiveUnitPrice));
+  const lineTotalNum = round2(effectiveUnitPrice * qty);
+  const pkgUnitNum = Number(variant.packagingCost || 0);
+
+  return {
+    lineItem: {
+      productId: variant.productId,
+      variantId: variant.id,
+      productNameSnapshot: product.name,
+      colourSnapshot: variant.colour,
+      sizeSnapshot: variant.size,
+      skuSnapshot: variant.sku || variant.id,
+      unitPrice,
+      quantity: qty,
+      total: new Prisma.Decimal(lineTotalNum),
+      unitCostSnapshot: new Prisma.Decimal(round2(effectiveUnitCost)),
+      costTotal: new Prisma.Decimal(round2(effectiveUnitCost * qty)),
+      gstRateSnapshot: new Prisma.Decimal(effectiveGstRate),
+      gstAmount: new Prisma.Decimal(extractInclusiveGst(lineTotalNum, effectiveGstRate)),
+      packagingTotal: new Prisma.Decimal(round2(pkgUnitNum * qty)),
+    },
+    pricingSnapshot,
+  };
+}
 
 export class CheckoutError extends Error {
   code: string;
@@ -64,6 +134,7 @@ export async function createOrder(
     gstAmount: Prisma.Decimal;
     packagingTotal: Prisma.Decimal;
   }> = [];
+  const jewelleryPricingSnapshots: Record<string, JewelleryPricingBreakdown> = {};
 
   let activeCart: any = null;
 
@@ -94,33 +165,18 @@ export async function createOrder(
       throw new CheckoutError("OUT_OF_STOCK", `Only ${directVariant.stockQuantity} items in stock for this size/colour.`);
     }
 
-    const unitPrice = new Prisma.Decimal(directVariant.price);
-    const unitCostNum = Number(directVariant.costPrice || 0);
-    const gstRateNum = resolveDefaultGstRate(
+    const metalRates = store === "jewellery" ? await getMetalRates() : null;
+    const built = buildOrderLineItemAndSnapshot(
       store,
-      Number(directVariant.price),
-      directVariant.gstRate !== null && directVariant.gstRate !== undefined ? Number(directVariant.gstRate) : null
+      directVariant.product,
+      directVariant,
+      buyQty,
+      metalRates
     );
-    const pkgUnitNum = Number(directVariant.packagingCost || 0);
-    const lineTotalNum = Number(directVariant.price) * buyQty;
-    lineItems = [
-      {
-        productId: directVariant.productId,
-        variantId: directVariant.id,
-        productNameSnapshot: directVariant.product.name,
-        colourSnapshot: directVariant.colour,
-        sizeSnapshot: directVariant.size,
-        skuSnapshot: directVariant.sku || directVariant.id,
-        unitPrice,
-        quantity: buyQty,
-        total: unitPrice.mul(buyQty),
-        unitCostSnapshot: new Prisma.Decimal(round2(unitCostNum)),
-        costTotal: new Prisma.Decimal(round2(unitCostNum * buyQty)),
-        gstRateSnapshot: new Prisma.Decimal(gstRateNum),
-        gstAmount: new Prisma.Decimal(extractInclusiveGst(lineTotalNum, gstRateNum)),
-        packagingTotal: new Prisma.Decimal(round2(pkgUnitNum * buyQty)),
-      },
-    ];
+    lineItems = [built.lineItem];
+    if (built.pricingSnapshot) {
+      jewelleryPricingSnapshots[directVariant.id] = built.pricingSnapshot;
+    }
   } else {
     // 1. Fetch user's cart from garments and jewellery databases
     const [garmentsCart, jewelleryCart] = await Promise.all([
@@ -167,34 +223,20 @@ export async function createOrder(
       }
     }
 
-    // Prepare line items
+    // Prepare line items using live bullion rates when Jewellery
+    const metalRates = store === "jewellery" ? await getMetalRates() : null;
     lineItems = cartItems.map((item: any) => {
-      const unitPrice = new Prisma.Decimal(item.variant.price);
-      const total = unitPrice.mul(item.quantity);
-      const unitCostNum = Number(item.variant.costPrice || 0);
-      const gstRateNum = resolveDefaultGstRate(
+      const built = buildOrderLineItemAndSnapshot(
         store,
-        Number(item.variant.price),
-        item.variant.gstRate !== null && item.variant.gstRate !== undefined ? Number(item.variant.gstRate) : null
+        item.product,
+        item.variant,
+        item.quantity,
+        metalRates
       );
-      const pkgUnitNum = Number(item.variant.packagingCost || 0);
-      const lineTotalNum = Number(item.variant.price) * item.quantity;
-      return {
-        productId: item.productId,
-        variantId: item.variantId,
-        productNameSnapshot: item.product.name,
-        colourSnapshot: item.variant.colour,
-        sizeSnapshot: item.variant.size,
-        skuSnapshot: item.variant.sku || item.variant.id,
-        unitPrice,
-        quantity: item.quantity,
-        total,
-        unitCostSnapshot: new Prisma.Decimal(round2(unitCostNum)),
-        costTotal: new Prisma.Decimal(round2(unitCostNum * item.quantity)),
-        gstRateSnapshot: new Prisma.Decimal(gstRateNum),
-        gstAmount: new Prisma.Decimal(extractInclusiveGst(lineTotalNum, gstRateNum)),
-        packagingTotal: new Prisma.Decimal(round2(pkgUnitNum * item.quantity)),
-      };
+      if (built.pricingSnapshot && item.variantId) {
+        jewelleryPricingSnapshots[item.variantId] = built.pricingSnapshot;
+      }
+      return built.lineItem;
     });
   }
 
@@ -367,6 +409,9 @@ export async function createOrder(
             state: address.state,
             pinCode: address.pinCode,
             landmark: address.landmark,
+            ...(Object.keys(jewelleryPricingSnapshots).length > 0
+              ? { _jewelleryPricing: jewelleryPricingSnapshots }
+              : {}),
           },
           items: {
             create: lineItems,

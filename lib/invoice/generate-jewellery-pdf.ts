@@ -334,6 +334,11 @@ export async function generateJewelleryInvoicePdf(
   midY -= 13;
   page.drawText("Making / Finish", { x: midSumX, y: midY, size: 7.5, font: fontRegular, color: textMuted });
   drawRight(page, fmtNum(inv.makingTotal), midSumRight, midY, fontRegular, 7.5, textDark);
+  if (inv.stoneTotal > 0) {
+    midY -= 13;
+    page.drawText("Stone / Gem charges", { x: midSumX, y: midY, size: 7.5, font: fontRegular, color: textMuted });
+    drawRight(page, fmtNum(inv.stoneTotal), midSumRight, midY, fontRegular, 7.5, textDark);
+  }
   if (inv.discount > 0) {
     midY -= 13;
     page.drawText("Discount", { x: midSumX, y: midY, size: 7.5, font: fontRegular, color: danger });

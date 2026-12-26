@@ -7,6 +7,8 @@ import {
   resolveProductJewellerySegment,
   segmentSlugToId,
 } from "@/lib/jewellery/segments";
+import { getMetalRates } from "@/lib/jewellery/metal-rates";
+import { applyDynamicPricingToJewelleryProduct } from "@/lib/jewellery/pricing";
 
 export type StoreControl = {
   id: "garments" | "jewellery";
@@ -391,6 +393,8 @@ const productCardSelect = {
       price: true,
       compareAtPrice: true,
       discountPercent: true,
+      costPrice: true,
+      gstRate: true,
       stockQuantity: true,
     },
   },
@@ -448,10 +452,15 @@ export async function getCachedHomeProducts(store: string = "garments"): Promise
   const cached = getFromMemory<any[]>(memKey);
   if (cached) return cached;
 
-  const result =
+  let result =
     normalized === "jewellery"
       ? await fetchHomeProductsJewellery()
       : await fetchHomeProductsGarments();
+
+  if (normalized === "jewellery" && Array.isArray(result) && result.length > 0) {
+    const rates = await getMetalRates();
+    result = result.map((p: any) => applyDynamicPricingToJewelleryProduct(p, rates));
+  }
 
   return setToMemory(memKey, result, 120_000);
 }
@@ -592,6 +601,8 @@ export async function getCachedShopProducts(options: ShopQueryOptions): Promise<
         price: true,
         compareAtPrice: true,
         discountPercent: true,
+        costPrice: true,
+        gstRate: true,
         stockQuantity: true,
       },
     },
@@ -626,6 +637,11 @@ export async function getCachedShopProducts(options: ShopQueryOptions): Promise<
     ]);
     items = dbItems;
     total = dbTotal;
+  }
+
+  if (store === "jewellery" && items.length > 0) {
+    const rates = await getMetalRates();
+    items = items.map((p: any) => applyDynamicPricingToJewelleryProduct(p, rates));
   }
 
   const result = { items, total };
@@ -673,7 +689,14 @@ export async function getCachedProductBySlug(slug: string, hintStore?: string): 
   const cached = getFromMemory<{ product: any; store: "garments" | "jewellery" } | null>(memKey);
   if (cached) return cached;
 
-  const result = await fetchProductBySlug(slug, hintStore);
+  let result = await fetchProductBySlug(slug, hintStore);
+  if (result && result.store === "jewellery" && result.product) {
+    const rates = await getMetalRates();
+    result = {
+      ...result,
+      product: applyDynamicPricingToJewelleryProduct(result.product, rates),
+    };
+  }
   return setToMemory(memKey, result, 180_000);
 }
 
