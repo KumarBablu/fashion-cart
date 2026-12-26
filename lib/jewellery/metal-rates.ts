@@ -277,6 +277,107 @@ export function parseAllIndiaBullionHtml(html: string): {
   };
 }
 
+/**
+ * Parses official IBJA (India Bullion & Jewellers Association, Mumbai) rates & history
+ * from https://www.ibjarates.com/ HTML as an authoritative Indian fallback feed.
+ */
+export function parseIbjaRatesHtml(html: string): {
+  rates: Omit<MetalRatesConfig, "updatedAtIso">;
+  previousCloseRates: PreviousCloseRates | null;
+  source: string;
+} | null {
+  if (!html) return null;
+
+  const extractById = (id: string): number | null => {
+    const re = new RegExp(`id="${id}"[^>]*>([^<]+)<`, "i");
+    const m = html.match(re);
+    return parseInrNumber(m?.[1]);
+  };
+
+  let g24 = extractById("GoldRatesCompare999");
+  let g22 = extractById("GoldRatesCompare916");
+  const g18 = extractById("GoldRatesCompare750");
+  const g14 = extractById("GoldRatesCompare585");
+
+  const decodeHiddenJson = (id: string): any | null => {
+    const re = new RegExp(`id="${id}"[^>]*value="([^"]+)"`, "i");
+    const m = html.match(re);
+    if (!m?.[1]) return null;
+    try {
+      const unescaped = m[1]
+        .replace(/&quot;/g, '"')
+        .replace(/&amp;/g, "&")
+        .replace(/&#39;/g, "'");
+      return JSON.parse(unescaped);
+    } catch {
+      return null;
+    }
+  };
+
+  const hdnGold = decodeHiddenJson("HdnGold");
+  const hdnSilver = decodeHiddenJson("HdnSilver");
+
+  const goldArr: number[] = Array.isArray(hdnGold?.purity999) ? hdnGold.purity999 : [];
+  const gold916Arr: number[] = Array.isArray(hdnGold?.purity916) ? hdnGold.purity916 : [];
+  const silverArr: number[] = Array.isArray(hdnSilver?.silverRate) ? hdnSilver.silverRate : [];
+
+  if (goldArr.length > 0 && Number(goldArr[goldArr.length - 1]) > 10_000) {
+    g24 = round2(Number(goldArr[goldArr.length - 1]) / 10);
+  }
+  if (gold916Arr.length > 0 && Number(gold916Arr[gold916Arr.length - 1]) > 10_000) {
+    g22 = round2(Number(gold916Arr[gold916Arr.length - 1]) / 10);
+  }
+
+  const s999Kg = silverArr.length > 0 ? Number(silverArr[silverArr.length - 1]) : null;
+  if (!g24 || g24 < 1000 || !s999Kg || s999Kg < 1000) {
+    return null;
+  }
+
+  const derived = deriveGoldKaratRates(g24);
+  const gold22k = g22 && g22 > 0 ? round2(g22) : derived.gold22kPerGram;
+  const gold18k = g18 && g18 > 0 ? round2(g18) : derived.gold18kPerGram;
+  const gold14k = g14 && g14 > 0 ? round2(g14) : derived.gold14kPerGram;
+  const silver999 = round2(s999Kg / 1000);
+
+  let previousCloseRates: PreviousCloseRates | null = null;
+  if (goldArr.length >= 2 && silverArr.length >= 2) {
+    const prevG24 = round2(Number(goldArr[goldArr.length - 2]) / 10);
+    const prevG22 =
+      gold916Arr.length >= 2
+        ? round2(Number(gold916Arr[gold916Arr.length - 2]) / 10)
+        : round2((prevG24 * 22) / 24);
+    const ratio = prevG24 > 0 && g24 > 0 ? prevG24 / g24 : 1;
+    const prevS999 = round2(Number(silverArr[silverArr.length - 2]) / 1000);
+    if (prevG24 > 0 && prevS999 > 0) {
+      previousCloseRates = {
+        gold24kPerGram: prevG24,
+        gold22kPerGram: prevG22,
+        gold21kPerGram: round2(derived.gold21kPerGram * ratio),
+        gold20kPerGram: round2(derived.gold20kPerGram * ratio),
+        gold18kPerGram: round2(gold18k * ratio),
+        gold14kPerGram: round2(gold14k * ratio),
+        silver999PerGram: prevS999,
+        silver925PerGram: round2(prevS999 * 0.925),
+      };
+    }
+  }
+
+  return {
+    rates: {
+      gold24kPerGram: g24,
+      gold22kPerGram: gold22k,
+      gold21kPerGram: derived.gold21kPerGram,
+      gold20kPerGram: derived.gold20kPerGram,
+      gold18kPerGram: gold18k,
+      gold14kPerGram: gold14k,
+      silver999PerGram: silver999,
+      silver925PerGram: round2(silver999 * 0.925),
+    },
+    previousCloseRates,
+    source: "Official IBJA India Bullion Benchmark (INR)",
+  };
+}
+
 function shiftIsoDate(isoDate: string, daysBack: number): string | null {
   const m = isoDate.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (!m) return null;
@@ -438,12 +539,17 @@ export async function fetchLiveBullionSpotRates(timeoutMs = 5000): Promise<{
 
   // 1. Primary: Live Indian Zaveri Bazar Reference Rate (All India Bullion)
   try {
+    const aibSignal =
+      typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
+        ? AbortSignal.timeout(Math.max(timeoutMs, 6500))
+        : undefined;
     const aibRes = await fetch("https://allindiabullion.com/", {
       cache: "no-store",
-      signal: makeSignal(),
+      signal: aibSignal,
       headers: {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
-        Accept: "text/html,application/xhtml+xml",
+        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "en-IN,en;q=0.9",
       },
     });
     if (aibRes.ok) {
@@ -459,10 +565,36 @@ export async function fetchLiveBullionSpotRates(timeoutMs = 5000): Promise<{
       }
     }
   } catch {
+    // Fall through to official IBJA India benchmark
+  }
+
+  // 2. Fallback: Official IBJA India Bullion Benchmark (https://www.ibjarates.com/)
+  try {
+    const ibjaRes = await fetch("https://www.ibjarates.com/", {
+      cache: "no-store",
+      signal: makeSignal(),
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+        Accept: "text/html,application/xhtml+xml",
+      },
+    });
+    if (ibjaRes.ok) {
+      const html = await ibjaRes.text();
+      const parsed = parseIbjaRatesHtml(html);
+      if (parsed) {
+        return {
+          rates: parsed.rates,
+          previousCloseRates: parsed.previousCloseRates,
+          source: parsed.source,
+          marketUpdatedAtIso: new Date().toISOString(),
+        };
+      }
+    }
+  } catch {
     // Fall through to international XAU/XAG feeds
   }
 
-  // 2. Fallback: Real-time XAU + XAG USD spot × cached USD/INR FX
+  // 3. Fallback: Real-time XAU + XAG USD spot × cached USD/INR FX
   try {
     const signal = makeSignal();
     const [xauRes, xagRes, usdInr] = await Promise.all([

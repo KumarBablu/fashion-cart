@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   deriveGoldKaratRates,
   parseAllIndiaBullionHtml,
+  parseIbjaRatesHtml,
   type MetalRatesConfig,
 } from "@/lib/jewellery/metal-rates";
 import { computeJewelleryVariantPricing } from "@/lib/jewellery/pricing";
@@ -44,6 +45,25 @@ describe("Gold & Silver Live Metal Rate Pricing", () => {
     expect(parsed!.rates.silver925PerGram).toBe(141.84);
     expect(parsed!.previousCloseRates?.gold24kPerGram).toBe(12916.9);
     expect(parsed!.previousCloseRates?.silver999PerGram).toBe(153.25);
+  });
+
+  it("parses official IBJA India bullion HTML fallback and historical previous close accurately", () => {
+    const ibjaHtml = `
+      <span id="GoldRatesCompare999">12545</span>
+      <span id="GoldRatesCompare916">11491</span>
+      <span id="GoldRatesCompare750">9409</span>
+      <span id="GoldRatesCompare585">7339</span>
+      <input id="HdnGold" value="{&quot;purity999&quot;:[124076,125452],&quot;purity916&quot;:[113654,114914]}" />
+      <input id="HdnSilver" value="{&quot;silverRate&quot;:[144900,147800]}" />
+    `;
+    const parsed = parseIbjaRatesHtml(ibjaHtml);
+    expect(parsed).not.toBeNull();
+    expect(parsed!.rates.gold24kPerGram).toBe(12545.2);
+    expect(parsed!.rates.gold22kPerGram).toBe(11491.4);
+    expect(parsed!.rates.gold18kPerGram).toBe(9409);
+    expect(parsed!.rates.silver999PerGram).toBe(147.8);
+    expect(parsed!.previousCloseRates?.gold24kPerGram).toBe(12407.6);
+    expect(parsed!.previousCloseRates?.silver999PerGram).toBe(144.9);
   });
 
   it("computes Net Weight = Gross - Stone, Metal Value, Making %, Stone Charges, Discount % and 3% GST for Gold", () => {
