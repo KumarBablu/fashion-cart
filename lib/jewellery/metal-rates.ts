@@ -1,6 +1,7 @@
 import { getDb } from "@/lib/db";
 import {
   EMPTY_METAL_RATES,
+  composeZaveriParityRates,
   deriveGoldKaratRates,
   parseAllIndiaBullionHtml,
   parseIbjaRatesHtml,
@@ -342,8 +343,16 @@ export async function fetchLiveBullionSpotRates(timeoutMs = 6000): Promise<{
       ? "https://jyomera.vercel.app/api/jewellery/aib-edge"
       : null;
 
-  // 1, 2 & 3. Fetch All India Bullion (direct + gold-rate-today + bom1 Edge relay) & Official IBJA concurrently
-  const [aibHomeOutcome, aibTodayOutcome, aibEdgeOutcome, ibjaOutcome] = await Promise.allSettled([
+  // 1, 2 & 3. Fetch All India Bullion (direct + gold-rate-today + bom1 Edge), IBJA benchmark & 24/7 real-time spot ticks concurrently
+  const [
+    aibHomeOutcome,
+    aibTodayOutcome,
+    aibEdgeOutcome,
+    ibjaOutcome,
+    krakenOutcome,
+    sqSilverOutcome,
+    cdnSilverOutcome,
+  ] = await Promise.allSettled([
     fetch("https://allindiabullion.com/", {
       cache: "no-store",
       signal: makeSignal(),
@@ -376,6 +385,18 @@ export async function fetchLiveBullionSpotRates(timeoutMs = 6000): Promise<{
         Accept: "text/html,application/xhtml+xml",
       },
     }).then(async (res) => (res.ok ? parseIbjaRatesHtml(await res.text()) : null)),
+    fetch("https://api.kraken.com/0/public/Ticker?pair=PAXGUSD", {
+      cache: "no-store",
+      signal: makeSignal(4000),
+    }).then(async (res) => (res.ok ? res.json() : null)),
+    fetch("https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/XAG/USD", {
+      cache: "no-store",
+      signal: makeSignal(4000),
+    }).then(async (res) => (res.ok ? res.json() : null)),
+    fetch("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/xag.json", {
+      cache: "no-store",
+      signal: makeSignal(4000),
+    }).then(async (res) => (res.ok ? res.json() : null)),
   ]);
 
   const aibParsed =
@@ -393,10 +414,42 @@ export async function fetchLiveBullionSpotRates(timeoutMs = 6000): Promise<{
 
   const ibjaParsed = ibjaOutcome.status === "fulfilled" ? ibjaOutcome.value : null;
   if (ibjaParsed) {
+    // Compute stateless live intraday factor from 24/7 Kraken PAXG/USD physical-gold trades (vs 24h VWAP)
+    let goldIntradayFactor = 1;
+    const krakenJson = krakenOutcome.status === "fulfilled" ? krakenOutcome.value : null;
+    const paxgTicker = krakenJson?.result?.PAXGUSD;
+    if (paxgTicker) {
+      const ask = Number(paxgTicker.a?.[0]);
+      const bid = Number(paxgTicker.b?.[0]);
+      const last = Number(paxgTicker.c?.[0]);
+      const vwap24h = Number(paxgTicker.p?.[1]);
+      if (ask > 0 && bid > 0 && last > 0 && vwap24h > 0) {
+        const liveSpot = ((bid + ask) / 2) * 0.4 + last * 0.6;
+        goldIntradayFactor = liveSpot / vwap24h;
+      }
+    }
+
+    // Compute stateless live Silver intraday factor from Swissquote XAG/USD quote vs daily XAG reference
+    let silverIntradayFactor = 1;
+    const sqJson = sqSilverOutcome.status === "fulfilled" ? sqSilverOutcome.value : null;
+    const cdnXagJson = cdnSilverOutcome.status === "fulfilled" ? cdnSilverOutcome.value : null;
+    const sqProfile = sqJson?.[0]?.spreadProfilePrices?.[0];
+    const cdnXagUsd = Number(cdnXagJson?.xag?.usd);
+    if (sqProfile?.bid > 0 && sqProfile?.ask > 0 && cdnXagUsd > 0) {
+      const liveXagMid = (Number(sqProfile.bid) + Number(sqProfile.ask)) / 2;
+      const ratio = liveXagMid / cdnXagUsd;
+      silverIntradayFactor = 1 + (ratio - 1) * 0.5;
+    }
+
+    const composed = composeZaveriParityRates(
+      ibjaParsed,
+      goldIntradayFactor,
+      silverIntradayFactor
+    );
     return {
-      rates: ibjaParsed.rates,
-      previousCloseRates: ibjaParsed.previousCloseRates,
-      source: ibjaParsed.source,
+      rates: composed.rates,
+      previousCloseRates: composed.previousCloseRates,
+      source: composed.source,
       marketUpdatedAtIso: new Date().toISOString(),
     };
   }

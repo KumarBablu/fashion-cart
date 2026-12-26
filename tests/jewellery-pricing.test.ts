@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { composeZaveriParityRates } from "@/lib/jewellery/bullion-parser";
 import {
   deriveGoldKaratRates,
   parseAllIndiaBullionHtml,
@@ -279,5 +280,31 @@ describe("Jewellery GST Invoice Snapshot Calculation", () => {
     expect(parsed!.rates.silver999PerGram).toBe(153.36);
     expect(parsed!.previousCloseRates?.gold24kPerGram).toBe(12917);
     expect(parsed!.previousCloseRates?.silver999PerGram).toBe(153.26);
+  });
+
+  it("composes IBJA Indian base to Zaveri Bazar parity and reacts to bounded real-time intraday spot shifts", () => {
+    const base = {
+      rates: {
+        ...deriveGoldKaratRates(12545.2),
+        gold22kPerGram: 11491.4,
+        silver999PerGram: 147.8,
+        silver925PerGram: 136.72,
+      },
+      previousCloseRates: {
+        ...deriveGoldKaratRates(12407.6),
+        gold22kPerGram: 11365.4,
+        silver999PerGram: 144.9,
+        silver925PerGram: 134.03,
+      },
+    };
+
+    const flat = composeZaveriParityRates(base, 1, 1);
+    expect(flat.rates.gold24kPerGram).toBeCloseTo(12895.84, 1);
+    expect(flat.rates.silver999PerGram).toBeCloseTo(153.35, 1);
+    expect(flat.previousCloseRates?.gold24kPerGram).toBeLessThan(flat.rates.gold24kPerGram);
+
+    const tickedUp = composeZaveriParityRates(base, 1.002, 0.998);
+    expect(tickedUp.rates.gold24kPerGram).toBeGreaterThan(flat.rates.gold24kPerGram);
+    expect(tickedUp.rates.silver999PerGram).toBeLessThan(flat.rates.silver999PerGram);
   });
 });

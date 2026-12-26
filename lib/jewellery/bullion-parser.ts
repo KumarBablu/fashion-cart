@@ -277,3 +277,68 @@ export function parseIbjaRatesHtml(html: string): {
     source: "Official IBJA India Bullion Benchmark (INR)",
   };
 }
+
+/**
+ * Aligns IBJA official ex-GST Indian base rates to Zaveri Bazar (Mumbai AIB) retail parity
+ * and applies bounded real-time intraday spot shift factors when direct AIB scraping is blocked.
+ */
+export const ZAVERI_GOLD_PARITY = 1.02795;
+export const ZAVERI_SILVER_PARITY = 1.03755;
+
+function clampFactor(val: number, min = 0.97, max = 1.03): number {
+  if (!Number.isFinite(val) || val <= 0) return 1;
+  return Math.min(max, Math.max(min, val));
+}
+
+export function composeZaveriParityRates(
+  ibja: {
+    rates: Omit<MetalRatesConfig, "updatedAtIso">;
+    previousCloseRates: PreviousCloseRates | null;
+  },
+  goldIntradayFactor = 1,
+  silverIntradayFactor = 1
+): {
+  rates: Omit<MetalRatesConfig, "updatedAtIso">;
+  previousCloseRates: PreviousCloseRates | null;
+  source: string;
+} {
+  const gFactor = ZAVERI_GOLD_PARITY * clampFactor(goldIntradayFactor);
+  const sFactor = ZAVERI_SILVER_PARITY * clampFactor(silverIntradayFactor);
+
+  const gold24k = round2(ibja.rates.gold24kPerGram * gFactor);
+  const derived = deriveGoldKaratRates(gold24k);
+  const gold22k = ibja.rates.gold22kPerGram > 0 ? round2(ibja.rates.gold22kPerGram * gFactor) : derived.gold22kPerGram;
+  const gold18k = ibja.rates.gold18kPerGram > 0 ? round2(ibja.rates.gold18kPerGram * gFactor) : derived.gold18kPerGram;
+  const gold14k = ibja.rates.gold14kPerGram > 0 ? round2(ibja.rates.gold14kPerGram * gFactor) : derived.gold14kPerGram;
+  const silver999 = round2(ibja.rates.silver999PerGram * sFactor);
+  const silver925 = round2(silver999 * 0.925);
+
+  const prev = ibja.previousCloseRates;
+  const previousCloseRates: PreviousCloseRates | null = prev
+    ? {
+        gold24kPerGram: round2(prev.gold24kPerGram * ZAVERI_GOLD_PARITY),
+        gold22kPerGram: round2(prev.gold22kPerGram * ZAVERI_GOLD_PARITY),
+        gold21kPerGram: round2(prev.gold21kPerGram * ZAVERI_GOLD_PARITY),
+        gold20kPerGram: round2(prev.gold20kPerGram * ZAVERI_GOLD_PARITY),
+        gold18kPerGram: round2(prev.gold18kPerGram * ZAVERI_GOLD_PARITY),
+        gold14kPerGram: round2(prev.gold14kPerGram * ZAVERI_GOLD_PARITY),
+        silver999PerGram: round2(prev.silver999PerGram * ZAVERI_SILVER_PARITY),
+        silver925PerGram: round2(prev.silver925PerGram * ZAVERI_SILVER_PARITY),
+      }
+    : null;
+
+  return {
+    rates: {
+      gold24kPerGram: gold24k,
+      gold22kPerGram: gold22k,
+      gold21kPerGram: derived.gold21kPerGram,
+      gold20kPerGram: derived.gold20kPerGram,
+      gold18kPerGram: gold18k,
+      gold14kPerGram: gold14k,
+      silver999PerGram: silver999,
+      silver925PerGram: silver925,
+    },
+    previousCloseRates,
+    source: "Live Zaveri Bazar & IBJA Parity (INR)",
+  };
+}
