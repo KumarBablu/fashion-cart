@@ -160,15 +160,17 @@ export type EffectiveMetalRatesResult = {
   source: "store-rate" | "live-spot" | "unconfigured";
 };
 
-const SPOT_CACHE_TTL_MS = 60_000;
+const SPOT_CACHE_TTL_MS = 5_000;
+const FX_CACHE_TTL_MS = 5 * 60_000;
 const gSpotCache = globalThis as unknown as {
   __fcLiveBullionCache?: { rates: MetalRatesConfig; expiresAt: number };
+  __fcUsdInrCache?: { rate: number; expiresAt: number };
 };
 
 /**
  * Returns admin-configured store bullion rates if any are saved (> 0),
- * otherwise automatically fetches real-time spot prices cached for 60s so
- * storefront ticker and dynamic Gold/Silver prices always stay current.
+ * otherwise automatically fetches real-time spot prices cached for 5s so
+ * storefront ticker movements and dynamic Gold/Silver prices reflect live changes.
  */
 export async function getEffectivePublicMetalRates(forceFresh = false): Promise<EffectiveMetalRatesResult> {
   const configured = await getConfiguredMetalRates();
@@ -185,7 +187,7 @@ export async function getEffectivePublicMetalRates(forceFresh = false): Promise<
   if (spot && (spot.rates.gold24kPerGram > 0 || spot.rates.silver999PerGram > 0)) {
     const withTimestamp: MetalRatesConfig = {
       ...spot.rates,
-      updatedAtIso: new Date().toISOString(),
+      updatedAtIso: spot.marketUpdatedAtIso || new Date().toISOString(),
     };
     gSpotCache.__fcLiveBullionCache = {
       rates: withTimestamp,
@@ -199,7 +201,12 @@ export async function getEffectivePublicMetalRates(forceFresh = false): Promise<
 
 const TROY_OZ_GRAMS = 31.1034768;
 
-function buildSpotResult(gold24kPerGram: number, silver999PerGram: number, source: string) {
+function buildSpotResult(
+  gold24kPerGram: number,
+  silver999PerGram: number,
+  source: string,
+  marketUpdatedAtIso?: string | null
+) {
   const derived = deriveGoldKaratRates(round2(gold24kPerGram));
   const silver999 = round2(silver999PerGram);
   return {
@@ -209,7 +216,24 @@ function buildSpotResult(gold24kPerGram: number, silver999PerGram: number, sourc
       silver925PerGram: round2(silver999 * 0.925),
     },
     source,
+    marketUpdatedAtIso: marketUpdatedAtIso ?? null,
   };
+}
+
+async function getCachedUsdInr(signal?: AbortSignal): Promise<number | null> {
+  const fxCached = gSpotCache.__fcUsdInrCache;
+  if (fxCached && fxCached.expiresAt > Date.now()) {
+    return fxCached.rate;
+  }
+  const fxRes = await fetch("https://open.er-api.com/v6/latest/USD", { cache: "no-store", signal });
+  if (!fxRes.ok) return fxCached?.rate ?? null;
+  const fxData = await fxRes.json();
+  const usdInr = Number(fxData?.rates?.INR);
+  if (usdInr > 0) {
+    gSpotCache.__fcUsdInrCache = { rate: usdInr, expiresAt: Date.now() + FX_CACHE_TTL_MS };
+    return usdInr;
+  }
+  return fxCached?.rate ?? null;
 }
 
 /**
@@ -220,35 +244,32 @@ function buildSpotResult(gold24kPerGram: number, silver999PerGram: number, sourc
 export async function fetchLiveBullionSpotRates(timeoutMs = 5000): Promise<{
   rates: Omit<MetalRatesConfig, "updatedAtIso">;
   source: string;
+  marketUpdatedAtIso?: string | null;
 } | null> {
   const makeSignal = () =>
     typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
       ? AbortSignal.timeout(timeoutMs)
       : undefined;
 
-  // 1. Primary: Real-time XAU + XAG USD spot × USD/INR FX
+  // 1. Primary: Real-time XAU + XAG USD spot × cached USD/INR FX
   try {
     const signal = makeSignal();
-    const [xauRes, xagRes, fxRes] = await Promise.all([
+    const [xauRes, xagRes, usdInr] = await Promise.all([
       fetch("https://api.gold-api.com/price/XAU", { cache: "no-store", signal }),
       fetch("https://api.gold-api.com/price/XAG", { cache: "no-store", signal }),
-      fetch("https://open.er-api.com/v6/latest/USD", { cache: "no-store", signal }),
+      getCachedUsdInr(signal),
     ]);
 
-    if (xauRes.ok && xagRes.ok && fxRes.ok) {
-      const [xauData, xagData, fxData] = await Promise.all([
-        xauRes.json(),
-        xagRes.json(),
-        fxRes.json(),
-      ]);
+    if (xauRes.ok && xagRes.ok && usdInr && usdInr > 0) {
+      const [xauData, xagData] = await Promise.all([xauRes.json(), xagRes.json()]);
       const xauUsd = Number(xauData?.price);
       const xagUsd = Number(xagData?.price);
-      const usdInr = Number(fxData?.rates?.INR);
-      if (xauUsd > 0 && xagUsd > 0 && usdInr > 0) {
+      if (xauUsd > 0 && xagUsd > 0) {
         return buildSpotResult(
           (xauUsd * usdInr) / TROY_OZ_GRAMS,
           (xagUsd * usdInr) / TROY_OZ_GRAMS,
-          "Live Spot Bullion (XAU/XAG × INR)"
+          "Live Spot Bullion (XAU/XAG × INR)",
+          typeof xauData?.updatedAt === "string" ? xauData.updatedAt : null
         );
       }
     }

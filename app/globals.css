@@ -509,6 +509,31 @@ main {
   );
 }
 
+@keyframes bullionStreamSlide {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.bullion-stream-track {
+  display: flex;
+  width: max-content;
+  animation: bullionStreamSlide 28s linear infinite;
+}
+
+.bullion-stream-track:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bullion-stream-track {
+    animation: none;
+  }
+}
+
 /* Stagger Animation Helpers */
 .stagger-1 { animation-delay: 40ms; }
 .stagger-2 { animation-delay: 80ms; }
