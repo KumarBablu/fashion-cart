@@ -5,12 +5,31 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { resolveClientStore, type StoreKey } from "@/lib/utils/storeContext";
 
 type TransitionPhase = "idle" | "active" | "vanishing";
+type VeilMode = "nav" | "entrance";
 
 type NavProgressDetail = {
   targetStore?: StoreKey;
   storeSwitch?: boolean;
   autoComplete?: boolean;
+  mode?: VeilMode;
 };
+
+function isStorefrontLandingRoute(pathname: string): boolean {
+  if (
+    pathname.startsWith("/admin") ||
+    pathname.startsWith("/jyomera-") ||
+    pathname.startsWith("/api") ||
+    pathname.startsWith("/checkout") ||
+    pathname.startsWith("/account") ||
+    pathname.startsWith("/login") ||
+    pathname.startsWith("/register") ||
+    pathname.startsWith("/forgot-password") ||
+    pathname.startsWith("/reset-password")
+  ) {
+    return false;
+  }
+  return true;
+}
 
 export default function NavigationProgress() {
   const pathname = usePathname() || "/";
@@ -19,8 +38,10 @@ export default function NavigationProgress() {
   const [progress, setProgress] = useState(0);
   const [displayStore, setDisplayStore] = useState<StoreKey>("garments");
   const [isStoreSwitch, setIsStoreSwitch] = useState(false);
+  const [mode, setMode] = useState<VeilMode>("nav");
 
   const phaseRef = useRef<TransitionPhase>("idle");
+  const modeRef = useRef<VeilMode>("nav");
   const isStoreSwitchRef = useRef(false);
   const startedAtRef = useRef<number>(0);
   const progressTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -51,9 +72,14 @@ export default function NavigationProgress() {
   const triggerVanish = useCallback(() => {
     if (phaseRef.current === "idle") return;
     const elapsed = Date.now() - startedAtRef.current;
-    // Allow a slightly richer bloom when switching between Garments and Jewellery houses
-    const minHoldMs = isStoreSwitchRef.current ? 460 : 180;
+    const minHoldMs =
+      modeRef.current === "entrance"
+        ? 720
+        : isStoreSwitchRef.current
+        ? 460
+        : 200;
     const delayBeforeVanish = Math.max(0, minHoldMs - elapsed);
+    const vanishDurationMs = modeRef.current === "entrance" ? 580 : 420;
 
     if (vanishTimerRef.current) clearTimeout(vanishTimerRef.current);
     vanishTimerRef.current = setTimeout(() => {
@@ -64,7 +90,9 @@ export default function NavigationProgress() {
         setProgress(0);
         isStoreSwitchRef.current = false;
         setIsStoreSwitch(false);
-      }, 390);
+        modeRef.current = "nav";
+        setMode("nav");
+      }, vanishDurationMs);
     }, delayBeforeVanish);
   }, [updatePhase]);
 
@@ -75,16 +103,20 @@ export default function NavigationProgress() {
 
       const nextStore = detail?.targetStore ?? currentResolvedStore;
       const switching = Boolean(detail?.storeSwitch);
+      const nextMode: VeilMode = detail?.mode || "nav";
+
       isStoreSwitchRef.current = switching;
+      modeRef.current = nextMode;
       setDisplayStore(nextStore);
       setIsStoreSwitch(switching);
+      setMode(nextMode);
 
       updatePhase("active");
-      setProgress(28);
+      setProgress(nextMode === "entrance" ? 20 : 28);
 
       progressTimersRef.current.push(
-        setTimeout(() => setProgress(65), 110),
-        setTimeout(() => setProgress(88), 320)
+        setTimeout(() => setProgress(62), 130),
+        setTimeout(() => setProgress(90), 360)
       );
 
       if (detail?.autoComplete) {
@@ -95,36 +127,63 @@ export default function NavigationProgress() {
       // Safety auto-vanish if navigation is aborted/cancelled
       failsafeTimerRef.current = setTimeout(() => {
         triggerVanish();
-      }, 6000);
+      }, 5000);
     },
     [clearAllTimers, currentResolvedStore, triggerVanish, updatePhase]
   );
 
+  // Play the ceremonial JYOMERA vanishing entrance when initially opening the storefront/homepage
   useEffect(() => {
     if (!mountedRef.current) {
       mountedRef.current = true;
+      if (isStorefrontLandingRoute(pathname)) {
+        startNavigation({
+          targetStore: currentResolvedStore,
+          mode: "entrance",
+          autoComplete: true,
+        });
+      }
       return;
     }
+
     if (phaseRef.current === "active") {
       triggerVanish();
     }
-  }, [pathname, searchParams, triggerVanish]);
+  }, [pathname, searchParams, currentResolvedStore, startNavigation, triggerVanish]);
 
   useEffect(() => {
     function inferTargetFromHref(href: string): {
       targetStore: StoreKey;
       storeSwitch: boolean;
+      mode: VeilMode;
+      normalizedPath: string;
     } {
+      let normalizedPath = href;
+      if (href.startsWith("http") && typeof window !== "undefined") {
+        try {
+          const parsed = new URL(href);
+          if (parsed.origin === window.location.origin) {
+            normalizedPath = `${parsed.pathname}${parsed.search}`;
+          }
+        } catch {
+          // keep href
+        }
+      }
+
       const explicitJewellery =
-        href.startsWith("/jewellery") || href.includes("store=jewellery");
+        normalizedPath.startsWith("/jewellery") || normalizedPath.includes("store=jewellery");
       const explicitGarments =
-        href.startsWith("/garments") || href.includes("store=garments");
+        normalizedPath.startsWith("/garments") || normalizedPath.includes("store=garments");
 
       let targetStore: StoreKey = currentResolvedStore;
       if (explicitJewellery) targetStore = "jewellery";
       else if (explicitGarments) targetStore = "garments";
 
-      const isAdminSwitch = href.includes("/admin") && (explicitJewellery || explicitGarments);
+      const isAdminSwitch = normalizedPath.includes("/admin") && (explicitJewellery || explicitGarments);
+      const isHomeOrHousePortal =
+        normalizedPath === "/" ||
+        normalizedPath === "/garments" ||
+        normalizedPath === "/jewellery";
       const isGatewayEntry =
         pathname === "/" && (explicitJewellery || explicitGarments);
       const isCrossHouse =
@@ -134,6 +193,8 @@ export default function NavigationProgress() {
       return {
         targetStore,
         storeSwitch: isGatewayEntry || isCrossHouse || isAdminSwitch,
+        mode: isHomeOrHousePortal ? "entrance" : "nav",
+        normalizedPath,
       };
     }
 
@@ -147,24 +208,50 @@ export default function NavigationProgress() {
 
       if (target.tagName.toLowerCase() === "a") {
         const anchor = target as HTMLAnchorElement;
-        const href = anchor.getAttribute("href");
+        const rawHref = anchor.getAttribute("href");
         if (
-          !href ||
-          href.startsWith("#") ||
-          href.startsWith("http") ||
-          href.startsWith("mailto:") ||
-          href.startsWith("tel:") ||
+          !rawHref ||
+          rawHref.startsWith("#") ||
+          rawHref.startsWith("mailto:") ||
+          rawHref.startsWith("tel:") ||
           anchor.hasAttribute("download") ||
           anchor.target === "_blank"
         ) {
           return;
         }
 
-        if (href === window.location.pathname + window.location.search) {
+        if (rawHref.startsWith("http") && typeof window !== "undefined") {
+          try {
+            if (new URL(rawHref).origin !== window.location.origin) {
+              return;
+            }
+          } catch {
+            return;
+          }
+        }
+
+        const inferred = inferTargetFromHref(rawHref);
+        const currentFull = window.location.pathname + window.location.search;
+
+        // If user clicks Home (/) or the brand logo while already on Home, smoothly scroll up and replay the entrance veil
+        if (inferred.normalizedPath === currentFull) {
+          if (inferred.mode === "entrance") {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            startNavigation({
+              targetStore: inferred.targetStore,
+              storeSwitch: inferred.storeSwitch,
+              mode: "entrance",
+              autoComplete: true,
+            });
+          }
           return;
         }
 
-        startNavigation(inferTargetFromHref(href));
+        startNavigation({
+          targetStore: inferred.targetStore,
+          storeSwitch: inferred.storeSwitch,
+          mode: inferred.mode,
+        });
         return;
       }
 
@@ -200,6 +287,7 @@ export default function NavigationProgress() {
   if (phase === "idle" && progress === 0) return null;
 
   const isJewellery = displayStore === "jewellery";
+  const isEntrance = mode === "entrance";
 
   return (
     <>
@@ -226,24 +314,45 @@ export default function NavigationProgress() {
       {/* Centered Vanishing JYOMERA Brand & Respective House Crest Veil */}
       <div
         data-phase={phase}
-        className={`jyomera-nav-veil fixed inset-0 z-[99998] pointer-events-none flex items-center justify-center backdrop-blur-[7px] ${
-          isJewellery ? "bg-[#F5F6FA]/58" : "bg-[#FAF6F0]/55"
+        data-mode={mode}
+        className={`jyomera-nav-veil fixed inset-0 z-[99998] pointer-events-none flex items-center justify-center ${
+          isEntrance ? "backdrop-blur-[14px]" : "backdrop-blur-[7px]"
+        } ${
+          isJewellery
+            ? isEntrance
+              ? "bg-[#F5F6FA]/86"
+              : "bg-[#F5F6FA]/58"
+            : isEntrance
+            ? "bg-[#FAF6F0]/88"
+            : "bg-[#FAF6F0]/55"
         }`}
         aria-hidden="true"
       >
-        <div className="jyomera-nav-emblem relative flex flex-col items-center gap-3.5 px-6">
+        <div className="jyomera-nav-emblem relative flex flex-col items-center gap-4 px-6">
           {/* Expanding Luxury Halo */}
           <div
-            className="jyomera-nav-halo absolute -inset-8 rounded-full pointer-events-none"
+            className="jyomera-nav-halo absolute -inset-12 rounded-full pointer-events-none"
             style={{
               background: isJewellery
-                ? "radial-gradient(circle, rgba(197,160,89,0.34) 0%, rgba(212,218,230,0.16) 52%, transparent 74%)"
-                : "radial-gradient(circle, rgba(164,93,61,0.28) 0%, rgba(17,29,50,0.14) 52%, transparent 74%)",
+                ? "radial-gradient(circle, rgba(197,160,89,0.42) 0%, rgba(212,218,230,0.2) 52%, transparent 74%)"
+                : "radial-gradient(circle, rgba(164,93,61,0.36) 0%, rgba(17,29,50,0.16) 52%, transparent 74%)",
             }}
           />
 
           {/* Respective House Orbital Crest */}
-          <div className="relative h-24 w-24 flex items-center justify-center">
+          <div className={`relative flex items-center justify-center ${isEntrance ? "h-28 w-28" : "h-24 w-24"}`}>
+            {/* Outer Counter-Rotating Filigree Ring on Entrance */}
+            {isEntrance && (
+              <div
+                className="jyomera-nav-ring-outer absolute -inset-2.5 rounded-full border border-dashed"
+                style={{
+                  borderColor: isJewellery
+                    ? "rgba(184, 147, 72, 0.45)"
+                    : "rgba(164, 93, 61, 0.38)",
+                }}
+              />
+            )}
+
             <div
               className="jyomera-nav-ring absolute inset-0 rounded-full border-2 border-transparent"
               style={{
@@ -256,18 +365,20 @@ export default function NavigationProgress() {
 
             {/* Inner House Medallion */}
             <div
-              className={`relative h-[74px] w-[74px] rounded-full flex items-center justify-center p-3.5 shadow-2xl border ${
+              className={`relative rounded-full flex items-center justify-center shadow-2xl border ${
+                isEntrance ? "h-[86px] w-[86px] p-4" : "h-[74px] w-[74px] p-3.5"
+              } ${
                 isJewellery
-                  ? "bg-gradient-to-br from-[#171B24] via-[#252C3B] to-[#11141C] border-[#D4B46A]/85 shadow-[0_16px_40px_-8px_rgba(23,27,36,0.6)]"
-                  : "bg-gradient-to-br from-[#111D32] via-[#1B2C4A] to-[#0B1220] border-[#E6C4AD]/75 shadow-[0_16px_40px_-8px_rgba(17,29,50,0.58)]"
+                  ? "bg-gradient-to-br from-[#171B24] via-[#252C3B] to-[#11141C] border-[#D4B46A]/85 shadow-[0_18px_48px_-8px_rgba(23,27,36,0.62)]"
+                  : "bg-gradient-to-br from-[#111D32] via-[#1B2C4A] to-[#0B1220] border-[#E6C4AD]/75 shadow-[0_18px_48px_-8px_rgba(17,29,50,0.6)]"
               }`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/jyomera-monogram.svg"
                 alt=""
-                width={44}
-                height={44}
+                width={48}
+                height={48}
                 className="w-full h-full object-contain"
               />
 
@@ -285,33 +396,41 @@ export default function NavigationProgress() {
           </div>
 
           {/* Editorial Brand & House Wordmark */}
-          <div className="text-center space-y-1">
+          <div className="text-center space-y-1.5 flex flex-col items-center">
             <span
-              className={`block font-serif text-xl sm:text-2xl font-semibold tracking-[0.34em] pl-[0.34em] ${
-                isJewellery ? "text-[#171B24]" : "text-[#111D32]"
-              }`}
+              className={`block font-serif font-semibold tracking-[0.38em] pl-[0.38em] ${
+                isEntrance ? "text-2xl sm:text-3xl" : "text-xl sm:text-2xl"
+              } ${isJewellery ? "text-[#171B24]" : "text-[#111D32]"}`}
               style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
             >
               JYOMERA
             </span>
-            <span
-              className={`inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[9px] sm:text-[10px] font-extrabold uppercase tracking-[0.22em] border shadow-2xs ${
-                isJewellery
-                  ? "bg-[#171B24] text-[#F2E3BF] border-[#D4B46A]/65"
-                  : "bg-[#111D32] text-[#F5E4D8] border-[#A45D3D]/60"
+
+            {/* Fine Metallic Entrance Hairline */}
+            <div
+              className="jyomera-nav-divider h-[1px] w-28"
+              style={{
+                background: isJewellery
+                  ? "linear-gradient(90deg, transparent, #B89348, transparent)"
+                  : "linear-gradient(90deg, transparent, #A45D3D, transparent)",
+              }}
+            />
+
+            <p
+              className={`jyomera-nav-subline text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.28em] pl-[0.28em] ${
+                isJewellery ? "text-[#6D5627]" : "text-[#7A432A]"
               }`}
             >
-              <span>{isJewellery ? "💍" : "👗"}</span>
-              <span>
-                {isStoreSwitch
-                  ? isJewellery
-                    ? "Imperial Jewellery House"
-                    : "Garments Couture Atelier"
-                  : isJewellery
-                  ? "Imperial Jewels"
-                  : "Luxury Atelier"}
-              </span>
-            </span>
+              {isEntrance
+                ? "Couture Apparel & Imperial Jewels"
+                : isStoreSwitch
+                ? isJewellery
+                  ? "Imperial Jewellery House"
+                  : "Garments Couture Atelier"
+                : isJewellery
+                ? "Imperial Jewels"
+                : "Luxury Atelier"}
+            </p>
           </div>
         </div>
       </div>

@@ -14,6 +14,7 @@ export function triggerBrandLogoTransition(options?: {
   targetStore?: StoreKey;
   storeSwitch?: boolean;
   autoComplete?: boolean;
+  mode?: "nav" | "entrance";
 }) {
   if (typeof window === "undefined") return;
   window.dispatchEvent(

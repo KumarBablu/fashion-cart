@@ -707,6 +707,7 @@ dialog.fc-modal-dialog::backdrop {
 .jyomera-nav-veil {
   opacity: 0;
   transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity;
 }
 
 .jyomera-nav-veil[data-phase="active"] {
@@ -715,41 +716,89 @@ dialog.fc-modal-dialog::backdrop {
 
 .jyomera-nav-veil[data-phase="vanishing"] {
   opacity: 0;
-  transition: opacity 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.jyomera-nav-veil[data-mode="entrance"][data-phase="vanishing"] {
+  opacity: 0;
+  transition: opacity 580ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .jyomera-nav-emblem {
   transform: scale(0.92);
   opacity: 0;
+  will-change: transform, opacity;
+}
+
+.jyomera-nav-divider {
+  transform: scaleX(0.15);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.jyomera-nav-subline {
+  transform: translateY(6px);
+  opacity: 0;
+  will-change: transform, opacity;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .jyomera-nav-veil[data-phase="active"] .jyomera-nav-emblem {
-    animation: jyomeraLogoReveal 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: jyomeraLogoReveal 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .jyomera-nav-veil[data-mode="entrance"][data-phase="active"] .jyomera-nav-emblem {
+    animation: jyomeraEntranceBloom 540ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .jyomera-nav-veil[data-phase="active"] .jyomera-nav-divider {
+    animation: jyomeraLineReveal 480ms cubic-bezier(0.22, 1, 0.36, 1) 110ms forwards;
+  }
+
+  .jyomera-nav-veil[data-phase="active"] .jyomera-nav-subline {
+    animation: jyomeraSublineReveal 440ms cubic-bezier(0.22, 1, 0.36, 1) 160ms forwards;
   }
 
   .jyomera-nav-veil[data-phase="vanishing"] .jyomera-nav-emblem {
-    animation: jyomeraLogoVanish 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: jyomeraLogoVanish 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .jyomera-nav-veil[data-mode="entrance"][data-phase="vanishing"] .jyomera-nav-emblem {
+    animation: jyomeraEntranceVanish 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
 
   .jyomera-nav-veil[data-phase="vanishing"] .jyomera-nav-halo {
-    animation: jyomeraHaloExpand 380ms ease-out forwards;
+    animation: jyomeraHaloExpand 480ms ease-out forwards;
+  }
+
+  .jyomera-nav-veil[data-phase="vanishing"] .jyomera-nav-divider,
+  .jyomera-nav-veil[data-phase="vanishing"] .jyomera-nav-subline {
+    opacity: 0;
+    transition: opacity 260ms ease-out;
   }
 
   .jyomera-nav-ring {
     animation: jyomeraOrbit 1.6s linear infinite;
   }
+
+  .jyomera-nav-ring-outer {
+    animation: jyomeraOrbitReverse 3.4s linear infinite;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .jyomera-nav-veil[data-phase="active"] .jyomera-nav-emblem {
-    transform: scale(1);
+  .jyomera-nav-veil[data-phase="active"] .jyomera-nav-emblem,
+  .jyomera-nav-veil[data-phase="active"] .jyomera-nav-divider,
+  .jyomera-nav-veil[data-phase="active"] .jyomera-nav-subline {
+    transform: none;
     opacity: 1;
     transition: opacity 160ms ease-out;
   }
 
-  .jyomera-nav-veil[data-phase="vanishing"] .jyomera-nav-emblem {
-    transform: scale(1);
+  .jyomera-nav-veil[data-phase="vanishing"] .jyomera-nav-emblem,
+  .jyomera-nav-veil[data-phase="vanishing"] .jyomera-nav-divider,
+  .jyomera-nav-veil[data-phase="vanishing"] .jyomera-nav-subline {
+    transform: none;
     opacity: 0;
     transition: opacity 200ms ease-out;
   }
@@ -766,6 +815,43 @@ dialog.fc-modal-dialog::backdrop {
   }
 }
 
+@keyframes jyomeraEntranceBloom {
+  0% {
+    opacity: 0;
+    transform: scale(0.76) translateY(14px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.02) translateY(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes jyomeraLineReveal {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.1);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes jyomeraSublineReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @keyframes jyomeraLogoVanish {
   0% {
     opacity: 1;
@@ -777,14 +863,25 @@ dialog.fc-modal-dialog::backdrop {
   }
 }
 
-@keyframes jyomeraHaloExpand {
+@keyframes jyomeraEntranceVanish {
   0% {
-    opacity: 0.7;
-    transform: scale(0.95);
+    opacity: 1;
+    transform: scale(1) translateY(0);
   }
   100% {
     opacity: 0;
-    transform: scale(1.45);
+    transform: scale(1.18) translateY(-10px);
+  }
+}
+
+@keyframes jyomeraHaloExpand {
+  0% {
+    opacity: 0.78;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
   }
 }
 
@@ -794,5 +891,14 @@ dialog.fc-modal-dialog::backdrop {
   }
   100% {
     transform: rotate(360deg);
+  }
+}
+
+@keyframes jyomeraOrbitReverse {
+  0% {
+    transform: rotate(360deg);
+  }
+  100% {
+    transform: rotate(0deg);
   }
 }
