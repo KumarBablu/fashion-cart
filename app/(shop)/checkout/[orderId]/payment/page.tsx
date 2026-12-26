@@ -3,12 +3,13 @@
 import { useEffect, useState, useRef, Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { formatINR } from "@/lib/format";
 import { useToast } from "@/components/providers/ToastProvider";
 import WhatsAppConciergeButton from "@/components/ui/WhatsAppConciergeButton";
 import DynamicUpiQr from "@/components/payments/DynamicUpiQr";
 import { trackPurchase } from "@/lib/pixel";
+import { pushWithBrandLogo } from "@/lib/utils/navigateWithLogo";
 
 type OrderItemData = {
   id: string;
@@ -80,6 +81,7 @@ function PaymentContent({ params }: { params: Promise<{ orderId: string }> }) {
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const uploadFormRef = useRef<HTMLFormElement | null>(null);
+  const router = useRouter();
   const searchParams = useSearchParams();
   const { success, error: toastError } = useToast();
 
@@ -149,9 +151,12 @@ function PaymentContent({ params }: { params: Promise<{ orderId: string }> }) {
         }),
       ]);
 
-      const rzpData = await res.json();
-      if (!res.ok || !rzpData.success) {
-        toastError("Gateway Error", rzpData.error || "Could not launch Razorpay.");
+      const rzpData = await res.json().catch(() => null);
+      if (!res.ok || !rzpData?.success) {
+        toastError(
+          "Payment Unavailable",
+          "Online payment is temporarily unavailable. Please try QR/UPI below or contact Concierge."
+        );
         setSubmittingRazorpay(false);
         setPaymentLoadingStage(null);
         return;
@@ -159,7 +164,7 @@ function PaymentContent({ params }: { params: Promise<{ orderId: string }> }) {
 
       const RazorpayWindow = (window as unknown as { Razorpay: any }).Razorpay;
       if (!sdkLoaded || !RazorpayWindow) {
-        toastError("Loading", "Payment gateway library took too long to load. Please try again.");
+        toastError("Please Retry", "Authorization took a moment. Please try again or pay via UPI QR below.");
         setSubmittingRazorpay(false);
         setPaymentLoadingStage(null);
         return;
@@ -206,41 +211,41 @@ function PaymentContent({ params }: { params: Promise<{ orderId: string }> }) {
               }),
             });
 
-            const verifyData = await verifyRes.json();
+            const verifyData = await verifyRes.json().catch(() => null);
             setSubmittingRazorpay(false);
             setPaymentLoadingStage(null);
 
-            if (verifyRes.ok && verifyData.success) {
+            if (verifyRes.ok && verifyData?.success) {
               trackPurchase({
                 orderId,
                 numItems: data.order.items?.reduce((sum, i) => sum + i.quantity, 0),
                 value: Number(data.order.total),
               });
-              success("Payment Verified! 🎉", "Your order has been officially confirmed.");
-              fetch(`/api/orders/${orderId}`).then((r) => r.json()).then(setData);
+              success("Order Confirmed! 🎉", "Your order has been officially confirmed.");
+              const storeQs = activeStore === "jewellery" ? "?store=jewellery" : "";
+              pushWithBrandLogo(router, `/account/orders/${orderId}${storeQs}`, activeStore);
             } else {
-              toastError("Verification Issue", verifyData.error || "Payment verification pending.");
+              toastError("Verification in Progress", "Your payment was received and is being confirmed shortly.");
             }
           } catch {
             setSubmittingRazorpay(false);
             setPaymentLoadingStage(null);
-            toastError("Payment Recorded", "Payment completed. Verifying status...");
+            toastError("Payment Recorded", "Payment completed. Confirming status...");
           }
         },
       };
 
       const razorpayInstance = new RazorpayWindow(options);
-      razorpayInstance.on("payment.failed", function (failResponse: any) {
+      razorpayInstance.on("payment.failed", function () {
         setSubmittingRazorpay(false);
         setPaymentLoadingStage(null);
-        const reason = failResponse?.error?.description || "Payment was not completed.";
-        setError(`Payment failed: ${reason}`);
+        setError("Online payment could not be completed right now. Please try another method or pay via UPI QR below.");
       });
 
       setPaymentLoadingStage(null);
       razorpayInstance.open();
     } catch {
-      setError("Network error connecting to payment gateway.");
+      setError("Network issue while connecting to checkout. Please try again.");
       setSubmittingRazorpay(false);
       setPaymentLoadingStage(null);
     }
@@ -871,36 +876,46 @@ function PaymentContent({ params }: { params: Promise<{ orderId: string }> }) {
         </form>
       </div>
 
-      {/* Luxury Secure Gateway Loading Overlay */}
+      {/* JYOMERA Private Checkout Transition Overlay */}
       {paymentLoadingStage && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-neutral-900 rounded-3xl p-8 max-w-sm w-full text-center space-y-4 shadow-2xl border border-fc-border animate-in zoom-in-95 duration-200">
-            <div className="relative w-14 h-14 mx-auto flex items-center justify-center">
+        <div className="fixed inset-0 z-[99999] bg-[#FAF7F2]/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl p-8 max-w-sm w-full text-center space-y-4 shadow-2xl border border-fc-border animate-in zoom-in-95 duration-200">
+            <div className="relative w-16 h-16 mx-auto flex items-center justify-center">
               <div
-                className="w-14 h-14 border-3 rounded-full animate-spin"
+                className="absolute inset-0 border-2 rounded-full animate-spin"
                 style={{
-                  borderColor: searchParams.get("store") === "jewellery" ? "#C59B27" : "#111D32",
+                  borderColor: searchParams.get("store") === "jewellery" ? "#C5A059" : "#111D32",
                   borderTopColor: "transparent",
                 }}
               />
-              <span className="absolute text-lg">🔒</span>
+              <div
+                className={`h-12 w-12 rounded-full flex items-center justify-center p-2.5 shadow-md ${
+                  searchParams.get("store") === "jewellery" ? "bg-[#171B24]" : "bg-[#111D32]"
+                }`}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/jyomera-monogram.svg" alt="" className="w-full h-full object-contain" />
+              </div>
             </div>
 
             <div className="space-y-1.5">
-              <h3 className="font-display font-bold text-base text-fc-text dark:text-white">
+              <span className="block text-[10px] font-bold uppercase tracking-[0.28em] text-fc-accent">
+                JYOMERA
+              </span>
+              <h3 className="font-display font-bold text-base text-fc-text">
                 {paymentLoadingStage === "VERIFYING"
-                  ? "Verifying Payment & Invoicing…"
-                  : "Connecting Secure Gateway…"}
+                  ? "Confirming Your Order…"
+                  : "Preparing Private Checkout…"}
               </h3>
               <p className="text-xs text-fc-text-dim leading-relaxed">
                 {paymentLoadingStage === "VERIFYING"
-                  ? "Payment received! Auto-confirming your order and preparing your tax invoice. Please do not refresh."
-                  : "Please wait a moment while we initialize your secure encrypted checkout session…"}
+                  ? "Payment authorized! Preparing your order summary and tax invoice."
+                  : "Please wait a brief moment while we secure your protected order session…"}
               </p>
             </div>
 
-            <div className="pt-2 flex items-center justify-center gap-2 text-[10px] text-emerald-800 dark:text-emerald-300 font-semibold bg-emerald-50 dark:bg-emerald-950/40 py-2 px-4 rounded-full border border-emerald-200 dark:border-emerald-800">
-              <span>🛡️ 256-Bit SSL Encrypted Handshake</span>
+            <div className="pt-1 flex items-center justify-center gap-2 text-[10px] text-fc-badge-fg font-bold bg-fc-badge-bg py-2 px-4 rounded-full border border-fc-accent/30">
+              <span>✦ JYOMERA Protected Checkout</span>
             </div>
           </div>
         </div>

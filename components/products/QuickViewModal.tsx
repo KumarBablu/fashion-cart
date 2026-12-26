@@ -11,6 +11,7 @@ import ProductImageLightbox from "./ProductImageLightbox";
 import BuyNowSizeModal, { type BuyNowVariant } from "./BuyNowSizeModal";
 import { normalizeImageUrl } from "@/lib/utils/imageUrl";
 import { trackAddToCart } from "@/lib/pixel";
+import { pushWithBrandLogo, triggerBrandLogoTransition } from "@/lib/utils/navigateWithLogo";
 
 type Variant = {
   id: string;
@@ -165,20 +166,19 @@ export default function QuickViewModal({
     const currentStore = resolveQuickViewStore();
     const checkoutUrl = `/checkout?direct=true&variantId=${chosenVariant.id}&quantity=${chosenQty}&store=${currentStore}`;
 
+    setBuyNowModalOpen(false);
+    onClose();
     setBuyNowLoading(true);
+    triggerBrandLogoTransition({ targetStore: currentStore });
     try {
       const meRes = await fetch("/api/auth/me");
       const meData = meRes.ok ? await meRes.json().catch(() => null) : null;
-      setBuyNowModalOpen(false);
-      onClose();
       if (!meData?.user) {
         router.push(`/login?next=${encodeURIComponent(checkoutUrl)}`);
         return;
       }
       router.push(checkoutUrl);
     } catch {
-      setBuyNowModalOpen(false);
-      onClose();
       router.push(checkoutUrl);
     } finally {
       setBuyNowLoading(false);
@@ -194,6 +194,9 @@ export default function QuickViewModal({
     const currentStore = resolveQuickViewStore();
 
     setAdding(true);
+    if (goToCheckout) {
+      triggerBrandLogoTransition({ targetStore: currentStore });
+    }
     try {
       const res = await fetch(`/api/cart?store=${currentStore}`, {
         method: "POST",
@@ -206,7 +209,7 @@ export default function QuickViewModal({
         const nextTarget = goToCheckout
           ? `/checkout?direct=true&variantId=${selectedVariant.id}&quantity=${quantity}&store=${currentStore}`
           : `/products/${product?.slug}${currentStore === "jewellery" ? "?store=jewellery" : ""}`;
-        router.push(`/login?next=${encodeURIComponent(nextTarget)}`);
+        pushWithBrandLogo(router, `/login?next=${encodeURIComponent(nextTarget)}`, currentStore);
         return;
       }
 
@@ -220,7 +223,11 @@ export default function QuickViewModal({
         window.dispatchEvent(new CustomEvent("cart-updated"));
         if (goToCheckout) {
           onClose();
-          router.push(`/checkout?direct=true&variantId=${selectedVariant.id}&quantity=${quantity}&store=${currentStore}`);
+          pushWithBrandLogo(
+            router,
+            `/checkout?direct=true&variantId=${selectedVariant.id}&quantity=${quantity}&store=${currentStore}`,
+            currentStore
+          );
           return;
         }
         success("Added to Cart! 🛍️", `${product?.name} (${colour}/${size})`);
@@ -229,7 +236,11 @@ export default function QuickViewModal({
         const data = await res.json();
         if (goToCheckout) {
           onClose();
-          router.push(`/checkout?direct=true&variantId=${selectedVariant.id}&quantity=${quantity}&store=${currentStore}`);
+          pushWithBrandLogo(
+            router,
+            `/checkout?direct=true&variantId=${selectedVariant.id}&quantity=${quantity}&store=${currentStore}`,
+            currentStore
+          );
           return;
         }
         error("Could not add", data.error || "Please try again.");
@@ -237,7 +248,11 @@ export default function QuickViewModal({
     } catch {
       if (goToCheckout) {
         onClose();
-        router.push(`/checkout?direct=true&variantId=${selectedVariant.id}&quantity=${quantity}&store=${currentStore}`);
+        pushWithBrandLogo(
+          router,
+          `/checkout?direct=true&variantId=${selectedVariant.id}&quantity=${quantity}&store=${currentStore}`,
+          currentStore
+        );
         return;
       }
       error("Network Error", "Unable to connect to server.");
@@ -411,7 +426,8 @@ export default function QuickViewModal({
                       type="button"
                       onClick={() => {
                         onClose();
-                        router.push("/cart");
+                        const s = resolveQuickViewStore();
+                        pushWithBrandLogo(router, `/cart${s === "jewellery" ? "?store=jewellery" : ""}`, s);
                       }}
                       className="flex-1 py-3 px-4 rounded-full text-xs font-black uppercase tracking-wider bg-[#0C3B2E] text-white hover:bg-[#145241] transition-all cursor-pointer shadow-md flex items-center justify-center gap-1.5 animate-in fade-in"
                     >

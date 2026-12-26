@@ -1,8 +1,9 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getDb } from "@/lib/db";
 import { createOrder, CheckoutError } from "@/lib/orders/create-order";
 import { createRazorpayOrder, getRazorpayCredentials } from "@/lib/payments/razorpay";
+import { recomputeOrderFinanceLedger } from "@/lib/finance/ledger";
 import { checkoutSchema } from "@/lib/validation/schemas";
 
 export async function POST(req: NextRequest) {
@@ -16,7 +17,8 @@ export async function POST(req: NextRequest) {
     const store = (body?.store === "jewellery" ? "jewellery" : "garments") as "garments" | "jewellery";
     const db = getDb(store);
 
-    let order;
+    let order: any;
+    let isNewlyCreated = false;
 
     // Check if an existing pending order ID was passed (e.g. from payment desk retry)
     if (body?.existingOrderId) {
@@ -26,7 +28,6 @@ export async function POST(req: NextRequest) {
       });
 
       if (!order) {
-        // Check other store database
         const altStore = store === "jewellery" ? "garments" : "jewellery";
         order = await getDb(altStore).order.findFirst({
           where: { id: body.existingOrderId, user: { email: user.email } },
@@ -42,7 +43,6 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "This order is already paid and confirmed." }, { status: 400 });
       }
     } else {
-      // Validate checkout form input
       const parsed = checkoutSchema.safeParse({
         addressId: body?.addressId,
         couponCode: body?.couponCode,
@@ -54,10 +54,13 @@ export async function POST(req: NextRequest) {
       });
 
       if (!parsed.success) {
-        return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid checkout details." }, { status: 400 });
+        return NextResponse.json(
+          { error: parsed.error.issues[0]?.message || "Invalid checkout details." },
+          { status: 400 }
+        );
       }
 
-      // Create new order with ONLINE_GATEWAY payment method
+      isNewlyCreated = true;
       order = await createOrder(user.id, parsed.data.addressId, {
         couponCode: parsed.data.couponCode,
         paymentMethod: "ONLINE_GATEWAY",
@@ -65,32 +68,25 @@ export async function POST(req: NextRequest) {
         store,
         variantId: parsed.data.variantId,
         quantity: parsed.data.quantity,
+        deferLedger: true,
       });
     }
-
-    // Fetch full order with items for rich metadata
-    const fullOrder = await db.order.findUnique({
-      where: { id: order.id },
-      include: { items: true, user: true },
-    });
 
     const totalAmount = Number(order.total);
     if (totalAmount <= 0) {
       return NextResponse.json({ error: "Invalid payable order amount." }, { status: 400 });
     }
 
-    const addressSnapshot = (fullOrder?.shippingAddressSnapshot || order.shippingAddressSnapshot) as Record<string, string> | null;
+    const addressSnapshot = order.shippingAddressSnapshot as Record<string, string> | null;
     const appUrl = process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || "https://jyomera.vercel.app";
 
-    // Format rich items summary for the Razorpay transaction dashboard
-    const itemsSummary = fullOrder?.items?.length
-      ? fullOrder.items
-          .map((it) => `${it.productNameSnapshot} (${it.sizeSnapshot || "Std"}) × ${it.quantity}`)
+    const itemsSummary = order.items?.length
+      ? order.items
+          .map((it: any) => `${it.productNameSnapshot} (${it.sizeSnapshot || "Std"}) × ${it.quantity}`)
           .join(", ")
           .slice(0, 240)
       : "Boutique Items";
 
-    // Create official order on Razorpay servers with comprehensive metadata
     const rzpOrder = await createRazorpayOrder({
       amountInRupees: totalAmount,
       receipt: order.orderNumber.slice(0, 40),
@@ -105,22 +101,31 @@ export async function POST(req: NextRequest) {
         deliveryState: (addressSnapshot?.state || "").slice(0, 40),
         pinCode: (addressSnapshot?.pinCode || "").slice(0, 10),
         itemsSummary,
-        itemCount: String(fullOrder?.items?.length || 1),
+        itemCount: String(order.items?.length || 1),
         adminOrderUrl: `${appUrl}/admin/orders/${order.id}`,
         invoiceRef: `INV-${order.orderNumber}`,
       },
     });
 
-    // Save Razorpay order ID to payment record for integrity verification
-    await db.payment.updateMany({
-      where: { orderId: order.id },
-      data: {
-        paymentMetadata: {
-          razorpayOrderId: rzpOrder.id,
-          orderNumber: order.orderNumber,
-          store,
-        },
-      },
+    // Persist metadata & initial finance ledger asynchronously after sending the fast checkout response
+    after(async () => {
+      try {
+        await db.payment.updateMany({
+          where: { orderId: order.id },
+          data: {
+            paymentMetadata: {
+              razorpayOrderId: rzpOrder.id,
+              orderNumber: order.orderNumber,
+              store,
+            },
+          },
+        });
+        if (isNewlyCreated) {
+          await recomputeOrderFinanceLedger(store, order.id, undefined, db);
+        }
+      } catch (bgErr) {
+        console.error("Deferred payment metadata/ledger sync error:", bgErr);
+      }
     });
 
     const { keyId } = getRazorpayCredentials();
@@ -131,7 +136,7 @@ export async function POST(req: NextRequest) {
       orderNumber: order.orderNumber,
       store,
       razorpayOrderId: rzpOrder.id,
-      amount: rzpOrder.amount, // in paise
+      amount: rzpOrder.amount,
       currency: rzpOrder.currency,
       keyId,
       customer: {
@@ -141,11 +146,14 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (err: unknown) {
-    console.error("Razorpay order creation error:", err);
+    // Log gateway/server internals privately on server; never expose technical details to customers
+    console.error("Gateway order creation error:", err);
     if (err instanceof CheckoutError) {
       return NextResponse.json({ error: err.message, code: err.code }, { status: 400 });
     }
-    const message = err instanceof Error ? err.message : "Failed to initialize payment gateway.";
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json(
+      { error: "Online payment is temporarily unavailable right now. Please try again or choose Cash on Delivery." },
+      { status: 500 }
+    );
   }
 }

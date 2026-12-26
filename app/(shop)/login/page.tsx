@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import AuthCard from "@/components/AuthCard";
 import { useToast } from "@/components/providers/ToastProvider";
+import { triggerBrandLogoTransition } from "@/lib/utils/navigateWithLogo";
 
 function LoginForm() {
   const router = useRouter();
@@ -68,11 +69,15 @@ function LoginForm() {
 
       if (data.user?.role === "ADMIN") {
         success("Administrator Portal 👑", "Redirecting to Admin Management Console...");
+        triggerBrandLogoTransition();
         window.location.href = "/admin/dashboard";
         return;
       }
 
       success("Welcome Back! 👋", `Logged in as ${data.user?.name || "Customer"}`);
+      triggerBrandLogoTransition({
+        targetStore: next.includes("store=jewellery") ? "jewellery" : undefined,
+      });
       window.location.href = next;
     } catch {
       setError("Network error while attempting to login.");

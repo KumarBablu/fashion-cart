@@ -9,6 +9,7 @@ import { useToast } from "@/components/providers/ToastProvider";
 import WhatsAppConciergeButton from "@/components/ui/WhatsAppConciergeButton";
 import { normalizeImageUrl } from "@/lib/utils/imageUrl";
 import { trackViewContent, trackAddToCart } from "@/lib/pixel";
+import { pushWithBrandLogo, triggerBrandLogoTransition } from "@/lib/utils/navigateWithLogo";
 import JewelleryDetailsSection from "./JewelleryDetailsSection";
 
 const SizeGuideModal = dynamic(() => import("./SizeGuideModal"), { ssr: false });
@@ -236,6 +237,11 @@ export default function ProductDetailClient({
     return isJewel ? "jewellery" : "garments";
   }
 
+  useEffect(() => {
+    router.prefetch("/cart");
+    router.prefetch("/checkout");
+  }, [router]);
+
   async function handleConfirmBuyNow(chosenVariant: BuyNowVariant, chosenQty: number) {
     const currentStore = resolveCurrentStore();
     setColour(chosenVariant.colour);
@@ -243,18 +249,19 @@ export default function ProductDetailClient({
     setQuantity(chosenQty);
 
     const checkoutUrl = `/checkout?direct=true&variantId=${chosenVariant.id}&quantity=${chosenQty}&store=${currentStore}`;
+    setBuyNowModalOpen(false);
     setBuyNowLoading(true);
+    triggerBrandLogoTransition({ targetStore: currentStore });
+
     try {
       const meRes = await fetch("/api/auth/me");
       const meData = meRes.ok ? await meRes.json().catch(() => null) : null;
-      setBuyNowModalOpen(false);
       if (!meData?.user) {
         router.push(`/login?next=${encodeURIComponent(checkoutUrl)}`);
         return;
       }
       router.push(checkoutUrl);
     } catch {
-      setBuyNowModalOpen(false);
       router.push(checkoutUrl);
     } finally {
       setBuyNowLoading(false);
@@ -270,6 +277,9 @@ export default function ProductDetailClient({
     const currentStore = resolveCurrentStore();
 
     setAdding(true);
+    if (redirectToCheckout) {
+      triggerBrandLogoTransition({ targetStore: currentStore });
+    }
     try {
       const res = await fetch(`/api/cart?store=${currentStore}`, {
         method: "POST",
@@ -281,7 +291,7 @@ export default function ProductDetailClient({
         const nextTarget = redirectToCheckout
           ? `/checkout?direct=true&variantId=${selected.id}&quantity=${quantity}&store=${currentStore}`
           : `/products/${product.slug}${currentStore === "jewellery" ? "?store=jewellery" : ""}`;
-        router.push(`/login?next=${encodeURIComponent(nextTarget)}`);
+        pushWithBrandLogo(router, `/login?next=${encodeURIComponent(nextTarget)}`, currentStore);
         return;
       }
 
@@ -294,22 +304,33 @@ export default function ProductDetailClient({
         });
         window.dispatchEvent(new CustomEvent("cart-updated"));
         if (redirectToCheckout) {
-          router.push(`/checkout?direct=true&variantId=${selected.id}&quantity=${quantity}&store=${currentStore}`);
+          pushWithBrandLogo(
+            router,
+            `/checkout?direct=true&variantId=${selected.id}&quantity=${quantity}&store=${currentStore}`,
+            currentStore
+          );
           return;
         }
         success("Added to Bag! 🛍️", `${product.name} (${colour}/${size})`);
       } else {
         const data = await res.json();
         if (redirectToCheckout) {
-          // If item already in cart or stock warning, still proceed to checkout
-          router.push(`/checkout?direct=true&variantId=${selected.id}&quantity=${quantity}&store=${currentStore}`);
+          pushWithBrandLogo(
+            router,
+            `/checkout?direct=true&variantId=${selected.id}&quantity=${quantity}&store=${currentStore}`,
+            currentStore
+          );
           return;
         }
         error("Error", data.error || "Could not add to cart.");
       }
     } catch {
       if (redirectToCheckout) {
-        router.push(`/checkout?direct=true&variantId=${selected.id}&quantity=${quantity}&store=${currentStore}`);
+        pushWithBrandLogo(
+          router,
+          `/checkout?direct=true&variantId=${selected.id}&quantity=${quantity}&store=${currentStore}`,
+          currentStore
+        );
         return;
       }
       error("Network error", "Unable to reach server.");
@@ -327,7 +348,8 @@ export default function ProductDetailClient({
       });
 
       if (res.status === 401) {
-        router.push(`/login?next=/products/${product.slug}`);
+        const curStore = resolveCurrentStore();
+        pushWithBrandLogo(router, `/login?next=/products/${product.slug}`, curStore);
         return;
       }
 
@@ -670,7 +692,7 @@ export default function ProductDetailClient({
               {selected && cartVariantIds.includes(selected.id) ? (
                 <button
                   type="button"
-                  onClick={() => router.push("/cart")}
+                  onClick={() => pushWithBrandLogo(router, `/cart${isJewelleryItem ? "?store=jewellery" : ""}`, isJewelleryItem ? "jewellery" : "garments")}
                   className="flex-1 rounded-full border border-fc-primary bg-fc-primary hover:bg-fc-primary-hover text-white py-3.5 text-xs font-black uppercase tracking-wider transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer group animate-in fade-in"
                 >
                   <span className="text-sm">🛍️</span>
@@ -1078,7 +1100,7 @@ export default function ProductDetailClient({
             {cartVariantIds.includes(selected.id) ? (
               <button
                 type="button"
-                onClick={() => router.push("/cart")}
+                onClick={() => pushWithBrandLogo(router, `/cart${isJewelleryItem ? "?store=jewellery" : ""}`, isJewelleryItem ? "jewellery" : "garments")}
                 className="shrink-0 px-5 sm:px-7 py-2.5 rounded-full bg-gradient-to-r from-[#1E232E] to-[#2F3748] text-[#F5E7C4] border border-[#C5A059]/45 text-xs font-extrabold uppercase tracking-wider shadow-md hover:brightness-110 transition-all cursor-pointer whitespace-nowrap"
               >
                 🛍️ Go to Bag

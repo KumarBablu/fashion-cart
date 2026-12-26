@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getDb } from "@/lib/db";
 import { verifyRazorpaySignature } from "@/lib/payments/razorpay";
@@ -38,12 +38,12 @@ export async function POST(req: NextRequest) {
     });
 
     if (!isValid) {
-      console.error("Razorpay signature verification failed for order:", orderId, {
+      console.error("Payment signature verification failed for order:", orderId, {
         razorpayPaymentId,
         razorpayOrderId,
       });
       return NextResponse.json(
-        { error: "Payment verification failed: cryptographic signature mismatch." },
+        { error: "Unable to confirm this payment automatically. Our concierge team is reviewing it." },
         { status: 400 }
       );
     }
@@ -97,10 +97,15 @@ export async function POST(req: NextRequest) {
       rzpPaymentObj = await fetchRazorpayPayment(razorpayPaymentId);
       parsedInstrument = parseRazorpayPaymentInstrument(rzpPaymentObj);
 
-      // Validate payment belongs to this Razorpay order
+      // Validate payment belongs to this payment session
       if (rzpPaymentObj.order_id && rzpPaymentObj.order_id !== razorpayOrderId) {
+        console.error("Payment order reference mismatch:", {
+          expected: razorpayOrderId,
+          received: rzpPaymentObj.order_id,
+          orderId,
+        });
         return NextResponse.json(
-          { error: "Payment verification failed: Razorpay order ID mismatch." },
+          { error: "Payment verification could not be matched to this order." },
           { status: 400 }
         );
       }
@@ -189,25 +194,23 @@ export async function POST(req: NextRequest) {
       }
     });
 
-    await recomputeOrderFinanceLedger(store, order.id, undefined, db).catch((err) =>
-      console.error("Failed to sync finance ledger after Razorpay verify:", err)
-    );
-
-    // 5. Background tasks: PDF Tax Invoice generation and Customer Notifications
-    void (async () => {
+    // Background tasks via Next.js after(): ledger sync, PDF Tax Invoice, Email & SMS run non-blocking
+    after(async () => {
       try {
+        await recomputeOrderFinanceLedger(store, order.id, undefined, db).catch((err) =>
+          console.error("Failed to sync finance ledger after payment verify:", err)
+        );
+
         const fullOrder = await db.order.findUnique({
           where: { id: order.id },
           include: { user: true, items: true, payment: true },
         });
 
         if (fullOrder) {
-          // Send order placed confirmation email
           sendOrderPlacedEmail(fullOrder).catch((err) => {
             console.error("Order placed email failed to dispatch:", err);
           });
 
-          // Generate official PDF tax invoice
           let invoiceBuffer: Buffer | undefined;
           let invoiceFilename: string | undefined;
 
@@ -219,12 +222,10 @@ export async function POST(req: NextRequest) {
             console.error("Invoice generation error on payment verification:", invErr);
           }
 
-          // Send payment verified email with PDF attachment
           sendPaymentVerifiedEmail(fullOrder, invoiceBuffer, invoiceFilename).catch((err) => {
             console.error("Payment verified email failed to dispatch:", err);
           });
 
-          // Send SMS notification
           const phone = fullOrder.user.phone || (fullOrder.shippingAddressSnapshot as Record<string, string> | null)?.mobileNumber;
           if (phone) {
             sendMobileSms({
@@ -239,7 +240,7 @@ export async function POST(req: NextRequest) {
       } catch (bgErr) {
         console.error("Post-verification background tasks failed:", bgErr);
       }
-    })();
+    });
 
     return NextResponse.json({
       success: true,

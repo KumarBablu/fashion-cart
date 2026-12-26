@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { clearClientSessionMarkers } from "@/lib/auth/client-session";
+import { pushWithBrandLogo } from "@/lib/utils/navigateWithLogo";
 
 export default function LogoutButton() {
   const router = useRouter();
@@ -12,7 +13,7 @@ export default function LogoutButton() {
       // ignore
     }
     clearClientSessionMarkers("manual");
-    router.push("/");
+    pushWithBrandLogo(router, "/");
     router.refresh();
   }
   return (

@@ -40,6 +40,7 @@ export async function createOrder(
     store?: "garments" | "jewellery";
     variantId?: string;
     quantity?: number;
+    deferLedger?: boolean;
   }
 ) {
   const paymentMethod = options?.paymentMethod || "MANUAL_UPI";
@@ -362,6 +363,10 @@ export async function createOrder(
             create: lineItems,
           },
         },
+        include: {
+          items: true,
+          user: true,
+        },
       });
 
       // Increment coupon usage count
@@ -413,10 +418,12 @@ export async function createOrder(
       return createdOrder;
     });
 
-    // Persist initial OrderFinanceLedger P&L breakdown in this store DB
-    await recomputeOrderFinanceLedger(store, order.id, undefined, db).catch((ledgerErr) => {
-      console.error("Failed to create initial finance ledger row:", ledgerErr);
-    });
+    // Persist initial OrderFinanceLedger P&L breakdown in this store DB unless deferred to background after()
+    if (!options?.deferLedger) {
+      await recomputeOrderFinanceLedger(store, order.id, undefined, db).catch((ledgerErr) => {
+        console.error("Failed to create initial finance ledger row:", ledgerErr);
+      });
+    }
 
     // Dispatch background notifications asynchronously ONLY for confirmed orders
     if (order.status === "CONFIRMED") {

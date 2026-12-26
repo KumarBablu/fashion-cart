@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
 import { formatINR } from "@/lib/format";
+import { pushWithBrandLogo } from "@/lib/utils/navigateWithLogo";
 
 type Category = { id: string; name: string; slug: string; parentId: string | null };
 
@@ -210,7 +211,7 @@ export default function ShopFilters({
     }
     params.delete("page");
     setOpenDropdown(null);
-    router.push(`${pathname}?${params.toString()}`);
+    pushWithBrandLogo(router, `${pathname}?${params.toString()}`, isJewellery ? "jewellery" : "garments");
   }
 
   function updateParam(key: string, value: string | null) {
@@ -238,7 +239,7 @@ export default function ShopFilters({
     const q = searchParams.get("q");
     if (q) params.set("q", q);
     const qs = params.toString();
-    router.push(qs ? `${pathname}?${qs}` : pathname);
+    pushWithBrandLogo(router, qs ? `${pathname}?${qs}` : pathname, isJewellery ? "jewellery" : "garments");
   }
 
   function handleMobileFilterTrigger(key: ModalTab) {

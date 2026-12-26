@@ -8,6 +8,11 @@ import { formatINR, discountPercent } from "@/lib/format";
 import { normalizeImageUrl } from "@/lib/utils/imageUrl";
 import { useToast } from "@/components/providers/ToastProvider";
 import { trackInitiateCheckout, trackPurchase } from "@/lib/pixel";
+import {
+  pushWithBrandLogo,
+  replaceWithBrandLogo,
+  triggerBrandLogoTransition,
+} from "@/lib/utils/navigateWithLogo";
 import type { BuyNowProductInfo, BuyNowVariant } from "@/components/products/BuyNowSizeModal";
 
 const BuyNowSizeModal = dynamic(() => import("@/components/products/BuyNowSizeModal"), { ssr: false });
@@ -175,7 +180,7 @@ export default function CheckoutPage() {
       ]);
       if (addrRes.status === 401) {
         const nextUrl = window.location.pathname + window.location.search;
-        router.push(`/login?next=${encodeURIComponent(nextUrl)}`);
+        replaceWithBrandLogo(router, `/login?next=${encodeURIComponent(nextUrl)}`, activeStore);
         return;
       }
       const addrData = await addrRes.json();
@@ -399,6 +404,7 @@ export default function CheckoutPage() {
       return;
     }
     setError(null);
+    triggerBrandLogoTransition({ targetStore: store, autoComplete: true });
     setCheckoutStep("payment");
     if (typeof window !== "undefined") {
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -468,9 +474,13 @@ export default function CheckoutPage() {
         }),
       ]);
 
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        setError(data.error || "Could not initialize payment gateway.");
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        setError(
+          res.status === 400 && data?.code === "OUT_OF_STOCK"
+            ? data.error
+            : "Online payment is temporarily unavailable right now. Please try another method or switch to Cash on Delivery."
+        );
         setSubmitting(false);
         setPaymentLoadingStage(null);
         return;
@@ -478,7 +488,7 @@ export default function CheckoutPage() {
 
       const RazorpayWindow = (window as unknown as { Razorpay: any }).Razorpay;
       if (!sdkLoaded || !RazorpayWindow) {
-        setError("Payment gateway library took longer than expected to load. Please try again.");
+        setError("Checkout authorization took slightly longer than usual. Please retry or choose Cash on Delivery.");
         setSubmitting(false);
         setPaymentLoadingStage(null);
         return;
@@ -533,9 +543,10 @@ export default function CheckoutPage() {
               }),
             });
 
-            const verifyData = await verifyRes.json();
+            const verifyData = await verifyRes.json().catch(() => null);
+            const storeQs = store === "jewellery" ? "?store=jewellery" : "";
 
-            if (verifyRes.ok && verifyData.success) {
+            if (verifyRes.ok && verifyData?.success) {
               trackPurchase({
                 orderId: data.orderId,
                 contentIds: items.map((i) => i.product.id || i.variant.id || i.id),
@@ -543,37 +554,42 @@ export default function CheckoutPage() {
                 value: total,
               });
               window.dispatchEvent(new CustomEvent("cart-updated"));
+              setPaymentLoadingStage(null);
               success(
-                "Payment Verified! 🎉",
+                "Order Confirmed! 🎉",
                 `Order #${data.orderNumber} placed & confirmed successfully.`
               );
-              router.push(`/account/orders/${data.orderId}${store === "jewellery" ? "?store=jewellery" : ""}`);
+              pushWithBrandLogo(router, `/account/orders/${data.orderId}${storeQs}`, store);
             } else {
+              setPaymentLoadingStage(null);
               toastError(
-                "Verification Notice",
-                verifyData.error || "Payment received. Verification in progress."
+                "Verification in Progress",
+                "Your payment was received and is being confirmed shortly."
               );
-              router.push(`/checkout/${data.orderId}/payment${store === "jewellery" ? "?store=jewellery" : ""}`);
+              pushWithBrandLogo(router, `/checkout/${data.orderId}/payment${storeQs}`, store);
             }
           } catch {
-            toastError("Payment Recorded", "Payment completed. Verifying order...");
-            router.push(`/checkout/${data.orderId}/payment${store === "jewellery" ? "?store=jewellery" : ""}`);
+            const storeQs = store === "jewellery" ? "?store=jewellery" : "";
+            setPaymentLoadingStage(null);
+            toastError("Payment Recorded", "Payment completed. Confirming order status...");
+            pushWithBrandLogo(router, `/checkout/${data.orderId}/payment${storeQs}`, store);
           }
         },
       };
 
       const razorpayInstance = new RazorpayWindow(options);
-      razorpayInstance.on("payment.failed", function (failResponse: any) {
+      razorpayInstance.on("payment.failed", function () {
         setSubmitting(false);
         setPaymentLoadingStage(null);
-        const reason = failResponse?.error?.description || "Payment was not completed.";
-        setError(`Payment failed: ${reason}`);
+        setError(
+          "Online payment could not be completed right now. Please try another UPI app/card or select Cash on Delivery."
+        );
       });
 
       setPaymentLoadingStage(null);
       razorpayInstance.open();
     } catch {
-      setError("Network error while connecting to payment gateway. Please check your connection.");
+      setError("Network issue while connecting to checkout. Please try again or use Cash on Delivery.");
       setSubmitting(false);
       setPaymentLoadingStage(null);
     }
@@ -615,8 +631,9 @@ export default function CheckoutPage() {
 
       window.dispatchEvent(new CustomEvent("cart-updated"));
 
+      const storeQs = store === "jewellery" ? "?store=jewellery" : "";
       if (paymentMethod === "MANUAL_UPI") {
-        router.push(`/checkout/${data.order.id}/payment${store === "jewellery" ? "?store=jewellery" : ""}`);
+        pushWithBrandLogo(router, `/checkout/${data.order.id}/payment${storeQs}`, store);
       } else {
         trackPurchase({
           orderId: data.order.id,
@@ -628,7 +645,7 @@ export default function CheckoutPage() {
           "Order Confirmed! 🚚",
           `Order #${data.order.orderNumber} placed successfully.`
         );
-        router.push(`/account/orders/${data.order.id}${store === "jewellery" ? "?store=jewellery" : ""}`);
+        pushWithBrandLogo(router, `/account/orders/${data.order.id}${storeQs}`, store);
       }
     } catch {
       setError("Network error while placing order.");
@@ -667,7 +684,7 @@ export default function CheckoutPage() {
         <h1 className="font-display text-2xl font-bold">Your {store === "jewellery" ? "Jewellery" : "Garments"} cart is empty</h1>
         <p className="text-xs text-dim mt-2">Add items to your boutique cart before proceeding to checkout.</p>
         <button
-          onClick={() => router.push(store === "jewellery" ? "/jewellery" : "/garments")}
+          onClick={() => pushWithBrandLogo(router, store === "jewellery" ? "/jewellery" : "/garments", store)}
           className="mt-6 px-6 py-3 rounded-full text-xs font-bold uppercase tracking-wider text-white cursor-pointer"
           style={{ backgroundColor: store === "jewellery" ? "#C59B27" : "var(--fc-primary)" }}
         >
@@ -1709,36 +1726,48 @@ export default function CheckoutPage() {
         />
       )}
 
-      {/* Luxury Secure Gateway Loading Overlay */}
+      {/* JYOMERA Private Checkout Transition Overlay */}
       {paymentLoadingStage && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-neutral-900 rounded-3xl p-8 max-w-sm w-full text-center space-y-4 shadow-2xl border border-fc-border animate-in zoom-in-95 duration-200">
-            <div className="relative w-14 h-14 mx-auto flex items-center justify-center">
+        <div className="fixed inset-0 z-[99999] bg-[#FAF7F2]/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl p-8 max-w-sm w-full text-center space-y-4 shadow-2xl border border-fc-border animate-in zoom-in-95 duration-200">
+            <div className="relative w-16 h-16 mx-auto flex items-center justify-center">
               <div
-                className="w-14 h-14 border-3 rounded-full animate-spin"
+                className="absolute inset-0 border-2 rounded-full animate-spin"
                 style={{
-                  borderColor: store === "jewellery" ? "#C59B27" : "#111D32",
+                  borderColor: store === "jewellery" ? "#C5A059" : "#111D32",
                   borderTopColor: "transparent",
                 }}
               />
-              <span className="absolute text-lg">🔒</span>
+              <div
+                className={`h-12 w-12 rounded-full flex items-center justify-center p-2.5 shadow-md ${
+                  store === "jewellery" ? "bg-[#171B24]" : "bg-[#111D32]"
+                }`}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/jyomera-monogram.svg" alt="" className="w-full h-full object-contain" />
+              </div>
             </div>
 
             <div className="space-y-1.5">
-              <h3 className="font-display font-bold text-base text-fc-text dark:text-white">
+              <span
+                className="block text-[10px] font-bold uppercase tracking-[0.28em] text-fc-accent"
+              >
+                JYOMERA
+              </span>
+              <h3 className="font-display font-bold text-base text-fc-text">
                 {paymentLoadingStage === "VERIFYING"
-                  ? "Verifying Payment & Invoicing…"
-                  : "Connecting Secure Gateway…"}
+                  ? "Confirming Your Order…"
+                  : "Preparing Private Checkout…"}
               </h3>
               <p className="text-xs text-fc-text-dim leading-relaxed">
                 {paymentLoadingStage === "VERIFYING"
-                  ? "Payment received! Auto-confirming your order and preparing your tax invoice. Please do not refresh."
-                  : "Please wait a moment while we initialize your encrypted Razorpay checkout session…"}
+                  ? "Payment authorized! Preparing your order summary and tax invoice."
+                  : "Please wait a brief moment while we secure your protected order session…"}
               </p>
             </div>
 
-            <div className="pt-2 flex items-center justify-center gap-2 text-[10px] text-emerald-800 dark:text-emerald-300 font-semibold bg-emerald-50 dark:bg-emerald-950/40 py-2 px-4 rounded-full border border-emerald-200 dark:border-emerald-800">
-              <span>🛡️ 256-Bit SSL Encrypted Handshake</span>
+            <div className="pt-1 flex items-center justify-center gap-2 text-[10px] text-fc-badge-fg font-bold bg-fc-badge-bg py-2 px-4 rounded-full border border-fc-accent/30">
+              <span>✦ JYOMERA Protected Checkout</span>
             </div>
           </div>
         </div>

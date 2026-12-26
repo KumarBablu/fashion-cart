@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { formatINR } from "@/lib/format";
 import { resolveClientStore, type StoreKey } from "@/lib/utils/storeContext";
+import { pushWithBrandLogo } from "@/lib/utils/navigateWithLogo";
 
 type SearchResult = {
   id: string;
@@ -134,7 +135,7 @@ export default function SearchModal({
       const targetPath = isJewellery
         ? `/shop?store=jewellery&q=${encodeURIComponent(query.trim())}`
         : `/shop?q=${encodeURIComponent(query.trim())}`;
-      router.push(targetPath);
+      pushWithBrandLogo(router, targetPath, activeStore);
       onClose();
     }
   }
