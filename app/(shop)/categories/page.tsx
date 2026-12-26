@@ -299,14 +299,14 @@ export default async function CategoriesPage({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           <Link
             href="/shop?maxPrice=999"
-            className="group relative rounded-3xl overflow-hidden border border-fc-border aspect-[3/4] flex flex-col justify-end p-5 bg-fc-primary shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+            className="group relative rounded-3xl overflow-hidden border border-fc-border aspect-[3/4] flex flex-col justify-end p-5 bg-fc-primary shadow-md hover:shadow-xl transition-shadow duration-300 luxury-card-hover"
           >
             <Image
               src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=800&auto=format&fit=crop&q=80"
               alt="Under 999 Daily Essentials"
               fill
               sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-              className="object-cover transition-transform duration-700 group-hover:scale-108"
+              className="object-cover transform-gpu transition-transform duration-500 group-hover:scale-105"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-fc-primary via-fc-primary/40 to-transparent" />
             <div className="relative z-10 space-y-1">
@@ -326,14 +326,14 @@ export default async function CategoriesPage({
 
           <Link
             href="/shop?onSale=true"
-            className="group relative rounded-3xl overflow-hidden border border-fc-accent/40 aspect-[3/4] flex flex-col justify-end p-5 bg-fc-primary shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+            className="group relative rounded-3xl overflow-hidden border border-fc-accent/40 aspect-[3/4] flex flex-col justify-end p-5 bg-fc-primary shadow-md hover:shadow-xl transition-shadow duration-300 luxury-card-hover"
           >
             <Image
               src="https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?w=800&auto=format&fit=crop&q=80"
               alt="Flash Deals 40% Off"
               fill
               sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-              className="object-cover transition-transform duration-700 group-hover:scale-108"
+              className="object-cover transform-gpu transition-transform duration-500 group-hover:scale-105"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-fc-primary via-fc-primary/40 to-transparent" />
             <div className="relative z-10 space-y-1">
@@ -353,14 +353,14 @@ export default async function CategoriesPage({
 
           <Link
             href="/shop?sort=newest"
-            className="group relative rounded-3xl overflow-hidden border border-fc-border aspect-[3/4] flex flex-col justify-end p-5 bg-fc-primary shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+            className="group relative rounded-3xl overflow-hidden border border-fc-border aspect-[3/4] flex flex-col justify-end p-5 bg-fc-primary shadow-md hover:shadow-xl transition-shadow duration-300 luxury-card-hover"
           >
             <Image
               src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=800&auto=format&fit=crop&q=80"
               alt="New Season 2026 Drops"
               fill
               sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-              className="object-cover transition-transform duration-700 group-hover:scale-108"
+              className="object-cover transform-gpu transition-transform duration-500 group-hover:scale-105"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-fc-primary via-fc-primary/40 to-transparent" />
             <div className="relative z-10 space-y-1">
@@ -380,14 +380,14 @@ export default async function CategoriesPage({
 
           <Link
             href="/shop?category=women-kurtis"
-            className="group relative rounded-3xl overflow-hidden border border-fc-border aspect-[3/4] flex flex-col justify-end p-5 bg-fc-primary shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+            className="group relative rounded-3xl overflow-hidden border border-fc-border aspect-[3/4] flex flex-col justify-end p-5 bg-fc-primary shadow-md hover:shadow-xl transition-shadow duration-300 luxury-card-hover"
           >
             <Image
               src="https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?w=800&auto=format&fit=crop&q=80"
               alt="Festive Gala & Wedding"
               fill
               sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-              className="object-cover transition-transform duration-700 group-hover:scale-108"
+              className="object-cover transform-gpu transition-transform duration-500 group-hover:scale-105"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-fc-primary via-fc-primary/40 to-transparent" />
             <div className="relative z-10 space-y-1">

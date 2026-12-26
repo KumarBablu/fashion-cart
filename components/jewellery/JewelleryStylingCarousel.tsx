@@ -3,8 +3,6 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { normalizeImageUrl } from "@/lib/utils/imageUrl";
-import { formatINR } from "@/lib/format";
 
 type StoryProduct = {
   id: string;
@@ -73,7 +71,7 @@ const STORY_TEMPLATES: StorySlide[] = [
 ];
 
 export default function JewelleryStylingCarousel({
-  products = [],
+  products: _products = [],
 }: {
   products?: StoryProduct[];
 }) {
@@ -103,15 +101,6 @@ export default function JewelleryStylingCarousel({
     if (diff > Math.floor(count / 2)) diff -= count;
     if (diff < -Math.floor(count / 2)) diff += count;
     return diff;
-  }
-
-  // Pair 2 real products per story card cleanly
-  function getProductsForSlide(slideIdx: number): StoryProduct[] {
-    if (!products.length) return [];
-    const first = products[(slideIdx * 2) % products.length];
-    const second = products[(slideIdx * 2 + 1) % products.length];
-    if (first.id === second.id) return [first];
-    return [first, second];
   }
 
   return (
@@ -187,8 +176,6 @@ export default function JewelleryStylingCarousel({
               const opacity = offset === 0 ? 1 : absOffset === 1 ? 0.86 : 0.45;
               const zIndex = 30 - absOffset * 10;
 
-              const slideProducts = getProductsForSlide(idx);
-
               return (
                 <div
                   key={story.id}
@@ -244,14 +231,11 @@ export default function JewelleryStylingCarousel({
                       >
                         <div className="relative h-full w-full rounded-[10px] sm:rounded-[14px] overflow-hidden bg-[#181B22]">
                           <Image
-                            src={
-                              normalizeImageUrl(slideProducts[0]?.images?.[0]?.imageUrl) ||
-                              story.coverImage
-                            }
+                            src={story.coverImage}
                             alt={story.occasionLabel}
                             fill
                             sizes="180px"
-                            className="object-cover group-hover:scale-105 transition-transform duration-500"
+                            className="object-cover transform-gpu group-hover:scale-105 transition-transform duration-500"
                           />
                         </div>
                       </Link>
@@ -261,46 +245,21 @@ export default function JewelleryStylingCarousel({
                       </span>
                     </div>
 
-                    {/* Bottom Mini Shoppable Product Cards + Story Progress Segments */}
+                    {/* Bottom Explore Story CTA + Story Progress Segments */}
                     <div className="space-y-2.5">
-                      {isActive && slideProducts.length > 0 && (
-                        <div className="grid grid-cols-2 gap-2">
-                          {slideProducts.map((prod) => {
-                            const thumb =
-                              normalizeImageUrl(prod.images?.[0]?.imageUrl) || story.coverImage;
-                            const price = prod.variants?.[0]?.price
-                              ? formatINR(Number(prod.variants[0].price))
-                              : null;
-                            return (
-                              <Link
-                                key={prod.id}
-                                href={`/products/${prod.slug}?store=jewellery`}
-                                className="flex items-center gap-2 p-1.5 rounded-xl bg-black/55 backdrop-blur-md border border-white/20 hover:border-[#D9BE80] transition-all group"
-                              >
-                                <span className="relative w-9 h-9 rounded-lg overflow-hidden bg-white shrink-0">
-                                  <Image
-                                    src={thumb}
-                                    alt={prod.name}
-                                    fill
-                                    sizes="36px"
-                                    className="object-cover"
-                                  />
-                                </span>
-                                <span className="min-w-0 flex-1 text-left">
-                                  <span className="block text-[9px] font-semibold text-white line-clamp-1 leading-tight">
-                                    {prod.name}
-                                  </span>
-                                  {price && (
-                                    <span className="block text-[9px] font-mono font-bold text-[#F2E3BF] mt-0.5">
-                                      {price}
-                                    </span>
-                                  )}
-                                </span>
-                              </Link>
-                            );
-                          })}
-                        </div>
-                      )}
+                      <Link
+                        href={story.href}
+                        onClick={(e) => {
+                          if (!isActive) e.preventDefault();
+                        }}
+                        tabIndex={isActive ? 0 : -1}
+                        className={`flex items-center justify-center gap-1.5 py-2.5 px-3.5 rounded-xl bg-black/50 backdrop-blur-md border border-white/25 hover:border-[#D9BE80] text-[10px] font-bold uppercase tracking-wider text-white text-center leading-tight transition-all ${
+                          isActive ? "opacity-100" : "opacity-80 pointer-events-none"
+                        }`}
+                      >
+                        <span>Explore {story.occasionLabel}</span>
+                        <span className="shrink-0">→</span>
+                      </Link>
 
                       {/* Bottom Progress Bar Segments */}
                       <div className="flex items-center gap-1.5 px-1">

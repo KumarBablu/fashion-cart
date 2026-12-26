@@ -113,7 +113,6 @@ export default function LayeredCategoryCarousel({
   subtitle,
   headingId,
   categories = [],
-  products = [],
 }: {
   store?: "garments" | "jewellery";
   badgeLabel: string;
@@ -181,21 +180,6 @@ export default function LayeredCategoryCarousel({
       if (diff < -Math.floor(count / 2)) diff += count;
     }
     return diff;
-  }
-
-  function getProductsForCategory(cat: CategorySlideItem): CategoryProductPreview[] {
-    if (!products.length) return [];
-    const childIds = new Set((cat.children || []).map((c) => c.id));
-    const childSlugs = new Set((cat.children || []).map((c) => c.slug));
-    const directMatches = products.filter(
-      (p) =>
-        p.category?.id === cat.id ||
-        p.category?.slug === cat.slug ||
-        (p.category?.id && childIds.has(p.category.id)) ||
-        (p.category?.slug && childSlugs.has(p.category.slug))
-    );
-
-    return directMatches.slice(0, 2);
   }
 
   function getOffsetTransform(offset: number) {
@@ -317,10 +301,8 @@ export default function LayeredCategoryCarousel({
               const { translateX, rotateY, scale, opacity, zIndex } = getOffsetTransform(offset);
               const toneGradient = theme.toneGradients[idx % theme.toneGradients.length];
               const fallbackCover = theme.fallbackCovers[idx % theme.fallbackCovers.length];
-              const slideProducts = getProductsForCategory(cat);
-              const firstProdImg = slideProducts[0]?.images?.[0]?.imageUrl;
-              const coverSrc = safeImageSrc(cat.imageUrl || firstProdImg, fallbackCover);
-              const previewImgSrc = safeImageSrc(cat.imageUrl || firstProdImg, fallbackCover);
+              const coverSrc = safeImageSrc(cat.imageUrl, fallbackCover);
+              const previewImgSrc = safeImageSrc(cat.imageUrl, fallbackCover);
 
               const kickerText =
                 cat.tagline ||
@@ -402,7 +384,7 @@ export default function LayeredCategoryCarousel({
                             fill
                             sizes="180px"
                             onError={() => markImageFailed(previewImgSrc)}
-                            className="object-cover group-hover:scale-105 transition-transform duration-500 motion-reduce:transition-none"
+                            className="object-cover transform-gpu group-hover:scale-105 transition-transform duration-500 motion-reduce:transition-none"
                           />
                         </div>
                       </Link>

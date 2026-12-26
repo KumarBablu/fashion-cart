@@ -113,7 +113,7 @@ export default function ProductCard({
     <>
       <ScrollBounceCard className="w-full h-full">
         <div
-          className="group relative flex flex-col rounded-2xl bg-white border border-fc-border p-3 sm:p-3.5 transition-all duration-300 hover:border-fc-accent/80 hover:shadow-lg hover:-translate-y-1 luxury-card-hover w-full h-full"
+          className="group relative flex flex-col rounded-2xl bg-white border border-fc-border p-3 sm:p-3.5 transition-shadow duration-300 hover:border-fc-accent/80 hover:shadow-lg luxury-card-hover w-full h-full"
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
         >
@@ -128,7 +128,7 @@ export default function ProductCard({
               alt={product.name}
               fill
               sizes="(min-width: 1280px) 20vw, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
-              className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+              className="object-cover transform-gpu transition-transform duration-500 ease-out group-hover:scale-105"
             />
 
             {/* Top Badges */}

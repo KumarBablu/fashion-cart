@@ -219,7 +219,7 @@ export default function NewArrivalsMarquee({
             alt={isClone ? "" : prod.name}
             fill
             sizes="(max-width: 640px) 166px, (max-width: 1024px) 224px, 248px"
-            className="object-cover group-hover:scale-108 transition-transform duration-700 ease-out"
+            className="object-cover transform-gpu group-hover:scale-105 transition-transform duration-500 ease-out"
             onError={() =>
               setFailedImages((prev) =>
                 prev[prod.id] ? prev : { ...prev, [prod.id]: true }

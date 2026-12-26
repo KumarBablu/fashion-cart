@@ -355,7 +355,7 @@ export default function SubcategoriesGrid({
                       prev[sub.id] ? prev : { ...prev, [sub.id]: true }
                     )
                   }
-                  className="object-cover transition-transform duration-700 ease-out group-hover:scale-108"
+                  className="object-cover transform-gpu transition-transform duration-500 ease-out group-hover:scale-105"
                 />
                 <div
                   className={`absolute inset-0 bg-gradient-to-t ${
