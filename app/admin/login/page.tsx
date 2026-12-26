@@ -24,10 +24,8 @@ export default function AdminLoginPage() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const reason = new URLSearchParams(window.location.search).get("reason");
-    if (reason === "timeout") {
-      setInfoMessage("For security, your Atelier session locked after 30 minutes of inactivity. Please sign in again.");
-    } else if (reason === "closed") {
-      setInfoMessage("Your previous Atelier session was securely closed when the window exited. Please re-authenticate.");
+    if (reason === "timeout" || reason === "closed") {
+      setInfoMessage("Logged out successfully");
     }
   }, []);
 

@@ -219,15 +219,8 @@ function LoginForm() {
   return (
     <div className="space-y-5">
       {(reason === "timeout" || reason === "closed") && (
-        <div className="p-3.5 rounded-2xl border border-[#C8A464]/50 bg-[#C8A464]/10 text-xs text-fc-text space-y-1">
-          <p className="font-bold uppercase tracking-wider text-[10px] text-[#8E6C0C] dark:text-[#C8A464]">
-            {reason === "timeout" ? "Session Timed Out (30 Min Inactivity)" : "Session Locked on Close"}
-          </p>
-          <p className="leading-relaxed text-dim">
-            {reason === "timeout"
-              ? "For your security, you were signed out after 30 minutes of inactivity. Sign in to resume seamlessly."
-              : "Your previous session ended when the site was closed. Sign in below to continue right where you left off."}
-          </p>
+        <div className="px-3.5 py-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-xs text-emerald-700 dark:text-emerald-300 font-medium text-center">
+          Logged out successfully
         </div>
       )}
       <form onSubmit={onSubmit} className="space-y-4">
