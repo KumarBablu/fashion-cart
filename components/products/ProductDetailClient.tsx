@@ -523,14 +523,150 @@ export default function ProductDetailClient({
           
           {/* Header Info */}
           <div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-fc-accent">
-                {product.brand || "JYOMERA Studio"}
-              </span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-fc-badge-bg text-fc-badge-fg border border-fc-accent/40">
-                ✦ FC Certified Quality
-              </span>
-            </div>
+            {(() => {
+              const bd = selected?.pricingBreakdown;
+              const rawSegment = String(
+                bd?.segment || specs.jewellery_segment || product.department || ""
+              ).toUpperCase();
+              const isPreciousMetal =
+                isJewelleryItem &&
+                (rawSegment === "GOLD" ||
+                  rawSegment === "SILVER" ||
+                  Boolean(bd?.huid || specs.huid || specs.bis_huid || bd?.isLiveRatePriced));
+
+              const rawPurity = String(
+                bd?.purityTier ||
+                  bd?.purityLabel ||
+                  specs.purity ||
+                  specs.gold_purity ||
+                  specs.karat ||
+                  ""
+              ).trim();
+
+              const purityUpper = rawPurity.toUpperCase();
+              const hallmarkCode = purityUpper.includes("24K") || purityUpper.includes("999")
+                ? rawSegment === "SILVER"
+                  ? "999 · Fine Silver"
+                  : "24K · 999"
+                : purityUpper.includes("22K") || purityUpper.includes("916")
+                ? "22K · 916"
+                : purityUpper.includes("21K") || purityUpper.includes("875")
+                ? "21K · 875"
+                : purityUpper.includes("20K") || purityUpper.includes("833")
+                ? "20K · 833"
+                : purityUpper.includes("18K") || purityUpper.includes("750")
+                ? "18K · 750"
+                : purityUpper.includes("14K") || purityUpper.includes("585")
+                ? "14K · 585"
+                : purityUpper.includes("925")
+                ? "925 · Sterling"
+                : rawPurity || (rawSegment === "SILVER" ? "925 · Sterling" : "22K · 916");
+
+              const huidCode = String(bd?.huid || specs.huid || specs.bis_huid || "").trim();
+
+              return (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-fc-accent">
+                      {product.brand || "JYOMERA Studio"}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-bold bg-fc-badge-bg text-fc-badge-fg border border-fc-accent/45 shadow-2xs">
+                      <span>✦</span>
+                      <span>
+                        {isPreciousMetal
+                          ? "Jyomera Certified & Hallmarked"
+                          : "Jyomera Certified Quality"}
+                      </span>
+                    </span>
+                  </div>
+
+                  {isPreciousMetal && (
+                    <div
+                      className="mt-2 flex flex-wrap items-center justify-end gap-1.5 text-[10px]"
+                      aria-label="Hallmark Certification Symbols and Purity"
+                    >
+                      {/* Symbol 1: BIS Standard Triangle Hallmark Stamp */}
+                      <span
+                        title="BIS Standard Hallmark"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FAF6EA] border border-[#D9BF78]/60 text-[#5E4312] font-bold tracking-wide shadow-2xs"
+                      >
+                        <svg
+                          width="13"
+                          height="12"
+                          viewBox="0 0 24 22"
+                          fill="none"
+                          aria-hidden="true"
+                          className="text-[#9E7522] shrink-0"
+                        >
+                          <path
+                            d="M12 2L22 20H2L12 2Z"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinejoin="round"
+                          />
+                          <circle cx="12" cy="14" r="2.2" fill="currentColor" />
+                        </svg>
+                        <span>BIS</span>
+                      </span>
+
+                      {/* Symbol 2: Fineness / Karatage Purity Mark */}
+                      <span
+                        title={`Hallmarked Purity: ${hallmarkCode}`}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FAF6EA] border border-[#D9BF78]/60 text-[#5E4312] font-mono font-extrabold shadow-2xs"
+                      >
+                        <svg
+                          width="12"
+                          height="12"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          aria-hidden="true"
+                          className="text-[#9E7522] shrink-0"
+                        >
+                          <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.9" />
+                          <path
+                            d="M12 6.5L14.8 12L12 17.5L9.2 12L12 6.5Z"
+                            fill="currentColor"
+                          />
+                        </svg>
+                        <span>{hallmarkCode}</span>
+                      </span>
+
+                      {/* Symbol 3: HUID / Assaying & Quality Seal */}
+                      <span
+                        title={huidCode ? `Hallmark Unique ID: ${huidCode}` : "Jyomera Assay Tested"}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white border border-fc-border text-fc-text font-semibold shadow-2xs"
+                      >
+                        <svg
+                          width="12"
+                          height="12"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          aria-hidden="true"
+                          className="text-fc-accent shrink-0"
+                        >
+                          <path
+                            d="M12 2L19 5V11C19 16 15.8 20.1 12 22C8.2 20.1 5 16 5 11V5L12 2Z"
+                            stroke="currentColor"
+                            strokeWidth="1.9"
+                            strokeLinejoin="round"
+                          />
+                          <path
+                            d="M9 12L11 14L15 10"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                        <span className={huidCode ? "font-mono" : ""}>
+                          {huidCode ? `HUID ${huidCode}` : "Assay Tested"}
+                        </span>
+                      </span>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
 
             <h1 className="font-display text-2xl sm:text-3xl font-bold leading-snug text-fc-text mt-1.5">
               {product.name}
