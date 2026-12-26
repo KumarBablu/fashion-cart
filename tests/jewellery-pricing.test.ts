@@ -4,7 +4,6 @@ import { computeJewelleryVariantPricing } from "@/lib/jewellery/pricing";
 import { computeJewelleryInvoiceData } from "@/lib/invoice/jewellery-calc";
 
 const SAMPLE_RATES: MetalRatesConfig = {
-  gold24kPerGram: 8000,
   ...deriveGoldKaratRates(8000),
   silver999PerGram: 100,
   silver925PerGram: 93,
