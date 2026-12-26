@@ -449,20 +449,22 @@ const fetchHomeProductsJewellery = unstable_cache(
 export async function getCachedHomeProducts(store: string = "garments"): Promise<any[]> {
   const normalized = store === "jewellery" ? "jewellery" : "garments";
   const memKey = `home_products_${normalized}`;
-  const cached = getFromMemory<any[]>(memKey);
-  if (cached) return cached;
+  let result = getFromMemory<any[]>(memKey);
 
-  let result =
-    normalized === "jewellery"
-      ? await fetchHomeProductsJewellery()
-      : await fetchHomeProductsGarments();
+  if (!result) {
+    result =
+      normalized === "jewellery"
+        ? await fetchHomeProductsJewellery()
+        : await fetchHomeProductsGarments();
+    setToMemory(memKey, result, 120_000);
+  }
 
   if (normalized === "jewellery" && Array.isArray(result) && result.length > 0) {
     const rates = await getMetalRates();
-    result = result.map((p: any) => applyDynamicPricingToJewelleryProduct(p, rates));
+    return result.map((p: any) => applyDynamicPricingToJewelleryProduct(p, rates));
   }
 
-  return setToMemory(memKey, result, 120_000);
+  return result;
 }
 
 // ============================================================================
@@ -506,8 +508,9 @@ export async function getCachedShopProducts(options: ShopQueryOptions): Promise<
 
   const targetSegmentSlug = store === "jewellery" ? normalizeJewellerySegment(segment) : null;
   const memKey = `shop_cat_${store}_${targetSegmentSlug || "all"}_${categorySlug || "all"}_${q || ""}_${minPrice || ""}_${maxPrice || ""}_${size || ""}_${colour || ""}_${occasion || ""}_${inStock ? "1" : "0"}_${onSale ? "1" : "0"}_${sort}_${page}`;
-  const cached = getFromMemory<{ items: any[]; total: number }>(memKey);
-  if (cached) return cached;
+  let baseResult = getFromMemory<{ items: any[]; total: number }>(memKey);
+
+  if (!baseResult) {
 
   const db = getDb(store);
 
@@ -639,13 +642,18 @@ export async function getCachedShopProducts(options: ShopQueryOptions): Promise<
     total = dbTotal;
   }
 
-  if (store === "jewellery" && items.length > 0) {
-    const rates = await getMetalRates();
-    items = items.map((p: any) => applyDynamicPricingToJewelleryProduct(p, rates));
+  baseResult = setToMemory(memKey, { items, total }, 90_000); // 90s fast DB cache
   }
 
-  const result = { items, total };
-  return setToMemory(memKey, result, 90_000); // 90s fast cache
+  if (store === "jewellery" && baseResult.items.length > 0) {
+    const rates = await getMetalRates();
+    return {
+      total: baseResult.total,
+      items: baseResult.items.map((p: any) => applyDynamicPricingToJewelleryProduct(p, rates)),
+    };
+  }
+
+  return baseResult;
 }
 
 // ============================================================================
@@ -686,18 +694,21 @@ const fetchProductBySlug = async (slug: string, hintStore?: string) => {
 
 export async function getCachedProductBySlug(slug: string, hintStore?: string): Promise<{ product: any; store: "garments" | "jewellery" } | null> {
   const memKey = `prod_slug_${slug}_${hintStore || "any"}`;
-  const cached = getFromMemory<{ product: any; store: "garments" | "jewellery" } | null>(memKey);
-  if (cached) return cached;
+  let result = getFromMemory<{ product: any; store: "garments" | "jewellery" }>(memKey);
 
-  let result = await fetchProductBySlug(slug, hintStore);
+  if (!result) {
+    result = await fetchProductBySlug(slug, hintStore);
+    if (result) setToMemory(memKey, result, 180_000);
+  }
+
   if (result && result.store === "jewellery" && result.product) {
     const rates = await getMetalRates();
-    result = {
+    return {
       ...result,
       product: applyDynamicPricingToJewelleryProduct(result.product, rates),
     };
   }
-  return setToMemory(memKey, result, 180_000);
+  return result;
 }
 
 export const getMemoizedProductBySlug = cache(async (slug: string, hintStore?: string) => {
@@ -715,52 +726,64 @@ export async function getCachedRelatedProducts(
 ): Promise<any[]> {
   const normalized = store === "jewellery" ? "jewellery" : "garments";
   const memKey = `related_${categoryId}_${excludeProductId}_${normalized}`;
-  const cached = getFromMemory<any[]>(memKey);
-  if (cached) return cached;
+  let result = getFromMemory<any[]>(memKey);
 
-  const db = getDb(normalized);
-  const result = await db.product.findMany({
-    where: {
-      categoryId,
-      status: "ACTIVE",
-      id: { not: excludeProductId },
-      category: {
-        isActive: true,
-        OR: [{ parentId: null }, { parent: { isActive: true } }],
-      },
-    },
-    take: 4,
-    select: {
-      id: true,
-      name: true,
-      slug: true,
-      brand: true,
-      fabric: true,
-      status: true,
-      createdAt: true,
-      averageRating: true,
-      totalReviews: true,
-      images: {
-        select: { id: true, imageUrl: true, altText: true },
-        orderBy: { sortOrder: "asc" },
-        take: 2,
-      },
-      variants: {
-        where: { isActive: true },
-        select: {
-          id: true,
-          colour: true,
-          size: true,
-          price: true,
-          compareAtPrice: true,
-          discountPercent: true,
-          stockQuantity: true,
+  if (!result) {
+    const db = getDb(normalized);
+    result = await db.product.findMany({
+      where: {
+        categoryId,
+        status: "ACTIVE",
+        id: { not: excludeProductId },
+        category: {
+          isActive: true,
+          OR: [{ parentId: null }, { parent: { isActive: true } }],
         },
       },
-    },
-  });
+      take: 4,
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        brand: true,
+        fabric: true,
+        department: true,
+        material: true,
+        specifications: true,
+        status: true,
+        createdAt: true,
+        averageRating: true,
+        totalReviews: true,
+        images: {
+          select: { id: true, imageUrl: true, altText: true },
+          orderBy: { sortOrder: "asc" },
+          take: 2,
+        },
+        variants: {
+          where: { isActive: true },
+          select: {
+            id: true,
+            colour: true,
+            size: true,
+            price: true,
+            compareAtPrice: true,
+            discountPercent: true,
+            costPrice: true,
+            gstRate: true,
+            stockQuantity: true,
+          },
+        },
+      },
+    });
+    setToMemory(memKey, result, 300_000);
+  }
 
-  return setToMemory(memKey, result, 300_000);
+  if (normalized === "jewellery" && Array.isArray(result) && result.length > 0) {
+    const rates = await getMetalRates();
+    return result.map((p: any) => applyDynamicPricingToJewelleryProduct(p, rates));
+  }
+
+  return result;
 }
 
 // ============================================================================
